@@ -27,8 +27,7 @@ nsis:
   shortcutName: InventoryManager
 
 # macOS build — must be run *on* macOS (electron-builder shells out to native
-# tools like hdiutil for the .dmg, and the bundled better-sqlite3-multiple-
-# ciphers binary has to be compiled for the Mac's own CPU). Produces both a
+# tools like hdiutil for the .dmg). Produces both a
 # .dmg installer (drag-to-Applications, what most people expect to double-
 # click) and a plain .zip of the .app (handy for quick re-testing without
 # mounting a disk image each time). `arch` covers both Apple Silicon (arm64)

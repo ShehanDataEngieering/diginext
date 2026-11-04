@@ -1,14 +1,6 @@
-import { app } from 'electron'
-import { join } from 'path'
 import { PostgresAdapter } from './postgresAdapter'
 import { getDatabaseType, getPostgresConnectionString, type DatabaseAdapter } from './adapter'
 import { applySchema } from './schema'
-
-const DB_FILE_NAME = 'inventory.sqlite'
-
-export function dbPath(): string {
-  return join(app.getPath('userData'), DB_FILE_NAME)
-}
 
 let adapter: DatabaseAdapter | null = null
 

@@ -21,3 +21,7 @@ backups/
 
 # Packaged release archives (large build artifacts)
 release*.zip
+
+# Regenerable sample and retired local development keys
+/dummy-import.xlsx
+/files/db.key.insecure-dev-only

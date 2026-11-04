@@ -75,9 +75,8 @@ export interface CreateUserInput {
   password: string
 }
 
-// Shared shape for backup metadata sent across the IPC boundary — kept here
-// (rather than importing from src/main/db/backup.ts) so the renderer doesn't
-// need to depend on main-process-only modules just for a type.
+// Legacy backup IPC metadata remains shared even though PostgreSQL backup
+// handlers currently return empty results or report that restore is unsupported.
 export interface BackupInfo {
   name: string
   path: string
