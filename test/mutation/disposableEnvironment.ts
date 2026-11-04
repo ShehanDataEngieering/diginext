@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writ
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadTestEnvironment } from '../support/environment'
+import { sourceIdentity } from '../support/sourceIdentity'
 
 const guard = 'src/main/config/disposableEnvironment.ts'
 const runtime = 'src/main/config/environment.ts'
@@ -27,8 +28,9 @@ const mutations = [
 const selected = mutations.filter((m) => !guardsOnly || !m.desktop)
 const values = guardsOnly ? undefined : loadTestEnvironment()
 const root = process.cwd()
+const testedInputs = sourceIdentity()
 const directory = mkdtempSync(join(tmpdir(), 'diginext-disposable-mutations-'))
-const outcomes: { id: string; outcome: string; justification?: string }[] = [{
+const outcomes: { id: string; outcome: string; justification?: string; testSelection?: { file: string; pattern: string | null } }[] = [{
   id: 'implicit-legacy-selection', outcome: 'equivalent',
   justification: 'Fallback to .env is still always rejected by assertDisposableTarget because .env is also checked as production; equivalent for target safety, not an uncovered bypass.'
 }]
@@ -61,7 +63,7 @@ try {
     const outcome = (result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' || output.includes('testTimeoutFailure')
       ? 'timed-out' : result.error ? 'invalid' : result.status === 0 ? 'survived'
         : result.status === 1 && /ERR_ASSERTION|expect\(locator\).*failed/.test(output) ? 'killed' : 'invalid'
-    outcomes.push({ id: mutation.id, outcome })
+    outcomes.push({ id: mutation.id, outcome, testSelection: { file: mutation.testFile ?? (mutation.desktop ? 'test/e2e/inventory.ts' : 'test/integration/disposableGuard.ts'), pattern: mutation.pattern ?? null } })
     console.log(`${outcome}: ${mutation.id}`)
     // Do not print provider bodies, credentials or child process logs.
   }
@@ -69,7 +71,7 @@ try {
 const report = {
   scope: guardsOnly ? 'Ten explicit disposable-target guard mutants' : 'Ten disposable guards and two real native save-result mutants',
   command: `npm run test:mutation:disposable${guardsOnly ? ' -- --guards-only' : ''}`,
-  revision: spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'exported staged tree (source hashes recorded)',
+  testedInputs,
   sourceSha256: hashes, createdAt: new Date().toISOString(), baseline: 'passed', outcomes,
   totals: Object.fromEntries(['killed','survived','timed-out','invalid','uncovered','equivalent'].map((outcome) => [outcome, outcomes.filter((o) => o.outcome === outcome).length])),
   limitations: 'Hand-seeded scope only. Assertion waits are behavioural failures; process/test budget timeouts are reported separately. No automatic or whole-app mutation score; one equivalent candidate explained in outcomes.'

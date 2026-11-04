@@ -138,4 +138,4 @@ Please check the granularity, the blocking edges and whether any tickets should 
 
 ## Local progress
 
-Ticket 01 is complete; see its implementation commit, native validation, mutation scope and two-axis review in the [ticket evidence](../../implementation/ticket-01-evidence.md). The next unblocked coding tickets are 02 and 03. All six decision tickets remain open.
+Ticket 01 is complete; see its implementation commit, native validation, mutation scope and two-axis review in the [ticket evidence](../../implementation/ticket-01-evidence.md). Ticket 02 is also complete; see [its ledger/restart evidence](../../implementation/ticket-02-evidence.md). The next unblocked coding ticket is 03. All six decision tickets remain open.

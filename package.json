@@ -22,7 +22,10 @@
     "test:guards": "npx tsx test/integration/importGuards.ts",
     "test:disposable": "node --import tsx test/integration/disposableGuard.ts",
     "test:desktop": "node --import tsx test/e2e/inventory.ts",
-    "test:mutation:disposable": "node --import tsx test/mutation/disposableEnvironment.ts"
+    "test:mutation:disposable": "node --import tsx test/mutation/disposableEnvironment.ts",
+    "test:upgrades": "node --import tsx test/integration/postgresUpgrades.ts",
+    "test:desktop:upgrades": "node --import tsx test/e2e/postgresUpgrades.ts",
+    "test:mutation:upgrades": "node --import tsx test/mutation/postgresUpgrades.ts"
   },
   "author": "",
   "license": "UNLICENSED",
