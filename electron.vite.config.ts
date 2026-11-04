@@ -2,27 +2,35 @@ import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { readRendererEnvironment } from './src/main/config/environment'
 
-export default defineConfig({
-  main: {
-    plugins: [externalizeDepsPlugin()]
-  },
-  preload: {
-    plugins: [externalizeDepsPlugin()]
-  },
-  renderer: {
-    resolve: {
-      alias: {
-        '@renderer': resolve('src/renderer/src'),
-        // shadcn/ui's published component source imports via "@/..." — keep
-        // that alias so we can drop their components in with no path edits.
-        '@': resolve('src/renderer/src'),
-        // Lets renderer pages import the IPC channel/domain types directly
-        // from the same module the main process and preload use, so the
-        // three layers can never silently drift out of sync.
-        '@shared': resolve('src/shared')
-      }
+export default defineConfig(({ mode }) => {
+  const environment = readRendererEnvironment(mode, process.cwd())
+  return {
+    main: {
+      envDir: false,
+      plugins: [externalizeDepsPlugin()]
     },
-    plugins: [react(), tailwindcss()]
+    preload: {
+      envDir: false,
+      plugins: [externalizeDepsPlugin()]
+    },
+    renderer: {
+      envDir: false,
+      define: {
+        'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(environment.VITE_SUPABASE_URL),
+        'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(environment.VITE_SUPABASE_ANON_KEY)
+      },
+      resolve: {
+        alias: {
+          '@renderer': resolve('src/renderer/src'),
+          // shadcn/ui's published component source imports via "@/...".
+          '@': resolve('src/renderer/src'),
+          // Domain contracts contain no Node/Electron-only imports.
+          '@shared': resolve('src/shared')
+        }
+      },
+      plugins: [react(), tailwindcss()]
+    }
   }
 })

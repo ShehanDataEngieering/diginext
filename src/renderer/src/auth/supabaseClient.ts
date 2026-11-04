@@ -8,7 +8,7 @@ console.log('[supabaseClient] Anon key:', supabaseAnonKey ? 'set' : 'MISSING')
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
-    'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set. Copy .env.example to .env and fill in your Supabase keys.'
+    'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.development.local for development or .env.production.local for production.'
   )
 }
 

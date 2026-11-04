@@ -7,17 +7,19 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "preview": "electron-vite preview",
+    "preview": "npm run build && electron-vite preview",
     "build:win": "electron-vite build && electron-builder --win",
     "build:mac": "electron-vite build && electron-builder --mac",
+    "typecheck": "tsc -b --noEmit",
     "test:integration": "npx tsx test/integration/unitFlows.ts",
     "test:surfaces": "npx tsx test/integration/exportPhotosAuth.ts",
     "test:users": "npx tsx test/integration/userManagement.ts",
     "test:parse": "npx tsx test/integration/parseSheet.ts",
-    "test:guards": "npx tsx test/integration/importGuards.ts",
-    "typecheck": "tsc -b --noEmit",
     "test:sample": "npx tsx test/integration/sampleGenerator.ts",
-    "test:mutation:sample": "npx tsx test/mutation/sampleGenerator.ts"
+    "test:env": "npx tsx test/integration/environmentSelection.ts",
+    "test:mutation:env": "npx tsx test/mutation/environmentSelection.ts",
+    "test:mutation:sample": "npx tsx test/mutation/sampleGenerator.ts",
+    "test:guards": "npx tsx test/integration/importGuards.ts"
   },
   "author": "",
   "license": "UNLICENSED",

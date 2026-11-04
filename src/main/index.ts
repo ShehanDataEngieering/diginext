@@ -1,4 +1,3 @@
-import { config } from 'dotenv'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -14,12 +13,14 @@ import {
 import { closeDb, initDb } from './db/connection'
 import { maybeSeedFromMasterInventory } from './db/maybeSeed'
 import { registerDataHandlers } from './ipc/dataHandlers'
+import { loadRuntimeEnvironment } from './config/environment'
 
-if (is.dev) {
-  config()
-} else {
-  config({ path: join(process.resourcesPath, '.env') })
-}
+loadRuntimeEnvironment({
+  mode: import.meta.env.MODE,
+  packaged: app.isPackaged,
+  projectDirectory: app.getAppPath(),
+  resourcesDirectory: process.resourcesPath
+})
 
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('no-sandbox')

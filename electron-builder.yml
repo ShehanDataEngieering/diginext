@@ -7,7 +7,7 @@ files:
   - out/**/*
   - package.json
 extraResources:
-  - from: .env
+  - from: .env.production.local
     to: .env
 win:
   target:
