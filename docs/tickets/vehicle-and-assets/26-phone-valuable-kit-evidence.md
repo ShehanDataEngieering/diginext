@@ -1,0 +1,29 @@
+# 26: Capture valuable-kit evidence in the mobile website
+
+**Status:** Draft — breakdown and publication not yet approved.
+**Type:** Implementation.
+**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Coverage:** User stories 43, 44, 45, 46, 47, 49, 54; Interview Q3, Q5, Q6, Q7, Q25, Q28.
+
+## What to build
+
+Use the mobile website to scan valuable units and capture required condition photos/checklists for assignment, transfer and return.
+
+## Acceptance criteria
+
+- [ ] Use the agreed handover/return interaction and checklist definitions; require at least one clear overview photo and completed component checks for valuable movements.
+- [ ] Allow additional images without demanding a separate photo of every part; keep normal-unit photos optional.
+- [ ] Save the condition evidence and movement as a complete logical action before showing success.
+- [ ] Record missing/damaged-part physical returns with a Review Hold and make later phone/desktop attempts to reassign fail until authorized review.
+- [ ] Retain immutable snapshots and make incomplete uploads or retries visibly recoverable without inventing an offline queue.
+- [ ] Use one failing behaviour test followed by the smallest working vertical slice; verify outcomes through the real UI/IPC/service path and disposable persistence where applicable.
+- [ ] Supply end-to-end results and a scoped mutation report for changed critical rules; resolve surviving or uncovered non-equivalent critical-rule mutants, classify timeouts separately and justify equivalent exclusions. Keep type checking and the bundle build green.
+
+## Testing notes
+
+Run mobile-to-history outgoing/transfer/issue-return journeys against the real service, and verify the resulting hold from desktop. Mutate photo/checklist requirements, snapshot retention and hold enforcement.
+
+## Blocked by
+
+- 21 — Track valuable units with movement checks and review holds.
+- 25 — Scan ordinary units from one mobile website.

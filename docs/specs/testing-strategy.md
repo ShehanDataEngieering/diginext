@@ -1,0 +1,58 @@
+# Testing strategy
+
+Confirmed direction, 4 November 2026: **more end-to-end testing, TDD and mutation testing**. This document defines the approach for implementation; no new feature tests or mutation results are claimed by writing it.
+
+## Public boundaries
+
+| Boundary | What it should prove | Practical limit |
+| --- | --- | --- |
+| Desktop user journey through the actual Electron/preload/IPC/application path | Authentication, search/filter wiring, vehicle forms, transfers, review holds, labels and handover exports work together. | Does not prove phone camera or hosted scheduling behaviour. |
+| Phone user journey through the scanning website and real test service | Existing-account sign-in, project selection, code resolution, condition capture, cross-project confirmation and online-save outcomes over HTTPS. | Camera fixtures make automation repeatable; actual iPhone Safari/Android Chrome camera and decoder compatibility still need device checks. |
+| Complete reminder/application operation through its public entry point | Deadline rules, authorised changes, retries, duplicate/concurrent requests and scheduled sends have the correct external outcomes. | Controlled time and external failures do not establish real-provider deliverability. |
+
+End-to-end journeys are the main acceptance evidence. Keep the application operations as a small shared testing boundary for worker behaviour and cases that cannot be made reliable through screens. Do not add tests of private helpers just to increase a coverage figure.
+
+Use real application logic and a disposable database across these boundaries. Model external mail/storage/time only at their public interfaces where determinism or failure injection is needed. An end-to-end test must not stub out the application operation it claims to verify. Read results through public history/detail/export interfaces rather than asserting private SQL layouts or internal method calls.
+
+## TDD execution
+
+1. Choose one behaviour and a boundary above. Define the expected result from the specification using a worked example or independent literal.
+2. Write one test and run it. Record the relevant failure; a failure caused only by a broken environment is not the expected red result.
+3. Implement only enough of the complete vertical slice to make that test pass, then rerun the relevant regression checks.
+4. Repeat with the next behaviour. Keep architecture review/refactoring separate from the red → green cycle, following Matt Pocock's TDD guidance.
+
+Start with one complete journey for each delivered capability, then add boundary/failure examples as the behaviour grows. Do not write all tests before any implementation, duplicate the implementation's arithmetic in assertions, or bind tests to internal collaboration order.
+
+## Mutation testing
+
+Mutation testing is required for the critical rules in delivered slices. Runner selection is open; do not assume a dependency or a numeric score has already been agreed.
+
+| Behaviour | Example mutation the tests must detect |
+| --- | --- |
+| Project Days | Inclusive counting, reversed date subtraction, a same-day minimum of one, or an incorrect end date for ongoing stays. |
+| Maintenance totals | Removing VAT from the entered invoice total, omitting a bill, including insurance in maintenance, or counting project-context appearances twice. |
+| Reminder schedule | Wrong deadline, off-by-one advance notice, weekly repeat removed, wrong recipient group, or continued mail after completion. |
+| Authentication and designation | Removing the session check or allowing an undesignated user to update deadlines or clear a hold. |
+| Condition and Review Holds | Removing the photo/checklist requirement or allowing a held unit to be reassigned. |
+| Evidence history | Replacing original evidence during correction or deleting an object still required by a completed handover. |
+| Transfer consistency | Removing source-project conflict detection, accepting a duplicate completion twice, or updating location without corresponding history. |
+
+Run the relevant behavioural tests against each scoped mutant. Record killed, survived, timed-out, uncovered and justified-equivalent outcomes separately. Investigate every surviving or uncovered non-equivalent critical-rule mutant and add a missing behaviour test before accepting that slice. Do not hide survivors using broad exclusions, interpret all timeouts as success, or report unexecuted mutations as verified.
+
+Use end-to-end tests where practical, with focused public-operation tests for mutation feedback that would otherwise be too slow. Publish the command, revision, mutation scope, test selection, outcome summary and any justified exclusions with each implementation handoff. Establish the runner and performance/score policy in the first implementation slice.
+
+## Environment and prior art
+
+The configured local environment points to production. Do not run database, Auth, Storage or email integration checks against it. Provision explicit disposable test credentials and guard the target **before** schema setup, deletes or uploads. An isolated schema name alone is insufficient if a script connects to the production service first.
+
+Existing repository-flow tests exercise real persistence; export/photo/auth tests exercise additional surfaces; parser tests generate temporary workbooks without a database. These are useful patterns, but some service-backed scripts are destructive and currently need stronger preflight isolation. The existing suite is not yet the proposed desktop/mobile end-to-end harness.
+
+The approved cleanup adds prior art for a complete offline CLI-to-workbook-to-parser check and six hand-seeded mutations of that sample generator. Its [scoped report](../../output/testing/sample-mutation-report.json) does not select a mutation framework for the planned features or establish their end-to-end coverage.
+
+Use a controlled clock for calendar boundaries and schedules. Decide the application calendar time zone and overdue anchor before asserting their exact edge behaviour. Use a dedicated test environment for a real-provider smoke check, including a test mailbox and disposable storage objects, before rollout. Perform actual phone-camera, handheld-scanner and QR-print checks on the agreed devices and labels.
+
+The phone surface is now a mobile website. Test camera permission denied/revoked, camera release on leaving the page, absent browser-native barcode detection, supported decoder formats and interrupted online saves. Browser automation with camera fixtures does not replace actual device-camera checks; optional PWA installation does not add offline scanning or background reminder scheduling.
+
+## Completion evidence
+
+A delivered slice needs its relevant end-to-end result, red/green behaviour evidence, mutation report for its critical rules, type check and bundle build. Describe any device or live-provider checks that could not run. The specification and cleanup work itself requires document/link consistency and truthful reporting of the existing code checks; it does not justify inventing tests for prose.

@@ -1,101 +1,73 @@
-# Inventory Manager
+# Diginext Inventory Manager
 
-A desktop app for tracking shared equipment (tools, safety gear, etc.) across
-multiple project sites/regions — replacing a set of manually-maintained Excel
-workbooks with a single, centrally-managed, encrypted database.
+An Electron desktop app for tracking shared equipment across construction and field project sites. Inventory is stored centrally in Supabase-hosted PostgreSQL; photos use the private Supabase Storage `photos` bucket.
 
-It covers:
+The desktop includes Items, Item Units, Projects, a live dashboard, photo logs, transfers, handovers, Excel import/reconciliation and exports, Supabase email/password sign-in, sidebar sign-out, and Settings with user management. Local SQLite backups are no longer part of the runtime; backup IPC currently returns empty results or a not-supported error.
 
-- A live "Main Inventory" dashboard — per-item totals and per-project
-  allocation, computed straight from the data instead of hand-typed
-- CRUD for item types, individually-tracked units (with serial/unique IDs,
-  status, audit dates, and photos), and projects
-- Exporting a project's current inventory to an `.xlsx` in the familiar
-  layout, ready to send to the person on-site
-- Google sign-in (via Clerk), restricted to an allow-list of email addresses
-- An encrypted local database (SQLCipher) with automatic timestamped backups
+Vehicle tracking, a mobile scanning website, valuable-equipment checks and email reminders are specified in [docs/specs](docs/specs/README.md), not implemented. Use [GLOSSARY.md](GLOSSARY.md) for domain terms. Open security and correctness findings are recorded in [docs/review-context.md](docs/review-context.md).
 
-## Tech stack
+## Stack and boundaries
 
-- **Electron + React + TypeScript**, bundled with `electron-vite`
-- **better-sqlite3-multiple-ciphers** — encrypted local SQLite (SQLCipher)
-- **Clerk** — Google sign-in / session verification
-- **shadcn/ui + Tailwind CSS** — UI components and styling
-- **SheetJS (`xlsx`)** — reading/writing Excel workbooks
-- **electron-builder** — packaging into Windows/macOS installers
+- Electron, React 19 and TypeScript, bundled with electron-vite.
+- PostgreSQL through `pg`, accessed asynchronously in the main process.
+- Supabase Auth and private Storage.
+- Tailwind CSS and shadcn/ui.
+- ExcelJS for styled exports; SheetJS for parsing and sample generation.
 
-## Getting started
+Renderer code calls `window.api` through preload; it does not access Node, files or the database directly. Shared domain and IPC contracts live in `src/shared/ipc.ts`. Keep all four IPC surfaces in sync when adding a call. Historical migrations are append-only. See [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for contribution constraints.
 
-### Prerequisites
+## Local development
 
-- [Node.js](https://nodejs.org) (LTS)
-- A [Clerk](https://clerk.com) application configured with Google as a sign-in
-  provider
+Install dependencies with `npm install`. Configuration is separated into two git-ignored private files:
 
-### Setup
+- `.env.development.local` — used by `npm run dev` for both Electron and the renderer.
+- `.env.production.local` — used for production builds/preview and copied as the packaged runtime's environment file.
 
-1. Install dependencies:
+`npm run preview` rebuilds the production bundle first so it cannot reuse a stale development main process with production renderer assets.
 
-   ```bash
-   npm install
-   ```
+The original `.env` is preserved as a legacy production copy and is no longer the app's default input. Development refuses incomplete settings, mismatched database/API projects or a known production target. An omitted development seed setting cannot inherit the production inventory path.
 
-2. Copy the environment template and fill in your own values:
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_TYPE` | Set to `postgres`; it must be explicit because the adapter's legacy default is unsupported. |
+| `DIGINEXT_DEV_PROJECT_REF` | Development project identity, used to check database and API isolation. |
+| `POSTGRES_CONNECTION_STRING` | Main-process PostgreSQL connection. |
+| `SUPABASE_URL` | Supabase project URL for main-process Auth/Storage calls. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Privileged main-process Auth/Storage key; the existing variable name accepts the new secret key or a legacy service-role key. |
+| `VITE_SUPABASE_URL` | Renderer Supabase project URL. |
+| `VITE_SUPABASE_ANON_KEY` | Public renderer client key; the existing name accepts a publishable key or legacy anon key. |
+| `SEED_XLSX_PATH` | Optional initial inventory workbook; leave unset unless intentionally seeding an empty development database. |
 
-   ```bash
-   cp .env.example .env
-   ```
+Never commit real configuration. Only the selected public URL/key are defined in the renderer; server settings are not exported there. App startup applies schema setup and can seed an empty database. Use a disposable development project for experimentation and tests.
 
-   `.env.example` documents what each variable is for — your Clerk
-   publishable/secret keys, the list of email addresses allowed to sign in,
-   and (optionally, for a one-time initial data load) the path to an existing
-   `Master_Inventory final.xlsx` workbook to seed the database from.
+Run `npm run dev` to start Electron. On the Omarchy setup, the existing X11 launch is `npm run dev -- -- --ozone-platform=x11`.
 
-   **Never commit your real `.env`** — it holds secrets and is already
-   git-ignored.
+## Checks
 
-3. Run the app in development mode:
+These checks do not need a database or live Supabase calls:
 
-   ```bash
-   npm run dev
-   ```
-
-## Building installers
-
-> **Note:** each platform's installer can only be built *on* that platform —
-> electron-builder relies on native OS tooling (e.g. macOS's disk-image tools
-> for `.dmg`), and the bundled SQLite module has to be compiled for the host
-> machine's own OS/CPU.
-
-- **Windows** (run on Windows): produces an NSIS installer under `release/`
-
-  ```bash
-  npm run build:win
-  ```
-
-- **macOS** (run on a Mac): produces a `.dmg` and `.zip` for both Apple
-  Silicon (`arm64`) and Intel (`x64`) under `release/`
-
-  ```bash
-  npm run build:mac
-  ```
-
-  Builds aren't code-signed (no Apple Developer ID is configured), so macOS
-  will flag the app as being from an "unidentified developer" the first time
-  it's opened — right-click the app → **Open** to get past this once.
-
-## Project structure
-
+```bash
+npm run typecheck
+npm run build
+npm run test:parse
+npm run test:sample
+npm run test:mutation:sample
+npm run test:env
+npm run test:mutation:env
 ```
-src/
-  main/        Electron main process — database, IPC handlers, Excel I/O,
-               photo storage, backups, auth verification
-  preload/     contextBridge API exposed to the renderer (window.api.*)
-  renderer/    React UI — pages, components, styling
-  shared/      Types and IPC channel constants shared between main & renderer
-```
+
+The sample check runs the real generator and import parser in a temporary directory. The mutation check seeds six explicit regressions in temporary copies of the generator and writes its scoped report to `output/testing/sample-mutation-report.json`. It is not a mutation score for the whole application.
+
+The other integration scripts exercise database, Auth or Storage operations and can create/delete data. Some still read the legacy `.env`, so the app's development-file selection must not be assumed to apply to them. Configure and guard a disposable test environment before running those scripts; the production configuration must not be reused. Planned feature work follows [end-to-end testing, TDD and mutation testing](docs/specs/testing-strategy.md).
+
+To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
+
+## Packaging and release
+
+`npm run build:win` packages the Windows NSIS/portable targets. `npm run build:mac` packages DMG/ZIP targets and requires a macOS host. Output goes to `release/`; the macOS configuration is currently unsigned.
+
+**Open release blockers:** the current packager copies the full production environment file, including any privileged credentials, and inventory IPC lacks session enforcement. Environment separation does not resolve those findings. Establish the trusted service boundary and public-only client configuration before distributing new installers; removing the runtime environment alone would break current startup.
 
 ## Workflow
 
-Each feature/milestone lives on its own branch (`feat/*`), implemented and
-verified step by step, then merged into `master` once confirmed working.
+Work on a `feat/<milestone-name>` branch from `master`. Keep each milestone buildable, run the relevant checks, and merge or push only when requested. The [approved cleanup record](docs/cleanup-proposal.md) lists the retired files and retained copies.

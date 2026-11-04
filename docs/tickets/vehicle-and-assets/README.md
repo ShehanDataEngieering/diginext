@@ -1,0 +1,137 @@
+# Vehicle and asset ticket breakdown
+
+**Status:** Review draft, 4 November 2026. No GitHub issues or labels have been created.
+
+Prepared from the [feature specification](../../specs/vehicle-and-asset-management.md), [domain glossary](../../../GLOSSARY.md), [testing strategy](../../specs/testing-strategy.md) and [code-review context](../../review-context.md). This is ticket preparation, not implementation or deployment.
+
+**Proposed tracker:** GitHub Issues in `ShehanDataEngieering/diginext` (a public repository). Issue bodies are self-contained and exclude private transcripts, environment values and recipient configuration.
+
+**Proposed labels:** the standard Matt Pocock vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. The 27 implementation tickets use `ready-for-agent`; the 6 unanswered decision tickets use `needs-info`. An eligibility label never overrides open blockers. Tracker setup is not yet written or applied; confirm this target/vocabulary or run `/setup-matt-pocock-skills` before publication.
+
+Use native GitHub blocking edges if available, with explicit blocking references as the fallback. There is no existing parent/source issue to close or modify. The local source files are uncommitted, so issue bodies must carry their own acceptance criteria rather than depend on a nonexistent public spec link.
+
+## Proposed numbered breakdown
+
+1. **[Run existing inventory journeys in a guarded disposable environment](01-disposable-end-to-end-environment.md)**.
+   **Blocked by:** None. **Delivers:** Run a repeatable signed-in desktop inventory journey against disposable services, with protection against accidentally using production.
+
+2. **[Upgrade existing inventory through versioned PostgreSQL migrations](02-versioned-postgres-upgrades.md)**.
+   **Blocked by:** 01. **Delivers:** Start the app against an existing inventory database and upgrade it once without losing data or rerunning historical changes.
+
+3. **[Enforce sign-in at every protected desktop operation](03-authenticated-desktop-operations.md)**.
+   **Blocked by:** 01. **Delivers:** Protect inventory, photo, import and export actions before sign-in, after sign-out and when a session expires.
+
+4. **[Serve a signed-in dashboard through a trusted backend](04-trusted-service-first-journey.md)**.
+   **Blocked by:** 03. **Delivers:** Open the dashboard from the desktop using the existing staff identity while the database and privileged credentials remain behind a trusted service.
+
+5. **[Move catalogue and project assignment actions behind the service](05-service-inventory-project-actions.md)**.
+   **Blocked by:** 04. **Delivers:** Create and edit Items, Item Units and Projects, and move units between projects through the trusted service.
+
+6. **[Move photo and gallery workflows behind the service](06-service-photo-workflows.md)**.
+   **Blocked by:** 04. **Delivers:** Upload, view and manage inventory photos through authenticated services without distributing privileged storage access.
+
+7. **[Move workbook imports and handover workflows behind the service](07-service-workbook-and-handover-workflows.md)**.
+   **Blocked by:** 05, 06. **Delivers:** Import a project workbook, reconcile its movements and complete/export a handover through trusted application operations.
+
+8. **[Move account-management actions behind the service](08-service-user-management.md)**.
+   **Blocked by:** 04. **Delivers:** Manage existing staff accounts from Settings without packaging privileged Auth credentials.
+
+9. **[Ship public-only client configuration and verify data access boundaries](09-public-only-installer-and-access-boundary.md)**.
+   **Blocked by:** 07, 08. **Delivers:** Start a packaged desktop app with public configuration only and prove privileged inventory access is confined to trusted infrastructure.
+
+10. **[Search Item Units and transfers by Serial/ID](10-serial-and-transfer-search.md)**.
+   **Blocked by:** 03. **Delivers:** Find the intended physical unit and its movements using its visible ID, together with the existing project filter.
+
+11. **[Confirm movement dates, mileage and assignment-person rules](11-movement-entry-decisions.md)** — decision.
+   **Blocked by:** None. **Delivers:** Record the remaining movement-entry decisions so historical stays and handovers can be implemented consistently.
+
+12. **[Record every Item Unit move as a dated Project Stay](12-complete-unit-project-stays.md)**.
+   **Blocked by:** 02, 07, 11. **Delivers:** Follow complete unit assignment history regardless of whether a move came from editing, bulk transfer, import or project closeout.
+
+13. **[Preserve handover evidence and completed exports](13-historical-handover-evidence.md)**.
+   **Blocked by:** 02, 07. **Delivers:** Reopen a completed handover and its workbook after units move away, retaining the recorded evidence.
+
+14. **[Register vehicles and open their detail records](14-vehicle-register-and-details.md)**.
+   **Blocked by:** 02, 04. **Delivers:** Open Vehicles above Settings, register a vehicle and select it to view its saved registration, type and owner.
+
+15. **[Assign vehicles to projects with mileage and Project Days](15-vehicle-project-stays-and-mileage.md)**.
+   **Blocked by:** 11, 14. **Delivers:** Hand a vehicle to a project, return or transfer it with displayed mileage, and review its stays from both vehicle and project views.
+
+16. **[Confirm maintenance currency and date-based project context](16-maintenance-accounting-decisions.md)** — decision.
+   **Blocked by:** None. **Delivers:** Resolve the remaining cost-entry and same-day attribution choices without changing vehicle ownership of maintenance bills.
+
+17. **[Record vehicle-owned maintenance bills and VAT-inclusive totals](17-vehicle-maintenance-bills-and-totals.md)**.
+   **Blocked by:** 14, 16. **Delivers:** Enter maintenance work against a vehicle and see its complete bill history with yearly and overall totals including VAT.
+
+18. **[Attach an original photo or PDF to a maintenance bill](18-original-maintenance-bill-attachments.md)**.
+   **Blocked by:** 06, 17. **Delivers:** Optionally attach and reopen an original maintenance invoice image or PDF from its vehicle-owned bill.
+
+19. **[Show vehicle bills during each Project Stay](19-vehicle-bills-in-project-context.md)**.
+   **Blocked by:** 15, 17. **Delivers:** From a project's vehicle context, see stay days and maintenance that occurred during its historical stay, with access to all vehicle bills.
+
+20. **[Confirm valuable-kit checklists and review authority](20-valuable-kit-review-decisions.md)** — decision.
+   **Blocked by:** None. **Delivers:** Agree who configures kit checks and who can resolve a problematic return while keeping original evidence.
+
+21. **[Track valuable units with movement checks and review holds](21-valuable-unit-condition-and-holds.md)**.
+   **Blocked by:** 12, 13, 20. **Delivers:** Mark individual units valuable, see their project days, and record required kit evidence when they move or return.
+
+22. **[Review held kits and record evidence corrections](22-review-holds-and-evidence-corrections.md)**.
+   **Blocked by:** 21. **Delivers:** Let Avishka and designated reviewers resolve a held kit while preserving its original evidence and any later correction.
+
+23. **[Confirm scanner formats, connections and QR label layout](23-scanner-and-label-inputs.md)** — decision.
+   **Blocked by:** None. **Delivers:** Record the physical scanner and printing inputs needed for an interoperable desktop/phone scanning workflow.
+
+24. **[Print QR labels and scan units on desktop](24-desktop-qr-labels-and-scanning.md)**.
+   **Blocked by:** 10, 21, 23. **Delivers:** Print a readable QR label for an existing unit and use a desktop scanner to assign successive units to a selected project.
+
+25. **[Scan ordinary units from one mobile website](25-phone-sign-in-and-known-unit-scanning.md)**.
+   **Blocked by:** 10, 12, 23. **Delivers:** Open one signed-in mobile website on Android or iPhone to select a project, scan known ordinary assets and save assignments online.
+
+26. **[Capture valuable-kit evidence in the mobile website](26-phone-valuable-kit-evidence.md)**.
+   **Blocked by:** 21, 25. **Delivers:** Use the mobile website to scan valuable units and capture required condition photos/checklists for assignment, transfer and return.
+
+27. **[Ask the client Q21 about unknown scanned codes](27-client-q21-unknown-code-decision.md)** — decision.
+   **Blocked by:** None. **Delivers:** Obtain the client/team answer to Q21 before unknown-code handling is finalised.
+
+28. **[Implement the client-confirmed unknown-code outcome](28-confirmed-unknown-code-outcome.md)**.
+   **Blocked by:** 25, 27. **Delivers:** Make the mobile website follow the actual client answer when a scanned Serial/ID is absent from inventory.
+
+29. **[Confirm reminder sender, recipients and update authority](29-reminder-setup-and-authority.md)** — decision.
+   **Blocked by:** None. **Delivers:** Record the configuration and authority needed to send insurance/inspection reminders and maintain their deadlines.
+
+30. **[Maintain vehicle insurance and official inspection deadlines](30-vehicle-insurance-and-inspection-records.md)**.
+   **Blocked by:** 14, 29. **Delivers:** Open a vehicle to view its insurance details and let authorized staff maintain policies and official next inspection dates.
+
+31. **[Send hosted advance insurance and inspection reminders](31-hosted-advance-reminder-emails.md)**.
+   **Blocked by:** 30. **Delivers:** Deliver due insurance emails to Finance and inspection emails to Avishka even when all desktop apps and staff computers are off.
+
+32. **[Repeat weekly overdue reminders until completion](32-overdue-reminders-and-completion.md)**.
+   **Blocked by:** 31. **Delivers:** Keep outstanding insurance/inspection deadlines visible through weekly emails and stop the old deadline after authorized completion.
+
+33. **[Verify the complete desktop, phone and reminder release](33-cross-surface-release-acceptance.md)**.
+   **Blocked by:** 09, 18, 19, 22, 24, 26, 28, 32. **Delivers:** Demonstrate the agreed vehicle/asset scenarios across desktop, phones, printed labels and hosted reminders before release sign-off.
+
+## Dependency rules and frontier
+
+- Work is not a single linear queue. Any implementation ticket can begin when its blockers are complete; the open client/setup tickets can be resolved in parallel.
+- Initial frontier: implementation ticket 01; decision tickets 11, 16, 20, 23, 27 and 29.
+- Tickets 04–09 use expand–migrate–contract: first one trusted service journey, then bounded workflow migrations, then removal of privileged client configuration. Public-only packaging waits for all four migration batches.
+- The source migration-ledger prefactor is ticket 02. Existing search/authentication fixes can proceed without waiting for client cost or scanning decisions.
+- Q21 is isolated in ticket 27. It blocks ticket 28 and the final release through that ticket, not the other known-asset, vehicle or reminder work.
+- Final release acceptance is ticket 33. Its edges name the feature endpoints; their transitive blockers cover earlier infrastructure and data migrations.
+
+## Required testing
+
+The latest delivery preference is one mobile-friendly scanning website, rather than separate native iOS/Android packages. Test iPhone Safari and Android Chrome over HTTPS with camera permission and decoder fallback cases. Optional PWA installation does not add offline work or move reminder scheduling into the browser.
+
+Implementation uses end-to-end journeys as its main acceptance evidence, with red → green TDD per slice and mutation checks for changed critical rules. Test only at the agreed public UI/IPC/service/worker boundaries; use a disposable environment, real application logic and externally controlled clock/mail/storage failures. Numeric mutation thresholds and broad framework choices are not silently prescribed here. Decision tickets close on recorded answers, not invented test results.
+
+## Scope and decision coverage
+
+All 54 numbered user stories, all 30 interview decisions (including provisional Q21) and the six open code-review findings are mapped into the ticket bodies. The approved file cleanup is already complete and is not reopened as a new implementation ticket.
+
+Decision tickets preserve the confirmed scope: vehicles go to projects; bills belong to vehicles and include VAT; inspection deadlines are entered manually; quantity-only equipment stays manual; valuable usage is days only. They collect remaining setup details without restarting the completed interview or assuming missing answers.
+
+## Review before publication
+
+Please check the granularity, the blocking edges and whether any tickets should be merged or split. Approving this breakdown can also confirm GitHub and the proposed label vocabulary. After approval, publish in dependency order, record actual issue URLs here and verify native edges (or their fallback references). Draft files do not claim to be live tickets.
