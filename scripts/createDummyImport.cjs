@@ -8,11 +8,10 @@
  *
  * Output: dummy-import.xlsx  (in the project root directory)
  *
- * The hidden _diginext_meta sheet uses projectId=9999 which won't match
- * any real project, so the importer will CREATE a new project called
- * "Test Import - Stockholm" automatically. If you want it to match an
- * existing project instead, change PROJECT_ID to that project's real id
- * (you can find it in the app's Projects list or the SQLite DB).
+ * The _diginext_meta sheet identifies a sample project with id=9999.
+ * Use this sample with a disposable test database; that id is not reserved.
+ * Change PROJECT_ID to a known test project's id to exercise an existing
+ * project instead.
  *
  * The sheet layout matches what exportProjectSheet.ts produces:
  *   Col A (index 0): blank margin
@@ -25,7 +24,7 @@
  *   Col H (index 7): Audit Date     ← COL_AUDIT_DATE in parser  (dd/mm/yyyy)
  *   Col I (index 8): Remarks        ← COL_REMARKS in parser
  *
- * Rows 0-9 are the header block (skipped by the parser).
+ * Row 9 contains the column headers detected by the parser.
  * Data starts at row index 10 (row 11, 1-based).
  */
 
@@ -33,8 +32,7 @@ const XLSX = require('xlsx')
 const path = require('path')
 
 // ── Config ────────────────────────────────────────────────────────────────
-// Use 9999 so it won't match any existing project → app creates a new one.
-// Change to a real project id if you want to test updating an existing one.
+// Synthetic test id; change it to exercise a known disposable test project.
 const PROJECT_ID = 9999
 const PROJECT_NAME = 'Test Import - Stockholm'
 const EXPORTED_AT = new Date().toISOString()
@@ -68,10 +66,10 @@ const DATA_ROWS = [
 ]
 
 // ── Build the worksheet ────────────────────────────────────────────────────
-// 10 padding rows (indices 0-9) so data starts at index 10, matching
-// FIRST_DATA_ROW_INDEX = 10 in parseImportedSheet.ts.
-const PADDING = Array(10).fill(['', '', '', '', '', '', '', '', ''])
-const allRows = [...PADDING, ...DATA_ROWS]
+// Column headers go on row 10; data starts on row 11, as in app exports.
+const PADDING = Array(9).fill(['', '', '', '', '', '', '', '', ''])
+const HEADERS = ['', 'Category', 'Item No', 'Item Name', 'Quantity', 'Serial Number/s', 'Initial-Photo Evidence', 'Initial Audit Date', 'Remarks']
+const allRows = [...PADDING, HEADERS, ...DATA_ROWS]
 
 const ws = XLSX.utils.aoa_to_sheet(allRows)
 const wb = XLSX.utils.book_new()
@@ -81,19 +79,22 @@ XLSX.utils.book_append_sheet(wb, ws, PROJECT_NAME)
 // The parser (parseImportedSheet.ts) calls readExportMarker() which looks
 // for a sheet named '_diginext_meta' with these key-value rows.
 const metaRows = [
+  ['key',        'value'],
+  ['format',     'diginext-project-inventory-v1'],
   ['projectId',   PROJECT_ID],
   ['projectName', PROJECT_NAME],
   ['exportedAt',  EXPORTED_AT],
 ]
 const metaWs = XLSX.utils.aoa_to_sheet(metaRows)
 XLSX.utils.book_append_sheet(wb, metaWs, '_diginext_meta')
+wb.Workbook = { Sheets: [{ Hidden: 0 }, { Hidden: 1 }] }
 
 // ── Write file ────────────────────────────────────────────────────────────
 XLSX.writeFile(wb, OUTPUT_FILE)
 console.log(`✅ Created: ${OUTPUT_FILE}`)
-console.log(`   Project : ${PROJECT_NAME} (id=${PROJECT_ID} → will be created as new)`)
-console.log(`   Items   : Body Harness, Safety Helmet, Cable Crimper, Power Drill, Clipboard`)
-console.log(`   Units   : 9 serialised units + 1 quantity-only row`)
+console.log(`   Project : ${PROJECT_NAME} (test id=${PROJECT_ID})`)
+console.log(`   Items   : Body Harness, Safety Helmet, Cable Crimper, Power Drill, First Aid Kit`)
+console.log(`   Units   : 8 serialised units + 1 quantity-only row (4 kits)`)
 console.log()
 console.log('To import: paste this path into the app import box:')
 console.log(`   ${OUTPUT_FILE}`)

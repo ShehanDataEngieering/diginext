@@ -15,7 +15,9 @@
     "test:users": "npx tsx test/integration/userManagement.ts",
     "test:parse": "npx tsx test/integration/parseSheet.ts",
     "test:guards": "npx tsx test/integration/importGuards.ts",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "test:sample": "npx tsx test/integration/sampleGenerator.ts",
+    "test:mutation:sample": "npx tsx test/mutation/sampleGenerator.ts"
   },
   "author": "",
   "license": "UNLICENSED",
