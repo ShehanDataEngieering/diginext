@@ -10,18 +10,20 @@
  *
  * Run: npx tsx test/integration/importGuards.ts
  */
-import 'dotenv/config'
+import { loadTestEnvironment } from '../support/environment'
 import { tmpdir } from 'os'
+import { mkdtempSync, rmSync } from 'fs'
+import { createTestDatabase } from '../support/database'
 import { join } from 'path'
 import { utils, writeFile } from 'xlsx'
-import { PostgresAdapter } from '../../src/main/db/postgresAdapter'
+import type { PostgresAdapter } from '../../src/main/db/postgresAdapter'
 import { applySchema } from '../../src/main/db/schema'
 import { createProject } from '../../src/main/db/repositories/projects'
 import { createItem } from '../../src/main/db/repositories/items'
 import { createItemUnit, getItemUnitById } from '../../src/main/db/repositories/itemUnits'
 import { importAndReconcile } from '../../src/main/excel/importAndReconcile'
 
-const TEST_SCHEMA = 'diginext_test_import'
+let workbookDirectory: string
 
 let passed = 0
 let failed = 0
@@ -48,7 +50,7 @@ function buildSheet(fileName: string, category: string, itemName: string, serial
   const ws = utils.aoa_to_sheet(aoa)
   const wb = utils.book_new()
   utils.book_append_sheet(wb, ws, 'in')
-  const path = join(tmpdir(), fileName)
+  const path = join(workbookDirectory, fileName)
   writeFile(wb, path)
   return path
 }
@@ -70,7 +72,7 @@ function buildRichSheet(
   const ws = utils.aoa_to_sheet(aoa)
   const wb = utils.book_new()
   utils.book_append_sheet(wb, ws, 'in')
-  const path = join(tmpdir(), fileName)
+  const path = join(workbookDirectory, fileName)
   writeFile(wb, path)
   return path
 }
@@ -80,17 +82,11 @@ async function count(db: PostgresAdapter, sql: string): Promise<number> {
 }
 
 async function main(): Promise<void> {
-  const base = process.env.POSTGRES_CONNECTION_STRING
-  if (!base) { console.error('POSTGRES_CONNECTION_STRING not set'); process.exit(2) }
-  const url = new URL(base)
-  url.searchParams.set('options', `-c search_path=${TEST_SCHEMA}`)
-  const db = new PostgresAdapter(url.toString())
-
+  loadTestEnvironment()
+  const database = await createTestDatabase()
+  const { db } = database
+  workbookDirectory = mkdtempSync(join(tmpdir(), 'diginext-import-guards-'))
   try {
-    await db.exec(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`)
-    await db.exec(`CREATE SCHEMA ${TEST_SCHEMA}`)
-    const guard = (await db.queryOne('SELECT current_schema() AS s')) as { s: string } | null
-    if (guard?.s !== TEST_SCHEMA) { console.error(`ABORT: current_schema is ${guard?.s}`); await db.close(); process.exit(3) }
     await applySchema(db)
 
     const alpha = await createProject(db, { name: 'Alpha', location: null, updatedBy: null, lastUpdatedDate: null })
@@ -153,8 +149,7 @@ async function main(): Promise<void> {
     console.log(`\n${'─'.repeat(60)}`)
     console.log(`\x1b[1m${passed} passed, ${failed} failed\x1b[0m`)
   } finally {
-    await db.exec(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`)
-    await db.close?.()
+    try { await database.cleanup() } finally { rmSync(workbookDirectory, { recursive: true, force: true }) }
   }
   if (failed > 0) { console.log('\nFailures:'); failures.forEach((f) => console.log(`  • ${f}`)); process.exit(1) }
   console.log('Import guards verified.')

@@ -12,8 +12,11 @@
  *
  * Run: npx tsx test/integration/unitFlows.ts   (from the project root)
  */
-import 'dotenv/config'
-import { existsSync } from 'fs'
+import { loadTestEnvironment } from '../support/environment'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { utils, writeFile } from 'xlsx'
+import { createTestDatabase } from '../support/database'
 import { join } from 'path'
 import { PostgresAdapter } from '../../src/main/db/postgresAdapter'
 import { applySchema } from '../../src/main/db/schema'
@@ -31,7 +34,6 @@ import { getDashboardRollup } from '../../src/main/db/repositories/dashboard'
 import { importAndReconcile } from '../../src/main/excel/importAndReconcile'
 import { HANDOVER_ACTIONS, type ItemUnitInput } from '../../src/shared/ipc'
 
-const TEST_SCHEMA = 'diginext_test'
 
 // ---------------------------------------------------------------------------
 // Tiny assertion harness
@@ -87,38 +89,11 @@ async function transferCount(db: PostgresAdapter, serialId: string): Promise<num
 }
 
 async function main(): Promise<void> {
-  const base = process.env.POSTGRES_CONNECTION_STRING
-  if (!base) {
-    console.error('POSTGRES_CONNECTION_STRING is not set (.env). Aborting.')
-    process.exit(2)
-  }
-
-  // Point every pooled connection at the throwaway schema via the libpq
-  // `options` startup parameter, preserving any existing query params (sslmode…).
-  const url = new URL(base)
-  url.searchParams.set('options', `-c search_path=${TEST_SCHEMA}`)
-  const db = new PostgresAdapter(url.toString())
-
+  loadTestEnvironment()
+  const database = await createTestDatabase()
+  const { db } = database
+  const directory = mkdtempSync(join(tmpdir(), 'diginext-unit-flows-'))
   try {
-    // Fresh isolated schema.
-    await db.exec(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`)
-    await db.exec(`CREATE SCHEMA ${TEST_SCHEMA}`)
-
-    // HARD SAFETY GUARD — never proceed unless we are demonstrably scoped to the
-    // test schema. If pooling stripped the search_path option this catches it
-    // before a single row is written to production.
-    const guard = await db.queryOne('SELECT current_schema() AS s')
-    const schema = (guard as { s: string } | null)?.s
-    if (schema !== TEST_SCHEMA) {
-      console.error(
-        `\n\x1b[31mABORTED:\x1b[0m current_schema() is "${schema}", not "${TEST_SCHEMA}". ` +
-          `The connection did not honor the search_path option (likely a transaction-mode pooler), ` +
-          `so the test cannot guarantee isolation from production. No data was written.\n`
-      )
-      await db.close()
-      process.exit(3)
-    }
-    console.log(`\nIsolated in schema "${schema}". Applying schema…\n`)
     await applySchema(db)
 
     // -----------------------------------------------------------------------
@@ -376,10 +351,16 @@ async function main(): Promise<void> {
     // =======================================================================
     console.log('\nExcel import — reconcile a real sheet (status, idempotency, transfer-back)')
     // =======================================================================
-    const fixture = join(process.cwd(), 'test', 'integration', 'Inventory - GVX 03 - Gavle.xlsx')
-    if (!existsSync(fixture)) {
-      console.log(`  \x1b[33m• skipped — fixture not found at ${fixture}\x1b[0m`)
-    } else {
+    const fixture = join(directory, 'Inventory - Synthetic Site.xlsx')
+    const workbook = utils.book_new()
+    utils.book_append_sheet(workbook, utils.aoa_to_sheet([
+      ...Array.from({ length: 9 }, () => ['']),
+      ['', 'Category', 'Item No', 'Item Name', 'Quantity', 'Serial Number/s', 'Initial-Photo Evidence', 'Initial Audit Date', 'Remarks'],
+      ['', 'Test', '1', 'Synthetic Tool', '2', 'SYNTH-01', '', '', ''],
+      ['', '', '', '', '', 'SYNTH-02', '', '', '']
+    ]), 'Inventory')
+    writeFile(workbook, fixture)
+    {
       // First import: a fresh project + its units are created from the sheet.
       const sum1 = await importAndReconcile(db, fixture)
       check('import returns a summary (sheet parsed)', sum1 !== null, 'parser returned null')
@@ -429,14 +410,7 @@ async function main(): Promise<void> {
       }
     }
   } finally {
-    // Tear down the isolated schema no matter what.
-    try {
-      await db.exec(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE`)
-      console.log(`\nDropped schema "${TEST_SCHEMA}".`)
-    } catch (e) {
-      console.error('Cleanup failed:', e)
-    }
-    await db.close()
+    try { await database.cleanup() } finally { rmSync(directory, { recursive: true, force: true }) }
   }
 
   // ----------------------------------------------------------------------

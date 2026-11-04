@@ -5,7 +5,9 @@
  *
  * Run: npx tsx test/integration/userManagement.ts   (from the project root)
  */
-import 'dotenv/config'
+import { loadTestEnvironment } from '../support/environment'
+import { createTestAccount } from '../support/authAccount'
+import { recordFixture } from '../support/fixtures'
 import {
   listUsers,
   createUser,
@@ -30,8 +32,12 @@ async function expectThrow(label: string, fn: () => Promise<unknown>): Promise<v
 }
 
 async function main(): Promise<void> {
+  const environment = loadTestEnvironment()
   const testEmail = `diginext-test-${Date.now()}-${Math.random().toString(16).slice(2, 8)}@example.com`
+  const anchorAccount = await createTestAccount()
+  process.env.ADMIN_EMAILS = testEmail
   let createdId: string | null = null
+  let ownership: ReturnType<typeof recordFixture> | undefined
 
   try {
     console.log('Auth helpers — reject paths & admin config')
@@ -46,6 +52,7 @@ async function main(): Promise<void> {
 
     const created = await createUser(testEmail, 'temp-Password-123')
     createdId = created.id
+    ownership = recordFixture({ kind: 'auth', id: created.id, email: testEmail, projectRef: environment.DIGINEXT_TEST_PROJECT_REF })
     eq('createUser returns the new email', created.email, testEmail)
     check('new user has an id', !!created.id)
 
@@ -70,10 +77,12 @@ async function main(): Promise<void> {
 
     await deleteUser(createdId)
     createdId = null
+    ownership.forget()
+    ownership = undefined
     const afterDelete = await listUsers()
     check('deleted user is gone from the list', !afterDelete.some((u) => u.email === testEmail))
   } finally {
-    if (createdId) { try { await deleteUser(createdId) } catch { /* best effort cleanup */ } }
+    try { if (createdId) { await deleteUser(createdId); ownership?.forget() } } finally { await anchorAccount.cleanup() }
   }
 
   console.log(`\n${'─'.repeat(60)}`)

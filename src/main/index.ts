@@ -22,6 +22,11 @@ loadRuntimeEnvironment({
   resourcesDirectory: process.resourcesPath
 })
 
+if (import.meta.env.MODE === 'test') {
+  app.setPath('userData', process.env.DIGINEXT_TEST_PROFILE_DIRECTORY!)
+  app.setPath('documents', process.env.DIGINEXT_TEST_DOCUMENTS_DIRECTORY!)
+}
+
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('no-sandbox')
   app.commandLine.appendSwitch('disable-gpu')
