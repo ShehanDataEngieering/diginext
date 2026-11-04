@@ -9,7 +9,7 @@ Read [docs/specs/README.md](docs/specs/README.md) for the new requirements, [doc
 - The renderer has no direct Node, filesystem or database access. Renderer-to-main operations go through `window.api`.
 - Adding an IPC operation requires the channel/types in `src/shared/ipc.ts`, main handler in `src/main/ipc/dataHandlers.ts`, preload method in `src/preload/index.ts`, and declaration in `src/preload/electron-api.d.ts`.
 - Shared contracts must not import Electron, PostgreSQL or Node-only code. Database access is asynchronous and main-process only in the current desktop architecture; the adapter rewrites `?` placeholders to PostgreSQL parameters.
-- Preserve historical migrations. Append new versioned migrations; never edit or delete released entries. The present PostgreSQL startup path has a migration-ledger gap documented in the review.
+- Preserve historical migrations. Append new versioned migrations; never edit or delete released entries. PostgreSQL startup applies pending versions transactionally; version 2 reconciles the frozen legacy `schema.ts` baseline. Append later changes to the migration list and verify upgrades using [the migration checks](docs/implementation/ticket-02-evidence.md).
 - `dialog.showSaveDialog` is banned because it freezes WSLg. Exports use the fixed Documents folder. Browse inputs remain allowed on native Windows; gate them by platform if WSLg needs it.
 - Extract dropped-file paths only through `window.api.photos.pathForFile(file)` and preload's `webUtils.getPathForFile`.
 - Photo references are opaque Storage object names. Use the managed photo functions instead of constructing paths.

@@ -1,4 +1,5 @@
 import type { DatabaseAdapter } from '../adapter'
+import { applySchema } from '../schema'
 
 export interface Migration {
   version: number
@@ -75,5 +76,12 @@ export const migrations: Migration[] = [
         CREATE INDEX IF NOT EXISTS idx_handovers_project_id ON handovers(project_id);
       `)
     }
+  },
+  {
+    version: 2,
+    name: 'reconcile legacy PostgreSQL baseline',
+    // schema.ts is the frozen released PostgreSQL bootstrap. Future changes
+    // append migrations here; do not change the historical SQLite entry above.
+    up: applySchema
   }
 ]

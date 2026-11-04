@@ -6,6 +6,7 @@ import { _electron } from 'playwright'
 import { createTestDatabase } from './database'
 import { loadTestEnvironment } from './environment'
 import { createTestAccount } from './authAccount'
+import type { DatabaseAdapter } from '../../src/main/db/adapter'
 
 function displayEnvironment(): NodeJS.ProcessEnv {
   if (process.platform !== 'linux' || process.env.DISPLAY) return { ...process.env }
@@ -20,7 +21,7 @@ function displayEnvironment(): NodeJS.ProcessEnv {
   return result
 }
 
-export async function launchTestDesktop() {
+export async function launchTestDesktop(options: { prepareDatabase?: (db: DatabaseAdapter) => Promise<void> } = {}) {
   const values = loadTestEnvironment()
   const environment = displayEnvironment()
   const database = await createTestDatabase()
@@ -47,6 +48,7 @@ export async function launchTestDesktop() {
     }
   }
   try {
+    await options.prepareDatabase?.(database.db)
     account = await createTestAccount()
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.
     execFileSync(resolve('node_modules/.bin/electron-vite'), ['build', '--mode', 'test', '--outDir', join(directory, 'out')], {
@@ -63,11 +65,21 @@ export async function launchTestDesktop() {
     for (const name of ['PATH', 'HOME', 'USER', 'LANG', 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS']) {
       if (environment[name]) childEnvironment[name] = environment[name]!
     }
-    electron = await _electron.launch({ executablePath: require('electron'), args: [directory, '--ozone-platform=x11'], env: childEnvironment, timeout: 30_000 })
-    electron.process().stderr?.on('data', (data) => diagnostics.push(String(data)))
-    electron.process().on('exit', (code, signal) => diagnostics.push(`Electron exit: ${code}, ${signal}`))
-    const page = await electron.firstWindow({ timeout: 30_000 })
-    page.on('pageerror', (error) => diagnostics.push(error.message))
-    return { electron, page, email: account.email, password: account.password, profile, database, cleanup, redact }
+    const start = async () => {
+      const application = await _electron.launch({ executablePath: require('electron'), args: [directory, '--ozone-platform=x11'], env: childEnvironment, timeout: 30_000 })
+      electron = application
+      application.process().stderr?.on('data', (data) => diagnostics.push(String(data)))
+      application.process().on('exit', (code, signal) => diagnostics.push(`Electron exit: ${code}, ${signal}`))
+      const page = await application.firstWindow({ timeout: 30_000 })
+      page.on('pageerror', (error) => diagnostics.push(error.message))
+      return { electron: application, page }
+    }
+    let current = await start()
+    return {
+      get electron() { return current.electron },
+      get page() { return current.page },
+      restart: async () => { await current.electron.close(); current = await start(); return current.page },
+      email: account.email, password: account.password, profile, database, cleanup, redact
+    }
   } catch (error) { await cleanup(); throw redact(error) }
 }

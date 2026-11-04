@@ -14,7 +14,7 @@ Vehicle tracking, a mobile scanning website, valuable-equipment checks and email
 - Tailwind CSS and shadcn/ui.
 - ExcelJS for styled exports; SheetJS for parsing and sample generation.
 
-Renderer code calls `window.api` through preload; it does not access Node, files or the database directly. Shared domain and IPC contracts live in `src/shared/ipc.ts`. Keep all four IPC surfaces in sync when adding a call. Historical migrations are append-only. See [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for contribution constraints.
+Renderer code calls `window.api` through preload; it does not access Node, files or the database directly. Shared domain and IPC contracts live in `src/shared/ipc.ts`. Keep all four IPC surfaces in sync when adding a call. Historical migrations are append-only; PostgreSQL startup now applies pending upgrades transactionally through a version ledger. See [migration behaviour and validation](docs/implementation/ticket-02-evidence.md). See [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for contribution constraints.
 
 ## Local development
 
