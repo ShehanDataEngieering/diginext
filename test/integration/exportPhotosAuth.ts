@@ -11,8 +11,9 @@
  *
  * Run: npx tsx test/integration/exportPhotosAuth.ts   (from the project root)
  */
-import 'dotenv/config'
-import { writeFileSync, unlinkSync, mkdtempSync } from 'fs'
+import { loadTestEnvironment } from '../support/environment'
+import { recordFixture } from '../support/fixtures'
+import { writeFileSync, unlinkSync, mkdtempSync, rmSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import ExcelJS from 'exceljs'
@@ -52,6 +53,7 @@ function unit(over: Partial<ItemUnitWithDetails>): ItemUnitWithDetails {
     id: 1, itemId: 1, serialId: 'X-1', assignedProjectId: project.id, auditDate: '2026-06-01',
     remarks: null, status: 'In Use', photoEvidenceRef: null,
     itemCategory: 'Safety', itemName: 'Harness', projectName: project.name,
+    retiredFromProjectName: null, retiredFromProjectId: null, photoRefs: [],
     ...over
   }
 }
@@ -65,6 +67,7 @@ async function countImages(file: string): Promise<number> {
 }
 
 async function main(): Promise<void> {
+  const environment = loadTestEnvironment()
   const tmp = mkdtempSync(join(tmpdir(), 'diginext-export-'))
   const pngPath = join(tmp, 'pixel.png')
   writeFileSync(pngPath, Buffer.from(PNG_BASE64, 'base64'))
@@ -72,12 +75,14 @@ async function main(): Promise<void> {
   const noPhotoXlsx = join(tmp, 'no-photo.xlsx')
   const withPhotoXlsx = join(tmp, 'with-photo.xlsx')
   let photoRef: string | null = null
+  let ownership: ReturnType<typeof recordFixture> | undefined
 
   try {
     // =====================================================================
     console.log('Photo store — upload / read / delete round-trip (Supabase Storage)')
     // =====================================================================
     photoRef = await importPhoto(pngPath)
+    ownership = recordFixture({ kind: 'photo', id: photoRef, projectRef: environment.DIGINEXT_TEST_PROJECT_REF })
     check('importPhoto returns a reference', !!photoRef, `ref=${photoRef}`)
 
     const buf = await readPhotoBuffer(photoRef)
@@ -126,9 +131,17 @@ async function main(): Promise<void> {
     console.log('\nPhoto store — delete cleans up')
     // =====================================================================
     await deleteManagedPhoto(photoRef)
-    const afterDelete = await readPhotoBuffer(photoRef)
-    eq('deleted photo no longer downloads', afterDelete, null)
-    photoRef = null // already cleaned
+    // Verify absence through Storage itself: readPhotoBuffer also returns null on outages.
+    const headers = { apikey: environment.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${environment.SUPABASE_SERVICE_ROLE_KEY}` }
+    const missing = await fetch(`${environment.SUPABASE_URL}/storage/v1/object/photos/${photoRef}`, { headers })
+    const notFound = missing.status === 404 || (missing.status === 400 &&
+      Number(((await missing.json()) as { statusCode?: string }).statusCode) === 404)
+    check('deleted photo is confirmed absent by Storage', notFound)
+    if (notFound) {
+      ownership.forget()
+      ownership = undefined
+      photoRef = null
+    }
 
     // =====================================================================
     console.log('\nAuth — verifySession rejects bad input (accept path needs a live token)')
@@ -136,8 +149,18 @@ async function main(): Promise<void> {
     eq('empty token rejected', await verifySession(''), false)
     eq('invalid token rejected', await verifySession('not-a-real-jwt.deadbeef.xyz'), false)
   } finally {
-    if (photoRef) { try { await deleteManagedPhoto(photoRef) } catch { /* best effort */ } }
-    for (const f of [pngPath, noPhotoXlsx, withPhotoXlsx]) { try { unlinkSync(f) } catch { /* ignore */ } }
+    try {
+      if (photoRef) {
+        const response = await fetch(`${environment.SUPABASE_URL}/storage/v1/object/photos/${photoRef}`, {
+          method: 'DELETE', headers: { apikey: environment.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${environment.SUPABASE_SERVICE_ROLE_KEY}` }
+        })
+        if (!response.ok) throw new Error('Owned photo cleanup was not acknowledged; recovery manifest retained.')
+        ownership?.forget()
+      }
+    } finally {
+      for (const f of [pngPath, noPhotoXlsx, withPhotoXlsx]) { try { unlinkSync(f) } catch { /* ignore */ } }
+      rmSync(tmp, { recursive: true, force: true })
+    }
   }
 
   console.log(`\n${'─'.repeat(60)}`)

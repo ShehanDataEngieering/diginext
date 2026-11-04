@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
+import { assertDisposableTarget, readDisposableEnvironment } from './disposableEnvironment'
 import { parse } from 'dotenv'
 
 interface EnvironmentOptions {
@@ -49,6 +50,19 @@ export function loadRuntimeEnvironment(options: EnvironmentOptions): void {
       }
     }
   }
+  if (options.mode === 'test') {
+    assertDisposableTarget(values, options.projectDirectory)
+    if (!/^diginext_test_[a-f0-9]{32}$/.test(values.DIGINEXT_TEST_SCHEMA ?? '') ||
+        !isAbsolute(values.DIGINEXT_TEST_PROFILE_DIRECTORY ?? '') ||
+        !existsSync(values.DIGINEXT_TEST_PROFILE_DIRECTORY) ||
+        !isAbsolute(values.DIGINEXT_TEST_DOCUMENTS_DIRECTORY ?? '') ||
+        !existsSync(values.DIGINEXT_TEST_DOCUMENTS_DIRECTORY)) {
+      throw new Error('[disposable-test] Test schema, private profile and documents directories are required.')
+    }
+    const database = new URL(values.POSTGRES_CONNECTION_STRING)
+    database.searchParams.set('options', `-c search_path=${values.DIGINEXT_TEST_SCHEMA}`)
+    values.POSTGRES_CONNECTION_STRING = database.toString()
+  }
   const environment = options.environment ?? process.env
   Object.assign(environment, values)
   environment.SEED_XLSX_PATH = values.SEED_XLSX_PATH ?? ''
@@ -59,7 +73,9 @@ export function loadRuntimeEnvironment(options: EnvironmentOptions): void {
 
 export function readRendererEnvironment(mode: string, projectDirectory: string): Record<string, string> {
   const filename = join(projectDirectory, `.env.${mode}.local`)
-  const values = existsSync(filename) ? parse(readFileSync(filename)) : {}
+  const values = mode === 'test'
+    ? readDisposableEnvironment(process.env.DIGINEXT_TEST_CONFIG, projectDirectory)
+    : existsSync(filename) ? parse(readFileSync(filename)) : {}
   return {
     VITE_SUPABASE_URL: values.VITE_SUPABASE_URL ?? '',
     VITE_SUPABASE_ANON_KEY: values.VITE_SUPABASE_ANON_KEY ?? ''

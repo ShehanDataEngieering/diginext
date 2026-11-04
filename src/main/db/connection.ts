@@ -13,6 +13,14 @@ export async function initDb(): Promise<DatabaseAdapter> {
   }
 
   const pg = new PostgresAdapter(getPostgresConnectionString())
+  if (process.env.DIGINEXT_ENV === 'test') {
+    const scope = await pg.queryOne('SELECT current_schema() AS schema')
+    if (!/^diginext_test_[a-f0-9]{32}$/.test(process.env.DIGINEXT_TEST_SCHEMA ?? '') ||
+        scope?.schema !== process.env.DIGINEXT_TEST_SCHEMA) {
+      await pg.close()
+      throw new Error('[disposable-test] Refusing schema setup outside the owned test schema.')
+    }
+  }
   await runPostgresMigrations(pg)
   adapter = pg
   return pg

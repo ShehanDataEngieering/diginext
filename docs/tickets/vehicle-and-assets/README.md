@@ -1,8 +1,8 @@
 # Vehicle and asset ticket breakdown
 
-**Status:** Review draft, 4 November 2026. No GitHub issues or labels have been created.
+**Status:** Local implementation in progress, 4 November 2026. No GitHub issues or labels have been created.
 
-Prepared from the [feature specification](../../specs/vehicle-and-asset-management.md), [domain glossary](../../../GLOSSARY.md), [testing strategy](../../specs/testing-strategy.md) and [code-review context](../../review-context.md). This is ticket preparation, not implementation or deployment.
+Prepared from the [feature specification](../../specs/vehicle-and-asset-management.md), [domain glossary](../../../GLOSSARY.md), [testing strategy](../../specs/testing-strategy.md) and [code-review context](../../review-context.md). Implementation is authorised locally. Deployment and tracker publication are outside this request.
 
 **Proposed tracker:** GitHub Issues in `ShehanDataEngieering/diginext` (a public repository). Issue bodies are self-contained and exclude private transcripts, environment values and recipient configuration.
 
@@ -135,3 +135,7 @@ Decision tickets preserve the confirmed scope: vehicles go to projects; bills be
 ## Review before publication
 
 Please check the granularity, the blocking edges and whether any tickets should be merged or split. Approving this breakdown can also confirm GitHub and the proposed label vocabulary. After approval, publish in dependency order, record actual issue URLs here and verify native edges (or their fallback references). Draft files do not claim to be live tickets.
+
+## Local progress
+
+Ticket 01 is complete; see its implementation commit, native validation, mutation scope and two-axis review in the [ticket evidence](../../implementation/ticket-01-evidence.md). The next unblocked coding tickets are 02 and 03. All six decision tickets remain open.

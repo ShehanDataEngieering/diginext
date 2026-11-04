@@ -1,5 +1,4 @@
 node_modules/
-package-lock.json
 *.tsbuildinfo
 out/
 dist/
@@ -25,3 +24,6 @@ release*.zip
 # Regenerable sample and retired local development keys
 /dummy-import.xlsx
 /files/db.key.insecure-dev-only
+
+# Generated test evidence and private fixture ownership records
+/output/testing/

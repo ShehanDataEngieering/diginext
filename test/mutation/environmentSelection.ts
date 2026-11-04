@@ -1,7 +1,7 @@
 /** Scoped, hand-seeded mutations of environment routing. No live configuration is read. */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
@@ -34,6 +34,7 @@ if (baseline.status !== 0 || baseline.error) {
 
 const outcomes: { id: string; outcome: string }[] = []
 try {
+  copyFileSync('src/main/config/disposableEnvironment.ts', join(directory, 'disposableEnvironment.ts'))
   symlinkSync(resolve('node_modules'), join(directory, 'node_modules'), 'junction')
   for (const [id, before, after] of mutations) {
     if (source.split(before).length !== 2) throw new Error(`Mutation anchor must occur once: ${id}`)

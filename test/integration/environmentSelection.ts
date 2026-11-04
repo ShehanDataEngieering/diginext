@@ -120,3 +120,27 @@ test('renderer configuration selects the same mode and contains only public sett
     }
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
+
+test('test renderer build follows the explicitly selected guarded file instead of repository settings', () => {
+  const f = fixture()
+  const previous = process.env.DIGINEXT_TEST_CONFIG
+  try {
+    const selected = {
+      ...settings('xgkdjutxcopdxrpmzrzo'),
+      DIGINEXT_TEST_PROJECT_REF: 'xgkdjutxcopdxrpmzrzo', DIGINEXT_TEST_DISPOSABLE: 'true',
+      POSTGRES_CONNECTION_STRING: 'postgresql://postgres.xgkdjutxcopdxrpmzrzo:synthetic@aws-0-test.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=synthetic-certificate'
+    }
+    writeSettings(join(f.directory, '.env.test.local'), f.prod)
+    const explicitFile = join(f.directory, 'explicit-test-config')
+    writeSettings(explicitFile, selected)
+    process.env.DIGINEXT_TEST_CONFIG = explicitFile
+    assert.deepEqual(loader.readRendererEnvironment('test', f.directory), {
+      VITE_SUPABASE_URL: 'https://xgkdjutxcopdxrpmzrzo.supabase.co',
+      VITE_SUPABASE_ANON_KEY: 'xgkdjutxcopdxrpmzrzo-public-test-key'
+    })
+  } finally {
+    if (previous === undefined) delete process.env.DIGINEXT_TEST_CONFIG
+    else process.env.DIGINEXT_TEST_CONFIG = previous
+    rmSync(f.directory, { recursive: true, force: true })
+  }
+})

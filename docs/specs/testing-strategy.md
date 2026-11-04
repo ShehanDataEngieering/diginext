@@ -43,9 +43,9 @@ Use end-to-end tests where practical, with focused public-operation tests for mu
 
 ## Environment and prior art
 
-The configured local environment points to production. Do not run database, Auth, Storage or email integration checks against it. Provision explicit disposable test credentials and guard the target **before** schema setup, deletes or uploads. An isolated schema name alone is insufficient if a script connects to the production service first.
+The legacy `.env` and production configuration remain production. Do not run database, Auth, Storage or email integration checks against them. Ticket 01 now supplies [explicit disposable configuration and target guards](../implementation/disposable-testing.md) **before** schema setup, deletes or uploads. An isolated schema name alone is insufficient.
 
-Existing repository-flow tests exercise real persistence; export/photo/auth tests exercise additional surfaces; parser tests generate temporary workbooks without a database. These are useful patterns, but some service-backed scripts are destructive and currently need stronger preflight isolation. The existing suite is not yet the proposed desktop/mobile end-to-end harness.
+Existing repository-flow tests exercise real persistence; export/photo/auth tests exercise additional surfaces; parser tests generate temporary workbooks without a database. The service-backed scripts now use disposable target guards and owned fixtures. Ticket 01 adds a native desktop journey; mobile and later feature journeys remain to be implemented.
 
 The approved cleanup adds prior art for a complete offline CLI-to-workbook-to-parser check and six hand-seeded mutations of that sample generator. Its [scoped report](../../output/testing/sample-mutation-report.json) does not select a mutation framework for the planned features or establish their end-to-end coverage.
 

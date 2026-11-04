@@ -58,7 +58,7 @@ npm run test:mutation:env
 
 The sample check runs the real generator and import parser in a temporary directory. The mutation check seeds six explicit regressions in temporary copies of the generator and writes its scoped report to `output/testing/sample-mutation-report.json`. It is not a mutation score for the whole application.
 
-The other integration scripts exercise database, Auth or Storage operations and can create/delete data. Some still read the legacy `.env`, so the app's development-file selection must not be assumed to apply to them. Configure and guard a disposable test environment before running those scripts; the production configuration must not be reused. Planned feature work follows [end-to-end testing, TDD and mutation testing](docs/specs/testing-strategy.md).
+Service-backed tests now require an explicitly selected, guarded disposable configuration. Native Playwright/Electron journeys cover signed-in inventory and rejected saves, using separate profiles and owned PostgreSQL/Auth fixtures. See [disposable test setup, commands and recovery](docs/implementation/disposable-testing.md). Planned feature work follows [end-to-end testing, TDD and mutation testing](docs/specs/testing-strategy.md).
 
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 
