@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
-import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronRight } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronRight, Search } from 'lucide-react'
 import { Transfer, Item, Project } from '@shared/ipc'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 
 const ALL_PROJECTS = '__all__'
 
@@ -12,6 +13,7 @@ export function TransferLogPage(): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [projectFilter, setProjectFilter] = useState(ALL_PROJECTS)
+  const [search, setSearch] = useState('')
   const [expandedId, setExpandedId] = useState<number | null>(null)
 
   useEffect(() => {
@@ -49,10 +51,21 @@ export function TransferLogPage(): React.JSX.Element {
   }
 
   const filtered = useMemo(() => {
-    if (projectFilter === ALL_PROJECTS) return transfers
-    const id = Number(projectFilter)
-    return transfers.filter((t) => t.fromProjectId === id || t.toProjectId === id)
-  }, [transfers, projectFilter])
+    const query = search.trim().toLowerCase()
+    const projectLabel = (id: number | null): string =>
+      id === null ? 'Available' : projects.find((p) => p.id === id)?.name ?? `Project #${id}`
+    return transfers.filter((t) => {
+      if (projectFilter !== ALL_PROJECTS &&
+          t.fromProjectId !== Number(projectFilter) && t.toProjectId !== Number(projectFilter)) return false
+      if (!query) return true
+      const item = items.find((i) => i.id === t.itemId)
+      return [
+        item ? `${item.category} — ${item.name}` : `Item #${t.itemId}`,
+        t.serialId, t.date, t.status, projectLabel(t.fromProjectId), projectLabel(t.toProjectId),
+        t.transferredBy, t.authorizedBy, t.notes
+      ].some((value) => value?.toLowerCase().includes(query))
+    })
+  }, [transfers, projectFilter, search, items, projects])
 
   if (loading) {
     return <div className="p-4 text-sm text-[#6E6E73]">Loading transfers…</div>
@@ -84,6 +97,18 @@ export function TransferLogPage(): React.JSX.Element {
             ))}
           </SelectContent>
         </Select>
+      </div>
+
+      <div className="relative w-full max-w-md">
+        <Search size={14} strokeWidth={1.5} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-[#AEAEB2]" />
+        <Input
+          type="search"
+          aria-label="Search transfers"
+          placeholder="Search items, serial IDs, projects, or notes…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-7 pl-7 text-[13px]"
+        />
       </div>
 
       <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
@@ -166,9 +191,13 @@ export function TransferLogPage(): React.JSX.Element {
               <tr>
                 <td colSpan={5} className="px-3 py-12 text-center">
                   <ArrowLeftRight size={40} strokeWidth={1.5} className="mx-auto mb-2 text-[#AEAEB2]" />
-                  <p className="text-sm font-medium text-[#1D1D1F]">No transfers recorded yet</p>
+                  <p className="text-sm font-medium text-[#1D1D1F]">
+                    {search.trim() || projectFilter !== ALL_PROJECTS ? 'No matching transfers' : 'No transfers recorded yet'}
+                  </p>
                   <p className="mt-0.5 text-xs text-[#6E6E73]">
-                    {projectFilter !== ALL_PROJECTS
+                    {search.trim()
+                      ? 'Try a different search or project filter.'
+                      : projectFilter !== ALL_PROJECTS
                       ? 'No transfers for this project.'
                       : 'Transfers appear here automatically when units move between projects.'}
                   </p>
