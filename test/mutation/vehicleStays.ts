@@ -11,7 +11,7 @@ import { classifyMutation } from '../support/mutationResult'
 const values = loadTestEnvironment() // Guard before any fixture setup.
 const identity = sourceIdentity()
 const root = process.cwd()
-const output = resolve('output/testing/ticket15/mutations')
+const output = resolve(process.env.DIGINEXT_VEHICLE_STAY_EVIDENCE ?? 'output/testing/ticket15', 'mutations')
 mkdirSync(output, { recursive: true })
 const lock = process.env.DIGINEXT_TEST_HEAVY_LOCK
 if (!lock) throw new Error('Set DIGINEXT_TEST_HEAVY_LOCK to the shared lane lease. Each test child locks separately.')
@@ -51,7 +51,9 @@ const mutations: Mutation[] = [
     id: `native-${operation}-session-bypassed`, file: 'src/main/ipc/dataHandlers.ts', before: 'const accessToken = await sessions.requireSession(event)',
     after: `const accessToken = channel === 'vehicles:${operation}' ? '' : await sessions.requireSession(event)`, native: true, pattern: 'native account transfer', failure: 'each stay IPC operation must require trusted desktop session'
   })),
-  { id: 'native-failed-move-hidden', file: 'src/renderer/src/components/VehicleStays.tsx', before: 'catch (e) { setError(operationErrorMessage(e)) }\n    finally', after: 'catch { setForm(null) }\n    finally', native: true, pattern: 'native account transfer', failure: 'failed move must stay visibly unsuccessful' }
+  { id: 'project-corrected-destination-missing', before: 'OR EXISTS (SELECT 1 FROM vehicle_movement_corrections linked WHERE linked.vehicle_id = v.id', after: 'OR false AND EXISTS (SELECT 1 FROM vehicle_movement_corrections linked WHERE linked.vehicle_id = v.id', pattern: 'project vehicle view completes', failure: 'project view must include destinations introduced by audited corrections' },
+  { id: 'native-stale-refresh-overwrites-save', file: 'src/renderer/src/components/VehicleStays.tsx', before: 'if (version !== generation.current) return', after: 'if (false) return', native: true, pattern: 'native delayed history', failure: 'late refresh must not replace confirmed current project' },
+  { id: 'native-failed-move-hidden', file: 'src/renderer/src/components/VehicleStays.tsx', before: 'catch (e) { if (version === generation.current) setError(operationErrorMessage(e)) }\n    finally', after: 'catch { setForm(null) }\n    finally', native: true, pattern: 'native account transfer', failure: 'failed move must stay visibly unsuccessful' }
 ]
 function run(pattern?: string, file?: string) {
   // No process timeout around flock: the selected test timeout begins after lease acquisition.

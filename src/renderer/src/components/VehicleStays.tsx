@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AppUser, Project, VehicleHistory, VehicleMoveInput, VehicleMovement } from '@shared/ipc'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -38,12 +38,17 @@ export function VehicleStays({ id }: { id: number }): React.JSX.Element {
   const [correctionReason, setCorrectionReason] = useState('')
   const [voiding, setVoiding] = useState(false)
   const [saving, setSaving] = useState(false)
+  const generation = useRef(0)
   async function load(): Promise<void> {
+    const version = ++generation.current
     setError(null)
-    try { setHistory(await window.api.vehicles.history(id)); setProjects(await window.api.projects.list()) }
-    catch (e) { setError(operationErrorMessage(e)) }
+    try {
+      const [saved, sites] = await Promise.all([window.api.vehicles.history(id), window.api.projects.list()])
+      if (version !== generation.current) return
+      setHistory(saved); setProjects(sites)
+    } catch (e) { if (version === generation.current) setError(operationErrorMessage(e)) }
   }
-  useEffect(() => { void load() }, [id])
+  useEffect(() => { void load(); return () => { generation.current++ } }, [id])
   function open(movement?: VehicleMovement): void {
     if (!history) return
     setError(null)
@@ -57,14 +62,15 @@ export function VehicleStays({ id }: { id: number }): React.JSX.Element {
   }
   async function save(): Promise<void> {
     if (!form) return
+    const version = ++generation.current
     setSaving(true); setError(null)
     try {
       const saved = correcting ? await window.api.vehicles.correct(id, { requestId: form.requestId, expectedRevision: form.expectedRevision,
         movementId: correcting.id, replacement: voiding ? null : form, reason: correctionReason }) : await window.api.vehicles.move(id, form)
-      setHistory(saved); setForm(null)
+      if (version === generation.current) { setHistory(saved); setForm(null) }
     }
-    catch (e) { setError(operationErrorMessage(e)) }
-    finally { setSaving(false) }
+    catch (e) { if (version === generation.current) setError(operationErrorMessage(e)) }
+    finally { if (version === generation.current) setSaving(false) }
   }
   return <div className="space-y-3">
     {!form && error && <div><p role="alert">{error}</p></div>}

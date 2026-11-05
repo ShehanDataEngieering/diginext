@@ -1,7 +1,7 @@
 import type { DatabaseAdapter } from '../adapter'
 import type { Vehicle, VehicleInput } from '../../../shared/ipc'
 
-function toVehicle(row: Record<string, unknown>): Vehicle {
+export function toVehicle(row: Record<string, unknown>): Vehicle {
   return { id: Number(row.id), registrationNumber: String(row.registration_number),
     vehicleType: String(row.vehicle_type), owner: String(row.owner) }
 }

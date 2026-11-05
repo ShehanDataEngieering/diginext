@@ -140,3 +140,55 @@ test('native account transfer retains failed form retries persistence and protec
     await denied()
   } catch (error) { throw desktop.redact(error) } finally { await desktop.cleanup() }
 })
+
+test('native delayed history refresh cannot replace a confirmed movement with an older snapshot', { timeout: 180_000 }, async () => {
+  const desktop = await launchTestDesktop()
+  try {
+    await signInDesktop(desktop)
+    const fixture = await desktop.page.evaluate(async () => {
+      const a = await window.api.projects.create({ name: 'Refresh A', location: null, updatedBy: null, lastUpdatedDate: null })
+      const b = await window.api.projects.create({ name: 'Refresh B', location: null, updatedBy: null, lastUpdatedDate: null })
+      const v = await window.api.vehicles.create({ registrationNumber: 'REFRESH 15', vehicleType: 'Van', owner: 'Diginext' })
+      await window.api.vehicles.move(v.id, { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, toProjectId: a.id, eventDate: '2026-11-02', eventOrder: 1, odometerKm: '10', assignedBy: { kind: 'name', name: 'First person' }, reason: '' })
+      return { a, b, v }
+    })
+    const page = desktop.page
+    await page.getByRole('button', { name: 'Vehicles', exact: true }).click()
+    await page.getByRole('button', { name: 'REFRESH 15', exact: true }).click()
+    await expect(page.getByText('Current project: Refresh A', { exact: true })).toBeVisible()
+    await desktop.electron.evaluate((_electron, id) => {
+      const original = globalThis.fetch
+      let release!: () => void
+      const held = new Promise<void>((resolve) => { release = resolve })
+      const state = { original, release, received: false, captured: false }
+      Reflect.set(globalThis, '__ticket15DelayedHistory', state)
+      globalThis.fetch = async (input, init) => {
+        const capture = String(input).endsWith(`/v1/vehicles/${id}/history`) && !state.captured
+        if (capture) state.captured = true
+        const response = await original(input, init)
+        if (capture) { state.received = true; await held }
+        return response
+      }
+    }, fixture.v.id)
+    await page.getByRole('button', { name: 'Refresh vehicle history', exact: true }).click()
+    await expect.poll(() => desktop.electron.evaluate(() => Reflect.get(globalThis, '__ticket15DelayedHistory').received)).toBe(true)
+    await page.getByRole('button', { name: 'Transfer or return', exact: true }).click()
+    const form = page.getByRole('dialog', { name: 'Vehicle movement', exact: true })
+    await form.getByLabel('Destination project', { exact: true }).selectOption(String(fixture.b.id))
+    await form.getByLabel('Event date', { exact: true }).fill('2026-11-03')
+    await form.getByLabel('Displayed odometer (km)', { exact: true }).fill('20')
+    await form.getByLabel('Assigned by name', { exact: true }).fill('Second person')
+    await form.getByRole('button', { name: 'Save movement', exact: true }).click()
+    await expect(form).not.toBeVisible()
+    await expect(page.getByText('Current project: Refresh B', { exact: true })).toBeVisible()
+    await desktop.electron.evaluate(() => Reflect.get(globalThis, '__ticket15DelayedHistory').release())
+    // A subsequent complete public round trip also lets the released IPC response reach React.
+    const saved = await page.evaluate((id) => window.api.vehicles.history(id), fixture.v.id)
+    assert.equal(saved.currentProjectId, fixture.b.id)
+    await expect(page.getByText('Current project: Refresh B', { exact: true }), 'late refresh must not replace confirmed current project').toBeVisible()
+    await expect(page.getByRole('region', { name: 'Project stays', exact: true }), 'late refresh must retain confirmed readings').toContainText('20 km')
+  } catch (error) { throw desktop.redact(error) } finally {
+    try { await desktop.electron.evaluate(() => { const s = Reflect.get(globalThis, '__ticket15DelayedHistory'); if (s) { s.release(); globalThis.fetch = s.original }; Reflect.deleteProperty(globalThis, '__ticket15DelayedHistory') }) }
+    finally { await desktop.cleanup() }
+  }
+})

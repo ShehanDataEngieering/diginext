@@ -220,3 +220,35 @@ test('migration five protects private vehicle movement tables and sequences on u
     assert.equal((await f.json(`${f.path}/history`)).revision, 0, 'restart must preserve migrated empty vehicle history')
   } finally { await f.cleanup() }
 })
+
+test('project vehicle view completes while an unrelated vehicle is locked for another movement', { timeout: 90_000 }, async () => {
+  const f = await fixture()
+  let release!: () => void
+  let locked!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  const ready = new Promise<void>((resolve) => { locked = resolve })
+  let transaction: Promise<void> | undefined
+  try {
+    await f.json(`${f.path}/movements`, 'POST', f.move(0, null, f.a.id, '2026-11-02', 1, '10'))
+    const unrelated = await f.json('/v1/vehicles', 'POST', { registrationNumber: 'UNRELATED 15', vehicleType: 'Van', owner: 'Diginext' })
+    transaction = f.database.db.transaction(async (tx) => {
+      await tx.queryOne('SELECT id FROM vehicles WHERE id = ? FOR UPDATE', [unrelated.id])
+      locked(); await held
+    })
+    await ready
+    const request = f.request(`/v1/projects/${f.a.id}/vehicles`)
+    let timer: NodeJS.Timeout | undefined
+    const completedWithoutUnlock = await Promise.race([request.then(() => true), new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), 5_000) })])
+    if (timer) clearTimeout(timer)
+    release(); await transaction
+    const result: VehicleHistory[] = await (await request).json()
+    assert.equal(completedWithoutUnlock, true, 'project view must not wait for a vehicle with no stays at that project')
+    assert.deepEqual(result.map((h) => h.vehicle.id), [f.vehicle.id], 'project view must load only relevant vehicle stays')
+    const first = result[0].movements[0]
+    await f.json(`${f.path}/corrections`, 'POST', { requestId: randomUUID(), expectedRevision: 1, movementId: first.id,
+      replacement: { ...first, toProjectId: f.b.id }, reason: 'Original destination was entered incorrectly' })
+    const corrected: VehicleHistory[] = await f.json(`/v1/projects/${f.b.id}/vehicles`)
+    assert.deepEqual(corrected.map((h) => h.currentProjectId), [f.b.id], 'project view must include destinations introduced by audited corrections')
+    assert.deepEqual(await f.json(`/v1/projects/${f.a.id}/vehicles`), [], 'project view must exclude stays removed by correction')
+  } finally { release(); await transaction; await f.cleanup() }
+})

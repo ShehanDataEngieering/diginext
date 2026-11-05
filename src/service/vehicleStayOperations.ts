@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { IncomingMessage } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
-import type { VehicleHistory, VehicleMovement, VehicleMoveInput, VehicleStay, VehicleCorrection, VehicleCorrectionInput } from '../shared/ipc'
-import { getVehicle } from '../main/db/repositories/vehicles'
+import type { Vehicle, VehicleHistory, VehicleMovement, VehicleMoveInput, VehicleStay, VehicleCorrection, VehicleCorrectionInput } from '../shared/ipc'
+import { getVehicle, toVehicle } from '../main/db/repositories/vehicles'
 import { readJson, readQueryId, RequestError } from './request'
 import type { PhotoStorageConfig } from './photoStore'
 import type { ServiceOperation } from './operation'
@@ -39,17 +39,21 @@ export async function vehicleHistory(db: DatabaseAdapter, id: number, now: () =>
   if (!vehicle) throw new RequestError('Vehicle not found.', 404)
   const revision = await db.queryOne('SELECT movement_revision FROM vehicles WHERE id = ?', [id])
   const { rows } = await db.query('SELECT * FROM vehicle_movements WHERE vehicle_id = ? ORDER BY id', [id])
+  const correctionRows = (await db.query('SELECT * FROM vehicle_movement_corrections WHERE vehicle_id = ? ORDER BY id', [id])).rows
+  const projects = (await db.query('SELECT id, name FROM projects')).rows
+  return buildVehicleHistory(vehicle, Number(revision!.movement_revision), rows, correctionRows, projects, today(now))
+}
+
+function buildVehicleHistory(vehicle: Vehicle, revision: number, rows: Record<string, unknown>[], correctionRows: Record<string, unknown>[], projects: Record<string, unknown>[], civilToday: string): VehicleHistory {
   const originalMovements = rows.map(movement)
-  const corrections: VehicleCorrection[] = (await db.query('SELECT * FROM vehicle_movement_corrections WHERE vehicle_id = ? ORDER BY id', [id])).rows.map((r) => ({
+  const corrections: VehicleCorrection[] = correctionRows.map((r) => ({
     ...(r.request_payload as VehicleCorrectionInput), replacement: r.replacement as VehicleCorrectionInput['replacement'], id: Number(r.id), entryActor: String(r.entry_actor), entryTime: new Date(String(r.entry_time)).toISOString()
   }))
   const movements = originalMovements.flatMap((m) => {
     const correction = corrections.filter((c) => c.movementId === m.id).at(-1)
     return correction ? correction.replacement === null ? [] : [{ ...m, ...correction.replacement }] : [m]
   }).sort(compareEvents)
-  const projects = (await db.query('SELECT id, name FROM projects')).rows
   const projectName = (projectId: number) => String(projects.find((p) => Number(p.id) === projectId)?.name ?? 'Unknown project')
-  const civilToday = today(now)
   const stays: VehicleStay[] = movements.flatMap((arrival, index) => arrival.toProjectId === null ? [] : [{
     projectId: arrival.toProjectId, projectName: projectName(arrival.toProjectId), arrival, departure: movements[index + 1] ?? null,
     days: arrival.eventDate === null ? null : (Date.parse(movements[index + 1]?.eventDate ?? civilToday) - Date.parse(arrival.eventDate)) / 86_400_000
@@ -62,7 +66,7 @@ export async function vehicleHistory(db: DatabaseAdapter, id: number, now: () =>
     else total.knownDays += stay.days
   }
   const currentProjectId = movements.at(-1)?.toProjectId ?? null
-  return { vehicle, revision: Number(revision!.movement_revision), today: civilToday, currentProjectId,
+  return { vehicle, revision, today: civilToday, currentProjectId,
     currentProjectName: currentProjectId === null ? null : projectName(currentProjectId), originalMovements, corrections, movements, stays, totals }
 }
 
@@ -190,12 +194,28 @@ export async function resolveVehicleStayOperation(request: IncomingMessage, prov
   const project = /^\/v1\/projects\/([1-9]\d*)\/vehicles$/.exec(path)
   if (request.method === 'GET' && project) {
     const id = readQueryId(project[1])
-    return { kind: 'vehicles.byProject', successStatus: 200, execute: async (db) => db.transaction(async (tx) => {
-      const { rows } = await tx.query('SELECT id FROM vehicles ORDER BY id FOR SHARE')
-      const histories = [] as VehicleHistory[]
-      for (const row of rows) { const h = await vehicleHistory(tx, Number(row.id), now); if (h.stays.some((s) => s.projectId === id)) histories.push(h) }
-      return histories
-    }) }
+    return { kind: 'vehicles.byProject', successStatus: 200, execute: async (db) => {
+      // One statement gives all related records the same MVCC snapshot without
+      // taking movement locks. The indexed vehicle_id lookups stay in PostgreSQL.
+      const { rows } = await db.query(`SELECT v.*,
+        COALESCE(m.records, '[]'::jsonb) AS movement_rows,
+        COALESCE(c.records, '[]'::jsonb) AS correction_rows, p.records AS project_rows
+        FROM vehicles v
+        CROSS JOIN (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', id, 'name', name)), '[]'::jsonb) AS records FROM projects) p
+        LEFT JOIN LATERAL (SELECT jsonb_agg(to_jsonb(m) ORDER BY m.id) AS records
+          FROM vehicle_movements m WHERE m.vehicle_id = v.id) m ON true
+        LEFT JOIN LATERAL (SELECT jsonb_agg(to_jsonb(c) ORDER BY c.id) AS records
+          FROM vehicle_movement_corrections c WHERE c.vehicle_id = v.id) c ON true
+        WHERE EXISTS (SELECT 1 FROM vehicle_movements linked WHERE linked.vehicle_id = v.id
+          AND (linked.to_project_id = ? OR linked.from_project_id = ?))
+        OR EXISTS (SELECT 1 FROM vehicle_movement_corrections linked WHERE linked.vehicle_id = v.id
+          AND (linked.replacement->>'toProjectId' = ?::text OR linked.replacement->>'fromProjectId' = ?::text))
+        ORDER BY v.id`, [id, id, String(id), String(id)])
+      const civilToday = today(now)
+      return rows.map((row) => buildVehicleHistory(toVehicle(row), Number(row.movement_revision),
+        row.movement_rows as Record<string, unknown>[], row.correction_rows as Record<string, unknown>[], row.project_rows as Record<string, unknown>[], civilToday))
+        .filter((history) => history.stays.some((stay) => stay.projectId === id))
+    } }
   }
   return null
 }
