@@ -190,6 +190,17 @@ export interface ItemUnitWithDetails extends ItemUnit {
   retiredFromProjectName: string | null
 }
 
+// Internal service results preserve main-process photo cleanup until Ticket 06.
+// References are opaque managed objects, never filesystem paths or credentials.
+export interface ItemUnitSaveResult {
+  unit: ItemUnitWithDetails
+  removedPhotoRefs: string[]
+}
+
+export interface ItemUnitDeleteResult {
+  removedPhotoRefs: string[]
+}
+
 export interface ItemUnitFilter {
   itemId?: number
   projectId?: number | null // null = filter to unassigned/available units

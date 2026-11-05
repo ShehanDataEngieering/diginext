@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadTestEnvironment } from '../support/environment'
 import { sourceIdentity } from '../support/sourceIdentity'
+import { copyMutationWorkspace } from '../support/mutationWorkspace'
+import { classifyMutation } from '../support/mutationResult'
 
 loadTestEnvironment()
 if (process.platform === 'linux' && !process.env.DISPLAY) throw new Error('Run native authorization mutations inside an isolated X server, for example xvfb-run -a.')
@@ -66,17 +68,12 @@ try {
   console.log('Native authorization baseline passed.')
   for (const mutation of mutations) {
     const workspace = join(directory, mutation.id)
-    mkdirSync(workspace)
-    for (const path of ['src', 'test', 'scripts', 'package.json', 'package-lock.json', 'electron.vite.config.ts', 'service.vite.config.ts', 'tsconfig.json', 'tsconfig.node.json', 'tsconfig.web.json', 'tsconfig.test.json']) cpSync(resolve(path), join(workspace, path), { recursive: true })
-    symlinkSync(resolve('node_modules'), join(workspace, 'node_modules'), 'junction')
-    const original = readFileSync(mutation.file, 'utf8')
+    copyMutationWorkspace(workspace, testedInputs.inputs)
+    const original = readFileSync(join(workspace, mutation.file), 'utf8')
     if (original.split(mutation.before).length !== 2) throw new Error(`Mutation anchor must occur once: ${mutation.id}`)
     writeFileSync(join(workspace, mutation.file), original.replace(mutation.before, mutation.after))
     const result = run(workspace, mutation.pattern, mutation.testFile)
-    const output = `${result.stdout}${result.stderr}`
-    const outcome = (result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' || output.includes('testTimeoutFailure')
-      ? 'timed-out' : result.error || /ECONNRESET|ECONNREFUSED|ENOTFOUND|certificate verification|remaining connection slots|too many clients|53300/i.test(output) ? 'invalid'
-        : result.status === 0 ? 'survived' : result.status === 1 && output.includes('ERR_ASSERTION') && output.includes(failureCriteria[mutation.id]) ? 'killed' : 'invalid'
+    const outcome = classifyMutation(result, failureCriteria[mutation.id])
     outcomes.push({ id: mutation.id, outcome, testSelection: `${mutation.testFile ?? testFiles[0]} / ${mutation.pattern}`, failureCriterion: failureCriteria[mutation.id], file: mutation.file,
       originalSha256: createHash('sha256').update(original).digest('hex'), exitCode: result.status, signal: result.signal })
     console.log(`${outcome}: ${mutation.id}`)

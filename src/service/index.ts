@@ -20,6 +20,9 @@ async function start(): Promise<void> {
     if (process.env.NODE_ENV !== 'production') throw new Error('Select development, disposable or hosted production mode explicitly.')
     process.env.DIGINEXT_ENV = 'production'
   }
+  // File-selected modes use that project's public key, never an inherited
+  // hosted-service override from another shell/session.
+  if (development || disposable) process.env.SUPABASE_AUTH_KEY = process.env.VITE_SUPABASE_ANON_KEY
 
   const url = new URL(process.env.SUPABASE_URL ?? '')
   const key = process.env.SUPABASE_AUTH_KEY ?? process.env.VITE_SUPABASE_ANON_KEY

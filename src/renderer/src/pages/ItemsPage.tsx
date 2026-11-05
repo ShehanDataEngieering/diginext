@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { operationErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
 import { Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { Item, ItemInput } from '@shared/ipc'
@@ -39,7 +40,7 @@ export function ItemsPage(): React.JSX.Element {
     try {
       setItems(await window.api.items.list())
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
@@ -53,11 +54,13 @@ export function ItemsPage(): React.JSX.Element {
   }, [items])
 
   function openCreate(): void {
+    setError(null)
     setForm(emptyForm)
     setDialogItem('new')
   }
 
   function openEdit(item: Item): void {
+    setError(null)
     setForm({ category: item.category, name: item.name, initialStock: item.initialStock })
     setDialogItem(item)
   }
@@ -77,7 +80,7 @@ export function ItemsPage(): React.JSX.Element {
       setDialogItem(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -91,8 +94,7 @@ export function ItemsPage(): React.JSX.Element {
       toast.success('Item type deleted', { description: `${item.category} · ${item.name}` })
       await reload()
     } catch (err) {
-      // Surfaces the friendly FK-violation message translated in dataHandlers.ts
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
@@ -111,7 +113,7 @@ export function ItemsPage(): React.JSX.Element {
         </Button>
       </div>
 
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && dialogItem === null && <p role="alert" className="text-destructive text-sm">{error}</p>}
 
       <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
         <table className="w-full border-collapse text-sm">
@@ -180,6 +182,7 @@ export function ItemsPage(): React.JSX.Element {
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
+            {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
             <div className="flex flex-col gap-1">
               <Label htmlFor="item-category">Category</Label>
               <Input

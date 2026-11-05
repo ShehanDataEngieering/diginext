@@ -9,6 +9,7 @@ import { launchTestDesktop } from '../support/desktop'
 import { assertProtectedOperationsDenied, delayProviderVerification, signInDesktop } from '../support/desktopAuthorization'
 import { loadTestEnvironment } from '../support/environment'
 import { recordFixture } from '../support/fixtures'
+import { removeTestPhoto } from '../support/photo'
 
 test('native session lifecycle protects inventory before sign-in and after sign-out', { timeout: 180_000 }, async () => {
   const desktop = await launchTestDesktop()
@@ -217,11 +218,17 @@ test('signed-in staff attach a real photo and export and reimport their project 
     const persisted = await desktop.page.evaluate((projectId) => window.api.itemUnits.list({ projectId }), project.id)
     assert.equal(persisted[0].serialId, 'AUTH-PHOTO-1')
     assert.deepEqual(persisted[0].photoRefs, [photo.reference])
+    const removed = await desktop.page.evaluate((unit) => window.api.itemUnits.update(unit.id, {
+      itemId: unit.itemId, serialId: unit.serialId, assignedProjectId: unit.assignedProjectId,
+      auditDate: unit.auditDate, remarks: unit.remarks, status: unit.status, photoEvidenceRef: null, photoRefs: []
+    }), persisted[0])
+    assert.deepEqual(removed.photoRefs, [])
+    assert.equal(await desktop.page.evaluate((reference) => window.api.photos.read(reference), photo.reference), null,
+      'unit gallery removal must preserve managed photo cleanup through the service')
   } catch (error) { throw desktop.redact(error) } finally {
     try {
       if (photo) {
-        const response = await fetch(`${environment.SUPABASE_URL}/storage/v1/object/photos/${photo.reference}`, { method: 'DELETE', headers: { apikey: environment.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${environment.SUPABASE_SERVICE_ROLE_KEY}` } })
-        if (!response.ok) throw new Error('Owned photo cleanup was not acknowledged; its recovery manifest remains.')
+        await removeTestPhoto(photo.reference)
         photo.ownership.forget()
       }
     } finally { await desktop.cleanup() }
