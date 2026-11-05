@@ -1,6 +1,6 @@
 # 15: Assign vehicles to projects with mileage and Project Days
 
-**Status:** Ready for local implementation — Tickets 11 (decisions) and 14 (vehicle register) are complete. Prioritised after checked Ticket 07 completion, before Ticket 08; implementation has not started.
+**Status:** Implemented in the authorized isolated Ticket15 worktree; final validation and two-axis review in progress. Tickets11 and14 are complete. The explicit parallel-worktree instruction supersedes the old after07 scheduling text. See [evidence](../../implementation/ticket-15-evidence.md).
 **Type:** Implementation.
 **Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
 **Coverage:** User stories 3, 4, 5, 6, 7, 8, 9, 10, 11, 12; Interview Q10, Q11, Q24.

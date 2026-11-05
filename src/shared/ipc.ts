@@ -23,6 +23,10 @@ export const IPC_CHANNELS = {
   vehiclesList: 'vehicles:list',
   vehiclesCreate: 'vehicles:create',
   vehiclesGet: 'vehicles:get',
+  vehiclesHistory: 'vehicles:history',
+  vehiclesMove: 'vehicles:move',
+  vehiclesCorrect: 'vehicles:correct',
+  vehiclesByProject: 'vehicles:by-project',
 
   itemsList: 'items:list',
   itemsCreate: 'items:create',
@@ -414,4 +418,55 @@ export interface PhotoLogEntryInput {
   label: string
   photoEvidenceRef: string
   projectId: number | null
+}
+
+// Displayed kilometres are decimal text: preserve the entered reading without rounding.
+export type AssignedBy = { kind: 'name'; name: string } | { kind: 'account'; accountId: string; name: string }
+export interface VehicleMoveInput {
+  requestId: string
+  expectedRevision: number
+  fromProjectId: number | null
+  toProjectId: number | null
+  eventDate: string | null
+  eventOrder: number
+  odometerKm: string
+  assignedBy: AssignedBy
+  reason: string
+}
+export interface VehicleMovement extends VehicleMoveInput {
+  id: number
+  entryActor: string
+  entryTime: string
+}
+export interface VehicleStay {
+  projectId: number
+  projectName: string
+  arrival: VehicleMovement
+  departure: VehicleMovement | null
+  days: number | null
+}
+export interface VehicleHistory {
+  vehicle: Vehicle
+  revision: number
+  today: string
+  currentProjectId: number | null
+  currentProjectName: string | null
+  originalMovements: VehicleMovement[]
+  corrections: VehicleCorrection[]
+  movements: VehicleMovement[]
+  stays: VehicleStay[]
+  totals: { projectId: number; projectName: string; knownDays: number; incomplete: boolean }[]
+}
+
+export interface VehicleCorrectionInput {
+  requestId: string
+  expectedRevision: number
+  movementId: number
+  replacement: Omit<VehicleMoveInput, 'requestId' | 'expectedRevision'> | null
+  reason: string
+}
+export interface VehicleCorrection extends VehicleCorrectionInput {
+  id: number
+  entryActor: string
+  entryTime: string
 }

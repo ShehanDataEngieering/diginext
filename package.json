@@ -44,6 +44,9 @@
     "test:service:photos": "node --import tsx --test test/integration/photoService.ts",
     "test:desktop:photos": "node --import tsx --test test/e2e/photoService.ts",
     "test:mutation:photos": "node --import tsx test/mutation/photoService.ts",
+    "test:desktop:vehicle-stays": "node --import tsx --test test/e2e/vehicleStays.ts",
+    "test:service:vehicle-stays": "node --import tsx --test test/integration/vehicleStays.ts",
+    "test:mutation:vehicle-stays": "node --import tsx test/mutation/vehicleStays.ts",
     "test:desktop:vehicles": "node --import tsx --test test/e2e/vehicles.ts",
     "test:service:vehicles": "node --import tsx --test test/integration/vehicleService.ts",
     "test:mutation:vehicles": "node --import tsx test/mutation/vehicles.ts"

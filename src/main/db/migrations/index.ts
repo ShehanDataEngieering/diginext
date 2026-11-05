@@ -114,5 +114,52 @@ export const migrations: Migration[] = [
         REVOKE ALL ON SEQUENCE vehicles_id_seq FROM PUBLIC, anon, authenticated;
       `)
     }
+  },
+  {
+    version: 5,
+    name: 'private vehicle movements and revision guard',
+    up: async (db) => {
+      await db.exec(`
+        ALTER TABLE vehicles ADD COLUMN movement_revision INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE vehicle_movements (
+          id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE RESTRICT,
+          request_id TEXT NOT NULL,
+          request_payload JSONB NOT NULL,
+          from_project_id INTEGER REFERENCES projects(id) ON DELETE RESTRICT,
+          to_project_id INTEGER REFERENCES projects(id) ON DELETE RESTRICT,
+          event_date TEXT,
+          event_order INTEGER NOT NULL CHECK (event_order > 0),
+          odometer_km TEXT NOT NULL,
+          assigned_by JSONB NOT NULL,
+          reason TEXT NOT NULL,
+          entry_actor TEXT NOT NULL,
+          entry_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE (vehicle_id, request_id)
+        );
+        CREATE INDEX vehicle_movements_vehicle ON vehicle_movements(vehicle_id, id);
+        CREATE INDEX vehicle_movements_from ON vehicle_movements(from_project_id);
+        CREATE INDEX vehicle_movements_to ON vehicle_movements(to_project_id);
+        CREATE TABLE vehicle_movement_corrections (
+          id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE RESTRICT,
+          movement_id INTEGER NOT NULL REFERENCES vehicle_movements(id) ON DELETE RESTRICT,
+          request_id TEXT NOT NULL,
+          request_payload JSONB NOT NULL,
+          replacement JSONB,
+          reason TEXT NOT NULL CHECK (length(btrim(reason)) > 0),
+          entry_actor TEXT NOT NULL,
+          entry_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE (vehicle_id, request_id)
+        );
+        CREATE INDEX vehicle_corrections_movement ON vehicle_movement_corrections(movement_id);
+        ALTER TABLE vehicle_movement_corrections ENABLE ROW LEVEL SECURITY;
+        REVOKE ALL ON vehicle_movement_corrections FROM PUBLIC, anon, authenticated;
+        REVOKE ALL ON SEQUENCE vehicle_movement_corrections_id_seq FROM PUBLIC, anon, authenticated;
+        ALTER TABLE vehicle_movements ENABLE ROW LEVEL SECURITY;
+        REVOKE ALL ON vehicle_movements FROM PUBLIC, anon, authenticated;
+        REVOKE ALL ON SEQUENCE vehicle_movements_id_seq FROM PUBLIC, anon, authenticated;
+      `)
+    }
   }
 ]

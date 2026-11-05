@@ -24,7 +24,7 @@ import {
   ProjectStatus,
   Transfer,
   Vehicle,
-  VehicleInput
+  VehicleInput, VehicleHistory, VehicleMoveInput, VehicleCorrectionInput
 } from '../shared/ipc'
 
 // Extended by later milestones with typed IPC calls (item/project CRUD, Excel
@@ -69,6 +69,10 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.projectsSetStatus, id, status)
   },
   vehicles: {
+    correct: (id: number, input: VehicleCorrectionInput): Promise<VehicleHistory> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesCorrect, id, input),
+    history: (id: number): Promise<VehicleHistory> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesHistory, id),
+    move: (id: number, input: VehicleMoveInput): Promise<VehicleHistory> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesMove, id, input),
+    byProject: (id: number): Promise<VehicleHistory[]> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesByProject, id),
     list: (): Promise<Vehicle[]> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesList),
     create: (input: VehicleInput): Promise<Vehicle> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesCreate, input),
     get: (id: number): Promise<Vehicle> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesGet, id)

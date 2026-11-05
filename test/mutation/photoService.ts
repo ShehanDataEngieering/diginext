@@ -23,11 +23,11 @@ const references = 'src/main/db/repositories/photoObjects.ts'
 const privacy = 'else if (bucket.data?.public !== false)'
 const mutations = [
   { id: 'photo-service-skips-authentication', file: 'src/service/server.ts', test: http, pattern: 'reject missing invalid and forged',
-    before: 'if (!(await verifySession(token, options.auth)))', after: 'if (false)',
+    before: 'if (!entryActor)', after: 'if (false)',
     failure: 'photo service must reject unverified object and photo-log operations' },
   { id: 'photo-log-write-runs-before-identity-rejection', file: 'src/service/server.ts', test: http, pattern: 'reject missing invalid and forged',
-    before: 'if (!(await verifySession(token, options.auth)))',
-    after: "if (!token && operation.kind === 'photo-log.create') await operation.execute(options.db)\n      if (!(await verifySession(token, options.auth)))",
+    before: 'if (!entryActor)',
+    after: "if (!token && operation.kind === 'photo-log.create') await operation.execute(options.db, entryActor ?? '')\n      if (!entryActor)",
     failure: 'rejected photo-log writes must leave persistence unchanged' },
   { id: 'disguised-non-image-content-is-accepted', file: 'src/service/photoRequest.ts', test: native, pattern: 'disguised non-image',
     before: 'if (!matchesImageFormat(bytes, input.extension))', after: 'if (false)',
