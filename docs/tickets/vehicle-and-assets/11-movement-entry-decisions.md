@@ -1,15 +1,15 @@
 # 11: Confirm movement dates, mileage and assignment-person rules
 
-**Status:** Open — movement decisions confirmed on 5 November 2026; legacy unknown-date presentation remains unanswered.
+**Status:** Decision complete — all movement-entry answers reconciled on 5 November 2026. This records product decisions, not software acceptance.
 **Type:** Client/setup decision.
-**Proposed triage:** needs-info; blocking edges determine whether work may start.
+**Proposed triage:** decision complete locally; no unanswered Ticket 11 criterion remains.
 **Coverage:** User stories 9, 10, 11, 12; Interview Q10, Q24.
 
 ## What to build
 
-Record the remaining movement-entry decisions so historical stays and handovers can be implemented consistently.
+Record the confirmed movement-entry decisions so historical stays and handovers can be implemented consistently.
 
-## Confirmed partial decision — 5 November 2026
+## Confirmed decisions — 5 November 2026
 
 The human answered: **“Europe/Stockholm for everyone”** when asked which timezone should define today for ongoing vehicle/equipment Project Days.
 
@@ -27,7 +27,9 @@ For multiple vehicle/equipment moves on the same date, the human selected the su
 
 The human also confirmed that repeated visits remain **separate Project Stays**, with **total days at each Project** shown alongside those stays. Do not collapse the individual visits into one continuous stay.
 
-This ticket remains **open** for presentation of legacy assignments with unknown dates. Ticket 15 remains blocked on that remaining decision. No additional precision, arithmetic, approval or timeline blockers are inferred from the confirmed answers. These decisions are documentation for upcoming movement work, without changing Ticket 07 transport behavior.
+For existing assignments without a reliable start date, the human selected the substantive choice: **Show “Start date unknown” and unknown days; label totals from known stays as incomplete**. “Recommended” was only a UI label. Do not invent a start date or treat an unknown duration as zero. Sum the known stays for Project totals and visibly label those totals incomplete when affected by an unknown stay; keep individual repeated visits separate.
+
+All Ticket 11 answers are now recorded and reconciled with the specification, testing strategy and glossary. This decision ticket is **complete**. Tickets 11 and 14 no longer block Ticket 15; vehicle assignment is next in priority after checked Ticket 07 completion, before Ticket 08. No additional precision, arithmetic, approval or timeline blockers are inferred. This is a documentation decision checkpoint, without implementing movement behavior or changing the Ticket 07 transport scope.
 
 ## Acceptance criteria
 
@@ -35,10 +37,10 @@ This ticket remains **open** for presentation of legacy assignments with unknown
 - [x] Multiple moves on the same date have explicit event order separate from Entry Time; no actual time-of-day requirement is inferred. Repeated visits remain separate stays with total days at each Project.
 - [x] Odometer units are kilometres (km) for every vehicle. Lower displayed readings after correction, meter change or rollover are allowed with a required reason and audit history, preserving the actual entered value. No automatic distance/rollover arithmetic or precision interview is required.
 - [x] Assigned By allows an existing staff account or entered person's name, separate from the authenticated entry actor when entering a past event. This is the responsible person, not a driver; no account creation or authorization impersonation is implied.
-- [ ] Specify the presentation of legacy assignments without known dates; do not invent start dates or claim unknown history is complete.
+- [x] Show “Start date unknown” and unknown Project Days for legacy assignments without reliable dates. Totals sum known stays and are visibly incomplete when affected by an unknown stay; never invent dates or count unknown duration as zero.
 - [x] Preserve the confirmed Monday-to-Tuesday = 1, same-day = 0 rule, separate Event Date/Entry Time and project—not driver—assignment.
-- [ ] Reconcile the answers into the specification; record unanswered items instead of closing this decision ticket.
+- [x] Reconcile every confirmed answer into the specification, testing strategy and glossary. No unanswered Ticket 11 item remains; decision completion does not claim implemented software acceptance.
 
 ## Blocked by
 
-None (can start immediately; decision tickets require the client/setup answer).
+None — decision complete locally.
