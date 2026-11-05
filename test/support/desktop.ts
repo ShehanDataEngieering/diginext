@@ -80,8 +80,8 @@ export async function launchTestDesktop(options: { packaged?: boolean; prepareDa
     }
   }
   try {
-    await upgradePostgresDatabase(database.db)
     await options.prepareDatabase?.(database.db)
+    await upgradePostgresDatabase(database.db)
     service = await startTestService(database.db, { authKey: options.serviceAuthKey, storageFetch: options.storageFetch, accountsFetch: options.accountsFetch })
     account = await createTestAccount()
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.

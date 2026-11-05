@@ -1,8 +1,8 @@
 # 08: Move account-management actions behind the service
 
-**Status:** Complete locally — checked on the Ticket 08 branch; coordinator integration pending. See [evidence](../../implementation/ticket-08-evidence.md).
+**Status:** Complete locally and checked into `feat/new-requirements`, including the account/vehicle composition. See [original evidence](../../implementation/ticket-08-evidence.md) and [combined evidence](../../implementation/ticket-08-15-composition.md).
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Proposed triage:** complete locally; checked integration complete.
 **Coverage:** Interview Q26; Review: credential-packaging.
 
 ## What to build

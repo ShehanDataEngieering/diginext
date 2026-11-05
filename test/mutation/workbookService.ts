@@ -89,7 +89,8 @@ const coverageLimitations = [
   "Main rejection of malformed/mismatched service WorkbookFile replies is not exercised.",
   "OS EBUSY fresh-file fallback is not exercised."
 ]
-const mutations: Mutation[] = [
+const declaredMutations: Mutation[] =
+[
   {
     "id": "main-import-session-bypassed",
     "file": "src/main/ipc/dataHandlers.ts",
@@ -102,8 +103,8 @@ const mutations: Mutation[] = [
     ],
     "failure": "excel.importProject must reject at the intended expired main session boundary with the exact public error",
     "regression": "Only new import IPC bypasses main verification; unrelated sign-in/catalogue setup stays protected.",
-    "originalSha256": "cf261501516e72bb002b4ba3e6e23b9c5b4bc3ea420fa7315007c57ae6a6c099",
-    "preparedMutatedSha256": "2a469c88e702519f09f88f502e3eecc6afe7c86cd76e8adbd2abc0bd0fe85541"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "b76e5ec83d118a36d60cf903c90f1a435fec124e855882aeea43a2d4a9adc152"
   },
   {
     "id": "service-import-trusts-any-bearer",
@@ -111,14 +112,14 @@ const mutations: Mutation[] = [
     "test": "Hauth",
     "edits": [
       {
-        "before": "if (!(await verifySession(token, options.auth)))",
-        "after": "if (operation.kind === 'workbooks.import' ? !token : !(await verifySession(token, options.auth)))"
+        "before": "if (!entryActor)",
+        "after": "if (operation.kind === 'workbooks.import' ? !token : !entryActor)"
       }
     ],
     "failure": "workbook and handover service must reject unverified identities: invalid",
     "regression": "Only new import accepts an invalid bearer without verification; real seed routes remain authenticated.",
-    "originalSha256": "289a63fb332ce3906cd87ea49f68b45a2e28c1bbeac0e49d41a3c4b35e28f60a",
-    "preparedMutatedSha256": "67ddb9a767077461284dc713de2e43e0a54aa6e6420670a267e03e76d3509502"
+    "originalSha256": "c36bfdec2b18dd0587e2256a46cb9291ca4bb6d53ca6d2f2cdf0e4e1b81f858f",
+    "preparedMutatedSha256": "be34434f83fd65b4fe13e53bc35afe7e88f4327771e2921c65cba4ecf8736d2d"
   },
   {
     "id": "import-execution-omitted",
@@ -147,8 +148,8 @@ const mutations: Mutation[] = [
     ],
     "failure": "the real native import must send reconcile-only options and expose the independently specified literal summary",
     "regression": "Native handover import drops its positive selected-project constraint on the wire.",
-    "originalSha256": "cf261501516e72bb002b4ba3e6e23b9c5b4bc3ea420fa7315007c57ae6a6c099",
-    "preparedMutatedSha256": "bf49116e3a2e1518106e94bf1662348d0f7fa40af23115517b6c22d674d0f155"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "c668f7c912b3c2e17d2920db9c25d297de22d39e4a04a84493275f6144956b5c"
   },
   {
     "id": "main-reconcile-only-option-lost",
@@ -162,8 +163,8 @@ const mutations: Mutation[] = [
     ],
     "failure": "Needs your attention: 3",
     "regression": "Native handover import mistakenly enables structural reconciliation; expected three safety warnings disappear.",
-    "originalSha256": "cf261501516e72bb002b4ba3e6e23b9c5b4bc3ea420fa7315007c57ae6a6c099",
-    "preparedMutatedSha256": "483d74ab4bd039dd2b99283e9bc325c270bec0f9b41bd505d589695160cbff7b"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "3a8c701fa5f5413656c5937865fe890ef7efe39dc34218cc6cae57eefc924290"
   },
   {
     "id": "reconcile-only-foreign-unit-accepted",
@@ -395,8 +396,8 @@ const mutations: Mutation[] = [
     ],
     "failure": "a successful filled export must write a real file under fixed Documents",
     "regression": "Service returns actual workbook but main reports a path without writing the owned file.",
-    "originalSha256": "cf261501516e72bb002b4ba3e6e23b9c5b4bc3ea420fa7315007c57ae6a6c099",
-    "preparedMutatedSha256": "89d076809365916017387e1671f3a7a65c7eb25d92f70d21c4ff3daa1bcdd2fa"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "f14889f0e421708a9cca4595f43eb7aa80e62465583a2ede928fdd6d68ec57ba"
   },
   {
     "id": "workbook-private-original-photo-read-omitted",
@@ -455,8 +456,8 @@ const mutations: Mutation[] = [
     ],
     "failure": "a real handover workbook write failure must not report successful export",
     "regression": "Real EISDIR write failure produces a fictional successful path/toast.",
-    "originalSha256": "cf261501516e72bb002b4ba3e6e23b9c5b4bc3ea420fa7315007c57ae6a6c099",
-    "preparedMutatedSha256": "0cbd491d2919b38f9a2b2172dfb19806dfc330f98cc5b6146b961b4efa86f6c0"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "6dc0ef54ad10afac9477f71065351fe4654928b4cd88c2df6ba09e6f41143369"
   },
   {
     "id": "closeout-failure-shows-success-toast",
@@ -520,6 +521,12 @@ const mutations: Mutation[] = [
   }
 ]
 
+// Composition runs can qualify only the changed wiring, with a fresh explicit
+// source map and unchanged accepted public tests. Unknown selections fail closed.
+const selectionIds = process.env.DIGINEXT_WORKBOOK_MUTATION_SELECT?.split(',')
+if (selectionIds && (new Set(selectionIds).size !== selectionIds.length || selectionIds.some((id) => !declaredMutations.some((m) => m.id === id)))) throw new Error('Unknown or repeated workbook mutation selection.')
+const mutations = selectionIds ? declaredMutations.filter((m) => selectionIds.includes(m.id)) : declaredMutations
+
 // This entry point never edits the immutable export. Mutations live only in
 // exact-input temporary copies. The accepted public tests are never rewritten.
 type Identity = ReturnType<typeof sourceIdentity>
@@ -535,7 +542,10 @@ const config = required('DIGINEXT_TEST_CONFIG')
 const fixtures = required('DIGINEXT_TEST_FIXTURE_DIRECTORY')
 const approvedRoot = dirname(config)
 const freezePath = required('DIGINEXT_WORKBOOK_FREEZE')
-const freeze = JSON.parse(readFileSync(freezePath, 'utf8')) as { baseline: string; tree: string; export: string; inputTreeSha256: string; inputCount: number; inputMap: string }
+const freeze = JSON.parse(readFileSync(freezePath, 'utf8')) as { baseline: string; tree: string; export: string; inputTreeSha256: string; inputCount: number; inputMap: string; sourceRoot?: string; purpose?: string }
+const sourceRoot = freeze.sourceRoot ?? approvedRoot
+assert.ok(isAbsolute(sourceRoot))
+assert.notEqual(realpathSync(root), realpathSync(sourceRoot), 'Execute from a frozen export, separate from its source checkout.')
 assert.equal(realpathSync(root), realpathSync(freeze.export), 'Run only from the explicitly released immutable export.')
 assert.notEqual(realpathSync(root), realpathSync(approvedRoot), 'The working checkout is never a mutation workspace.')
 if (process.platform === 'linux' && (!process.env.DISPLAY || process.env.DISPLAY === ':0')) throw new Error('Use an owned isolated Xvfb display; never the parked inspection display.')
@@ -553,7 +563,7 @@ assert.deepEqual(testedInputs.inputs, suppliedMap.inputs)
 for (const [file, digest] of Object.entries(acceptedTestHashes)) assert.equal(testedInputs.inputs[file], digest, 'Accepted native/HTTP tests must stay byte-fixed.')
 const assertFrozen = (): void => {
   assert.deepEqual(sourceIdentity().inputs, testedInputs.inputs, 'Immutable exported source changed during QA.')
-  for (const [file, digest] of Object.entries(testedInputs.inputs)) assert.equal(hash(readFileSync(join(approvedRoot, file))), digest, `Root frozen input changed: ${file}`)
+  for (const [file, digest] of Object.entries(testedInputs.inputs)) assert.equal(hash(readFileSync(join(sourceRoot, file))), digest, `Source frozen input changed: ${file}`)
   assert.equal(hash(readFileSync(freeze.inputMap)), suppliedMapSha256)
 }
 assertFrozen()
@@ -579,6 +589,7 @@ const counts = (text: string): Counts => {
 }
 const report = { command: 'npm run test:mutation:workbooks', ...freeze, testedInputs, suppliedInputMapSha256: suppliedMapSha256,
   coverageLimitations, exclusions: ['Historical evidence correctness belongs to Ticket13; original current-photo checks do not qualify snapshots.', 'No other tickets,57/59 reruns, production targets or parked-app automation.'],
+  selectedIds: selectionIds ?? null, declaredCount: declaredMutations.length,
   planned: mutations.map(mutation => ({ ...mutation, selection: tests[mutation.test] })),
   baseline: 'not-run', baselines: [] as Child[], outcomes: [] as Result[], completed: false,
   stopReason: null as string | null, startedAt: new Date().toISOString(), finishedAt: null as string | null,
