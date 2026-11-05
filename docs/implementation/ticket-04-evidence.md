@@ -1,6 +1,6 @@
 # Ticket 04 implementation evidence
 
-Branch: `feat/ticket-04-trusted-dashboard`. Baseline: `33ac5fff44751ff179e2d78539bba01157baaf79`. Checked service checkpoint tree: `fa83e2340eda8a339bbff8fc75982e66bb940baf`. Implementation hashes will be recorded after commits; final message-cleanup checks/integration remain pending. Ticket 04 is not complete yet.
+Branch: `feat/ticket-04-trusted-dashboard`. Baseline: `33ac5fff44751ff179e2d78539bba01157baaf79`. Checked service checkpoint tree: `fa83e2340eda8a339bbff8fc75982e66bb940baf`, implementation `cb6810ec177e4b618d6960cff12f552a775bbfbe`. Checked message-cleanup tree: `8ed652ba5e56f3e02367071c0add5b9b8096ffe8`. Follow-up commit/local integration remain pending; validation and review are complete.
 
 ## Behaviour and approach
 
@@ -33,14 +33,16 @@ The targeted runner killed all twelve service-authentication, HTTP/database fail
 
 The full checkpoint shipping run passed type checking, desktop and service builds, parser (13), sample (2), environment routing (9), environment mutations (7 killed), disposable guards (10), inventory flows (73), import guards (21), surfaces (15), users (15), upgrades (4), fixture recovery (1), connection reuse (1), native inventory (1), native upgrade/restart (1), and native serial/transfer search (6), in addition to the authorization/service suites above. No fixture manifests remained. Unchanged earlier mutation scopes retain their own recorded evidence.
 
+The message-cleanup shipping run constrained code changes to the dashboard message helper and its native assertion. It passed type checking, both builds, parser/sample/environment/guard checks, all nineteen service baseline cases and all twelve service mutants again, with zero other mutation outcomes. Its 127 input hashes match the message-cleanup tree; only the dashboard source/test differ from the checkpoint map. Authorization mutation evidence continues to identify `cb6810e`, whose authority/configuration code is unchanged by this follow-up. No fixture manifests remained after the follow-up run.
+
 ## Review
 
 Standards reviewed `33ac5fff → fa83e2340eda8a339bbff8fc75982e66bb940baf` and found no documented-standard breaches. It noted a nonblocking duplication in the three mutation runners' workspace manifests. Their required build inputs are explicitly present in this slice; shared scaffolding can be consolidated with the next service migration, rather than expanding this operation's scope.
 
 Spec independently reviewed the same fixed diff and found no product mismatch, omitted implementation or scope creep. It correctly left the ticket incomplete until final tests, mutations and shipping checks are recorded.
 
-Parent review also found an unnecessary Electron method prefix in the new alert. A native assertion reproduced it; the small renderer message correction made that case pass in the working tree. This follows the reviewed service checkpoint as a separate checked change; it is not included in the checkpoint tree above. No new service authority or result semantics are introduced by the message cleanup.
+Parent review also found an unnecessary Electron method prefix in the new alert. A native assertion reproduced it; the small renderer message correction made that case pass, including the checked full service suite above. This follows the reviewed service checkpoint as a separate checked change. Parent inspection confirms only the message formatting and native assertion changed; no new service authority or result semantics are introduced.
 
 ## Limits
 
-The service checkpoint's full staged shipping run passed; message-cleanup checks/integration remain pending. No hosted run, production migration/access audit, installer credential removal, phone/browser/camera qualification or reminder delivery is claimed. Build output targets Node 24; local checks use Node `26.7.0`. Installer private settings and live grants/RLS remain release work for Ticket 09. The six decision tickets are unchanged.
+Both staged shipping runs passed. No hosted run, production migration/access audit, installer credential removal, phone/browser/camera qualification or reminder delivery is claimed. Build output targets Node 24; local checks use Node `26.7.0`. Installer private settings and live grants/RLS remain release work for Ticket 09. The six decision tickets are unchanged.

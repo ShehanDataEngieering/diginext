@@ -136,6 +136,8 @@ test('native dashboard reports a failed service read and retries without false e
     await desktop.page.reload()
     await expect(desktop.page.getByRole('alert'), 'a service failure must show an actionable error instead of loading forever')
       .toContainText('Inventory service is unavailable', { timeout: 30_000 })
+    await expect(desktop.page.getByRole('alert'), 'staff errors must omit the internal Electron method prefix')
+      .not.toContainText('dashboard:rollup')
     await expect(desktop.page.getByText('No items match these filters', { exact: true })).toHaveCount(0)
     await desktop.database.db.exec('ALTER TABLE projects RENAME COLUMN unavailable_status TO status')
     await desktop.page.getByRole('button', { name: 'Retry', exact: true }).click()

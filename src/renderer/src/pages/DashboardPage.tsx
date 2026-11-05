@@ -113,6 +113,11 @@ function AvailableChip({ value }: { value: number }): React.JSX.Element {
 
 const emptyEditForm: ItemInput = { category: '', name: '', initialStock: 0 }
 
+function dashboardErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
+}
+
 /**
  * Live "Main Inventory" rollup styled to match the macOS/Numbers-style
  * design spec — replaces the spreadsheet's manually-typed per-project
@@ -154,7 +159,7 @@ export function DashboardPage({
       setError(null)
     } catch (err) {
       setRollup(null)
-      setError(err instanceof Error ? err.message : String(err))
+      setError(dashboardErrorMessage(err))
     } finally { setLoading(false) }
   }
 
@@ -237,7 +242,7 @@ export function DashboardPage({
       setEditingItem(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(dashboardErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -250,7 +255,7 @@ export function DashboardPage({
       await window.api.items.delete(row.itemId)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(dashboardErrorMessage(err))
     }
   }
 
