@@ -1,0 +1,85 @@
+import type { IncomingMessage } from 'node:http'
+import ExcelJS from 'exceljs'
+import { importAndReconcile } from '../main/excel/importAndReconcile'
+import { buildProjectInventoryWorkbook, exportFileName } from '../main/excel/exportProjectSheet'
+import { buildHandoverWorkbook, handoverExportFileName, type HandoverUnitData } from '../main/excel/exportHandoverSheet'
+import { getProjectById } from '../main/db/repositories/projects'
+import { listItems } from '../main/db/repositories/items'
+import { listItemUnits } from '../main/db/repositories/itemUnits'
+import { listPhotoLog } from '../main/db/repositories/photoLog'
+import { getHandoverById } from '../main/db/repositories/handovers'
+import type { WorkbookPhotoReader } from '../main/photos/photoBuffer'
+import { MAX_WORKBOOK_BYTES, type WorkbookFile } from '../shared/ipc'
+import type { ServiceOperation } from './operation'
+import type { PhotoStore } from './photoStore'
+import { readJson, readQueryId, RequestError } from './request'
+import { readProjectWorkbookInput, readWorkbookImport } from './workbookRequest'
+
+function workbookPhotoReader(photos?: PhotoStore): WorkbookPhotoReader {
+  return async (reference) => {
+    if (!photos) throw new Error('Photo storage is not configured.')
+    const data = await photos.read(reference)
+    if (!data) return null
+    // Retain the existing ExcelJS format mapping; this slice qualifies PNG media.
+    const extension = data.startsWith('data:image/png;') ? 'png' : data.startsWith('data:image/gif;') ? 'gif' : 'jpeg'
+    return { buffer: Buffer.from(data.slice(data.indexOf(',') + 1), 'base64'), extension }
+  }
+}
+
+async function workbookResult(workbook: ExcelJS.Workbook, fileName: string): Promise<WorkbookFile> {
+  const bytes = Buffer.from(await workbook.xlsx.writeBuffer())
+  if (bytes.length > MAX_WORKBOOK_BYTES) throw new RequestError('The exported workbook exceeds the 64 MB limit.', 413)
+  return { fileName, dataBase64: bytes.toString('base64') }
+}
+
+export async function resolveWorkbookOperation(request: IncomingMessage, photos?: PhotoStore): Promise<ServiceOperation | null> {
+  const path = request.url?.split('?')[0] ?? '/'
+  if (request.method === 'POST' && path === '/v1/workbooks/import') {
+    return { kind: 'workbooks.import', successStatus: 200, execute: async (db) => {
+      // Authorize before buffering or parsing a potentially large workbook.
+      const input = await readWorkbookImport(request)
+      return importAndReconcile(db, input.fileName, input.expectedProjectId, input.reconcileOnly, Buffer.from(input.dataBase64, 'base64'))
+    } }
+  }
+  const project = /^\/v1\/workbooks\/projects\/([1-9]\d*)$/.exec(path)
+  if (request.method === 'POST' && project) {
+    const id = readQueryId(project[1])
+    return { kind: 'workbooks.project', successStatus: 200, execute: async (db) => {
+      const input = await readProjectWorkbookInput(request)
+      const saved = await getProjectById(db, id)
+      if (!saved) throw new RequestError('Project not found. Refresh the project list and try again.', 404)
+      let existing: ExcelJS.Workbook | undefined
+      if (input.existingDataBase64 !== undefined) {
+        existing = new ExcelJS.Workbook()
+        try {
+          const bytes = Buffer.from(input.existingDataBase64, 'base64')
+          await existing.xlsx.load(bytes as unknown as Parameters<typeof existing.xlsx.load>[0])
+        } catch { throw new RequestError('The existing exported workbook could not be read. Check the file and try again.') }
+      }
+      const items = await listItems(db)
+      const units = await listItemUnits(db, { projectId: id })
+      const photoLog = (await listPhotoLog(db)).filter((entry) => entry.projectId === id)
+      const workbook = await buildProjectInventoryWorkbook(workbookPhotoReader(photos), saved, items, units, photoLog, existing, input.blank)
+      const fileName = input.blank ? exportFileName(saved).replace(/\.xlsx$/, ' - blank template.xlsx') : exportFileName(saved)
+      return workbookResult(workbook, fileName)
+    } }
+  }
+  const handover = /^\/v1\/workbooks\/handovers\/([1-9]\d*)$/.exec(path)
+  if (request.method === 'POST' && handover) {
+    const id = readQueryId(handover[1])
+    return { kind: 'workbooks.handover', successStatus: 200, execute: async (db) => {
+      const input = await readJson(request, 1024 * 1024)
+      if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError('Send empty handover export options.')
+      const saved = await getHandoverById(db, id)
+      if (!saved) throw new RequestError('Handover not found. Refresh the records and try again.', 404)
+      // Preserve the current lookup during transport migration; snapshots are Ticket 13.
+      const units = await listItemUnits(db, { projectId: saved.projectId })
+      const unitData = new Map<number, HandoverUnitData>()
+      for (const unit of units) unitData.set(unit.id, { photoRef: unit.photoEvidenceRef, auditDate: unit.auditDate, remarks: unit.remarks })
+      const photoLog = (await listPhotoLog(db)).filter((entry) => entry.projectId === saved.projectId)
+      const workbook = await buildHandoverWorkbook(workbookPhotoReader(photos), saved, unitData, photoLog)
+      return workbookResult(workbook, handoverExportFileName(saved))
+    } }
+  }
+  return null
+}

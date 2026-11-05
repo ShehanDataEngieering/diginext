@@ -130,9 +130,10 @@ export async function importAndReconcile(
   // (wrong serial, wrong quantity, typo'd category, foreign serials) can't alter
   // inventory. Structural changes stay explicit: the handover's Action column,
   // or the Item Units / Projects pages.
-  reconcileOnly = false
+  reconcileOnly = false,
+  fileContent?: Buffer
 ): Promise<ImportSummary | null> {
-  const imported = parseImportedSheet(filePath)
+  const imported = parseImportedSheet(filePath, fileContent)
   if (!imported) return null
 
   const { marker, itemBlocks } = imported
