@@ -4,7 +4,9 @@ The user authorised implementation in a separate T3 thread, with skills and a co
 
 ## Ownership and branches
 
-Use one implementation thread in this project checkout, retaining the prepared changes and private development configuration. The handoff thread stops editing once ownership transfers. Do not run multiple implementers against the same files.
+Keep one implementation owner per checkout, retaining the prepared changes and private development configuration. On 5 November 2026 the user explicitly requested parallel implementation threads in isolated worktrees. Ticket 07 remains in the root checkout with its separate test-file owner; Ticket 15 has its own T3-bound worktree from committed `b2d5abc0`, which excludes uncommitted Ticket 07 work. Do not run multiple implementers against the same checkout or copy uncommitted changes between lanes. Coordinate checked integration into `feat/new-requirements`.
+
+Parallel lanes share an exclusive local `flock` for heavy builds/typechecks and live database/Auth/Storage/Electron checks. Acquire before fixture setup and hold through cleanup. Mutation coordinators lock each selected child separately and release between children; never nest locks or hold an outer lock around the static mutation parent. Static coding, reading, hashing and review can proceed concurrently. The ignored coordination record supplies the machine-local lock path and worktree bindings.
 
 Keep `feat/new-requirements` as the integration branch. Checkpoint the completed preparation there, then use a focused `feat/ticket-<NN>-<slug>` branch for each coding ticket. Integrate a ticket back only after its checks and review pass. Do not merge into `master`, force-push, deploy, purchase services or enable customer email as part of this local implementation/commit request.
 
@@ -48,6 +50,6 @@ Ticket 01 must establish test-target preflight before destructive setup, separat
 
 Phone scanning is one mobile website for Android/iPhone, with HTTPS, camera permission and cross-browser decoding. Separate native apps are outside this phase. Preserve all confirmed financial, project-assignment and evidence rules in the specification.
 
-Decision tickets 11, 16, 20, 23, 27 and 29 remain open until their answers are recorded. Q21 is provisional and must not silently become client approval. Continue independent coding tickets while waiting; raise only the next genuinely blocking question, one at a time.
+Ticket 11 is decision-complete after its confirmed answers were recorded and reconciled on 5 November 2026. Decision tickets 16, 20, 23, 27 and 29 remain open until their answers are recorded. Q21 is provisional and must not silently become client approval. Continue independent coding tickets while waiting; raise only the next genuinely blocking question, one at a time.
 
 GitHub ticket publication has not been performed in this workflow. Use the local numbered ticket files as the implementation queue and do not invent GitHub issue numbers. Remote pushing, PR publication and production rollout can be handled when explicitly requested; local commits and implementation are authorised now.
