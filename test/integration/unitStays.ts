@@ -3,6 +3,62 @@ import { test } from 'node:test'
 import { utils, write } from 'xlsx'
 import { unitStayFixture } from '../support/unitStays'
 
+test('manual import detects a departed captured identity and an uncaptured project arrival before changing quantity', { timeout: 120_000 }, async () => {
+  const f = await unitStayFixture()
+  try {
+    const manual = await f.json('/v1/item-units', 'POST', { ...f.unitInput, serialId: null, movement: f.event(0, null, '2026-11-02') })
+    const input = { fileName: 'Captured manual.xlsx', dataBase64: equipmentWorkbook(f.a.id, 'Equipment A', [['Tools', 'History drill', 1, '', '', 'Counted equipment']]),
+      movement: { ...f.event(1, f.a.id, '2026-11-04'), sources: [f.unit.id, manual.id].map((unitId) => ({ unitId, expectedRevision: 1, fromProjectId: f.a.id })) } }
+    await f.json(`/v1/item-units/${manual.id}`, 'PUT', { ...f.unitInput, serialId: null, assignedProjectId: f.b.id, movement: f.event(1, f.a.id, '2026-11-03') })
+    let before = await f.state()
+    assert.equal((await f.request('/v1/workbooks/import', 'POST', input)).status, 409, 'manual import must validate a captured source even after it left the target project')
+    assert.deepEqual(await f.state(), before)
+    const refreshed = await f.json('/v1/item-units')
+    const next = { ...input, movement: { ...f.event(0, null, '2026-11-04'), sources: refreshed.map((u: { id: number; movementRevision: number; assignedProjectId: number | null }) => ({ unitId: u.id, expectedRevision: u.movementRevision, fromProjectId: u.assignedProjectId })) } }
+    await f.json('/v1/item-units', 'POST', { ...f.unitInput, serialId: 'UNCAPTURED-12', movement: f.event(0, null, '2026-11-03') })
+    before = await f.state()
+    assert.equal((await f.request('/v1/workbooks/import', 'POST', next)).status, 409, 'manual import must reject an uncaptured current project identity')
+    assert.deepEqual(await f.state(), before)
+  } finally { await f.cleanup() }
+})
+
+test('archive rejects captured sources after every selected unit has concurrently left the project', { timeout: 90_000 }, async () => {
+  const f = await unitStayFixture()
+  try {
+    const archive = { status: 'completed', movement: { ...f.event(1, f.a.id, '2026-11-04'), sources: [{ unitId: f.unit.id, expectedRevision: 1, fromProjectId: f.a.id }] } }
+    await f.json(f.path, 'PUT', { ...f.unitInput, assignedProjectId: f.b.id, movement: f.event(1, f.a.id, '2026-11-03') })
+    assert.equal((await f.json(`/v1/item-units?projectId=${f.a.id}`)).length, 0, 'real departure must qualify the now-empty archive source')
+    const before = await f.state()
+    assert.equal((await f.request(`/v1/projects/${f.a.id}/status`, 'PATCH', archive)).status, 409, 'empty current project must not accept a stale nonempty archive source set')
+    assert.deepEqual(await f.state(), before)
+  } finally { await f.cleanup() }
+})
+
+test('stale workbook intent conflicts when a concurrent move already reached its target project', { timeout: 90_000 }, async () => {
+  const f = await unitStayFixture()
+  try {
+    const stale = { fileName: 'Stale import.xlsx', dataBase64: equipmentWorkbook(f.b.id, 'Equipment B', [['Tools', 'History drill', 1, 'HTTP-12', '02/10/2026', 'Stale workbook metadata']]),
+      movement: { ...f.event(1, f.a.id, '2026-11-04'), sources: [{ unitId: f.unit.id, expectedRevision: 1, fromProjectId: f.a.id }] } }
+    await f.json(f.path, 'PUT', { ...f.unitInput, assignedProjectId: f.b.id, movement: f.event(1, f.a.id, '2026-11-03') })
+    const before = await f.state()
+    assert.equal((await f.request('/v1/workbooks/import', 'POST', stale)).status, 409, 'a consumed workbook source must conflict before same-project annotations')
+    assert.deepEqual(await f.state(), before, 'stale import must preserve inspection metadata and public history')
+  } finally { await f.cleanup() }
+})
+
+test('stale edit cannot become annotation after a concurrent move reaches its requested destination', { timeout: 90_000 }, async () => {
+  const f = await unitStayFixture()
+  try {
+    const stale = { ...f.unitInput, assignedProjectId: f.b.id, remarks: 'Stale edit must not overwrite metadata', movement: f.event(1, f.a.id, '2026-11-04') }
+    await f.json(f.path, 'PUT', { ...f.unitInput, assignedProjectId: f.b.id, movement: f.event(1, f.a.id, '2026-11-03') })
+    const before = await f.state()
+    assert.equal((await f.request(f.path, 'PUT', stale)).status, 409, 'a consumed edit source must conflict even after its destination is current')
+    assert.equal((await f.request(f.path, 'PUT', { ...stale, movement: f.event(1, f.b.id, '2026-11-04') })).status, 409, 'same-destination edit must reject stale revision with matching source')
+    assert.equal((await f.request(f.path, 'PUT', { ...stale, movement: f.event(2, f.a.id, '2026-11-04') })).status, 409, 'same-destination edit must reject stale source with current revision')
+    assert.deepEqual(await f.state(), before, 'stale edit must preserve current metadata and dated history')
+  } finally { await f.cleanup() }
+})
+
 test('assigned creation completion retries without another internal identity or movement and rejects reused intent', { timeout: 90_000 }, async () => {
   const f = await unitStayFixture()
   try {
@@ -518,6 +574,8 @@ test('missing actual event facts invalid dates duplicate same-day order and stal
     assert.equal((await f.request('/v1/item-units/move', 'POST', body(f.event(1, null, '2026-11-03'), f.a.id))).status, 409, 'no-op batch must reject stale source before skipping current destination')
     assert.equal((await f.request('/v1/item-units/move', 'POST', body(f.event(1, f.a.id, '2026-02-31')))).status, 400)
     assert.equal((await f.request('/v1/item-units', 'POST', { ...f.unitInput, serialId: 'MISSING-DATE-12', movement: undefined })).status, 400, 'creation must not invent actual movement facts from audit date or current time')
+    assert.equal((await f.request('/v1/item-units', 'POST', { ...f.unitInput, serialId: 'STALE-CREATE-12', movement: f.event(1, null, '2026-11-02') })).status, 409, 'assigned creation must reject noninitial revision without leaving an identity')
+    assert.equal((await f.request('/v1/item-units', 'POST', { ...f.unitInput, serialId: 'WRONG-SOURCE-CREATE-12', movement: f.event(0, f.b.id, '2026-11-02') })).status, 409, 'assigned creation must reject a forged initial source')
     assert.equal((await f.request(f.path, 'DELETE')).status, 409, 'assigned unit must be returned explicitly before removal')
     assert.equal((await f.request(`/v1/projects/${f.a.id}/status`, 'PATCH', { status: 'completed' })).status, 400)
     assert.equal((await f.request('/v1/workbooks/import', 'POST', { fileName: 'Missing movement.xlsx', dataBase64: equipmentWorkbook(f.b.id, 'Equipment B', [['Tools', 'History drill', 1, 'HTTP-12', '01/10/2026', '']]) })).status, 400)
@@ -562,4 +620,130 @@ test('edit and correction faults preserve full public state and original audit b
     assert.equal(corrected.originalMovements[0].eventDate, '2026-11-02')
     assert.deepEqual(await f.json(`${f.path}/corrections`, 'POST', correction), corrected)
   } finally { await f.cleanup() }
+})
+
+test('one verified responsible snapshot serves each complete account-selected operation and saved retries need no provider', { timeout: 180_000 }, async () => {
+  const { createTestAccount } = await import('../support/authAccount')
+  let responsibleId = ''
+  let lookups = 0
+  const f = await unitStayFixture(undefined, undefined, undefined, async (input, init) => {
+    if (init?.method === 'GET' && new URL(String(input)).pathname === `/auth/v1/admin/users/${responsibleId}`) lookups++
+    return fetch(input, init)
+  })
+  const responsible = await createTestAccount()
+  responsibleId = responsible.id
+  const person = { kind: 'account' as const, accountId: responsible.id, name: 'Caller invented responsible name' }
+  try {
+    const second = await f.json('/v1/item-units', 'POST', { ...f.unitInput, serialId: 'ACCOUNT-SECOND-12', movement: f.event(0, null, '2026-11-02') })
+    const snapshots = async (ids: number[]) => {
+      for (const id of ids) {
+        const h = await f.json(`/v1/item-units/${id}/history`)
+        assert.equal(h.movements.at(-1).assignedBy.name, responsible.email, 'every completed identity must snapshot the real provider account')
+        assert.equal(h.movements.at(-1).entryActor, f.account.email)
+      }
+    }
+    const once = (before: number) => assert.equal(lookups - before, 1, 'one complete equipment operation must resolve its responsible account only once')
+    const batch = { unitIds: [f.unit.id, second.id], toProjectId: f.b.id, date: '2026-11-03', transferredBy: null, authorizedBy: null, notes: null,
+      movement: { ...f.event(1, f.a.id, '2026-11-03'), assignedBy: person, sources: [f.unit.id, second.id].map((unitId) => ({ unitId, expectedRevision: 1, fromProjectId: f.a.id })) } }
+    let before = lookups
+    assert.equal((await f.json('/v1/item-units/move', 'POST', batch)).movedCount, 2)
+    await snapshots(batch.unitIds); once(before)
+    before = lookups
+    await f.json(`/v1/projects/${f.b.id}/status`, 'PATCH', { status: 'completed', movement: { ...f.event(2, f.b.id, '2026-11-04'), assignedBy: person,
+      sources: batch.unitIds.map((unitId) => ({ unitId, expectedRevision: 2, fromProjectId: f.b.id })) } })
+    await snapshots(batch.unitIds); once(before)
+    before = lookups
+    const imported = await f.json('/v1/workbooks/import', 'POST', { fileName: 'Responsible.xlsx', dataBase64: equipmentWorkbook(f.a.id, 'Equipment A', [
+      ['Tools', 'History drill', 2, 'HTTP-12', '', ''], ['', '', '', 'ACCOUNT-SECOND-12', '', ''], ['Manual', 'Account quantity', 1, '', '', '']
+    ]), movement: { ...f.event(3, null, '2026-11-04', 2), assignedBy: person, sources: batch.unitIds.map((unitId) => ({ unitId, expectedRevision: 3, fromProjectId: null })) } })
+    assert.equal(imported.unitsAdded, 1)
+    const onA = await f.json(`/v1/item-units?projectId=${f.a.id}`)
+    assert.equal(onA.length, 3)
+    await snapshots(onA.map((u: { id: number }) => u.id)); once(before)
+    before = lookups
+    await f.json('/v1/handovers', 'POST', { projectId: f.a.id, handoverDate: '2026-11-05', handedOverBy: null, receivedBy: null, notes: null, signatureRef: null,
+      items: onA.map((u: { id: number }) => ({ itemUnitId: u.id, action: 'Return to stock', condition: 'Good', transferProjectId: null })),
+      movement: { ...f.event(0, f.a.id, '2026-11-05'), assignedBy: person, sources: onA.map((u: { id: number; movementRevision: number }) => ({ unitId: u.id, expectedRevision: u.movementRevision, fromProjectId: f.a.id })) } })
+    await snapshots(onA.map((u: { id: number }) => u.id)); once(before)
+    await f.json(`/v1/projects/${f.a.id}/status`, 'PATCH', { status: 'active' })
+    await f.json(`/v1/projects/${f.b.id}/status`, 'PATCH', { status: 'active' })
+    before = lookups
+    const created = await f.json('/v1/item-units', 'POST', { ...f.unitInput, serialId: 'ACCOUNT-NEW-12', movement: { ...f.event(0, null, '2026-11-03'), assignedBy: person } })
+    await snapshots([created.id]); once(before)
+    before = lookups
+    await f.json(`/v1/item-units/${created.id}`, 'PUT', { ...f.unitInput, serialId: created.serialId, assignedProjectId: f.b.id,
+      movement: { ...f.event(1, f.a.id, '2026-11-04'), assignedBy: person } })
+    await snapshots([created.id]); once(before)
+    const h = await f.json(`/v1/item-units/${created.id}/history`)
+    const correction = { requestId: f.event(2, null, '2026-11-02').requestId, expectedRevision: 2, movementId: h.movements[0].id,
+      replacement: { ...h.movements[0], eventDate: '2026-11-02', assignedBy: person }, reason: 'Recovered original arrival' }
+    before = lookups
+    const corrected = await f.json(`/v1/item-units/${created.id}/corrections`, 'POST', correction)
+    assert.equal(corrected.corrections[0].replacement.assignedBy.name, responsible.email); once(before)
+    await responsible.cleanup()
+    const savedState = await f.state()
+    before = lookups
+    assert.equal((await f.request('/v1/item-units/move', 'POST', batch)).status, 200, 'completed batch retry must retain snapshot after responsible account deletion')
+    assert.equal((await f.request(`/v1/item-units/${created.id}/corrections`, 'POST', correction)).status, 200, 'completed correction retry must retain snapshot after responsible account deletion')
+    assert.equal(lookups, before, 'completed retries must not look up a deleted responsible account')
+    assert.deepEqual(await f.state(), savedState)
+  } finally { await responsible.cleanup(); await f.cleanup() }
+})
+
+test('concurrent exact completion rechecks its receipt after two qualified provider preparations', { timeout: 120_000 }, async () => {
+  for (const mode of ['normal', 'provider-failure'] as const) {
+    const { createTestAccount } = await import('../support/authAccount')
+    const { PostgresAdapter } = await import('../../src/main/db/postgresAdapter')
+    const { randomInt } = await import('node:crypto')
+    let responsibleId = '', lookups = 0
+    let secondReached!: () => void, releaseSecond!: () => void
+    const secondProvider = new Promise<void>((resolve) => { secondReached = resolve })
+    const held = new Promise<void>((resolve) => { releaseSecond = resolve })
+    const f = await unitStayFixture(undefined, undefined, undefined, async (input, init) => {
+      const response = await fetch(input, init)
+      if (init?.method === 'GET' && new URL(String(input)).pathname === `/auth/v1/admin/users/${responsibleId}` && ++lookups === 2) {
+        secondReached(); await held
+        if (mode === 'provider-failure') throw new Error('Qualified external account provider failure after concurrent completion')
+      }
+      return response
+    })
+    const responsible = await createTestAccount(); responsibleId = responsible.id
+    const control = new PostgresAdapter(f.database.connectionString, { schema: f.database.schema, maxConnections: 1 })
+    const gateClass = randomInt(1, 2_000_000_000), gateKey = randomInt(1, 2_000_000_000)
+    let first: Promise<Response> | undefined, second: Promise<Response> | undefined
+    try {
+      const event = { ...f.event(1, f.a.id, '2026-11-03'), assignedBy: { kind: 'account' as const, accountId: responsible.id, name: 'Caller label' } }
+      const input = { unitIds: [f.unit.id], toProjectId: f.b.id, date: event.eventDate, transferredBy: null, authorizedBy: null, notes: null,
+        movement: { ...event, sources: [{ unitId: f.unit.id, expectedRevision: 1, fromProjectId: f.a.id }] } }
+      await f.database.db.exec(`CREATE SEQUENCE duplicate_completion_marker;
+        CREATE FUNCTION hold_duplicate_completion() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+          IF NEW.request_id = '${event.requestId}' THEN PERFORM nextval('duplicate_completion_marker'); PERFORM pg_advisory_xact_lock(${gateClass},${gateKey}); END IF; RETURN NEW; END $$;
+        CREATE TRIGGER hold_duplicate_completion BEFORE INSERT ON item_unit_movements FOR EACH ROW EXECUTE FUNCTION hold_duplicate_completion()`)
+      await control.transaction(async (tx) => {
+        await tx.query('SELECT pg_advisory_xact_lock(?, ?)', [gateClass, gateKey])
+        first = f.request('/v1/item-units/move', 'POST', input)
+        const deadline = Date.now() + 10_000
+        while (!(await f.database.db.queryOne('SELECT is_called FROM duplicate_completion_marker'))?.is_called && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20))
+        assert.equal((await f.database.db.queryOne('SELECT is_called FROM duplicate_completion_marker'))?.is_called, true, 'first actual request must reach its owned database gate')
+        second = f.request('/v1/item-units/move', 'POST', input)
+        let gateTimer: ReturnType<typeof setTimeout> | undefined
+        try { await Promise.race([secondProvider, new Promise<never>((_, reject) => { gateTimer = setTimeout(() => reject(new Error('Second provider did not reach its owned qualification gate')), 10_000) })]) }
+        finally { clearTimeout(gateTimer) }
+        assert.equal(lookups, 2, 'both real provider preparations must qualify before first completion')
+      })
+      assert.equal((await first!).status, 200)
+      releaseSecond()
+      assert.equal((await second!).status, 200, mode === 'normal' ? 'concurrent exact retry must recheck the committed receipt after preparation' : 'concurrent exact retry must replay after a qualified provider failure')
+      const h = await f.history()
+      assert.equal(h.movements.length, 2)
+      assert.equal(h.revision, 2)
+      assert.equal(h.unit.assignedProjectId, f.b.id)
+      assert.equal((await f.json('/v1/transfers')).length, 1)
+    } finally {
+      releaseSecond()
+      await Promise.allSettled([first, second])
+      await control.close(); await responsible.cleanup(); await f.cleanup()
+    }
+
+  }
 })

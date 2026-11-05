@@ -6,7 +6,7 @@ import { startTestService } from './service'
 import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
 import type { UnitAssignmentInput, UnitHistory } from '../../src/shared/ipc'
 
-export async function unitStayFixture(now?: () => number, prepare?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, afterUpgrade?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>) {
+export async function unitStayFixture(now?: () => number, prepare?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, afterUpgrade?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, accountsFetch?: typeof globalThis.fetch) {
   const database = await createTestDatabase()
   let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
   let service: Awaited<ReturnType<typeof startTestService>> | undefined
@@ -17,7 +17,7 @@ export async function unitStayFixture(now?: () => number, prepare?: (db: import(
     await afterUpgrade?.(database.db)
     account = await createTestAccount()
     const session = await signInTestAccount(account.email, account.password)
-    service = await startTestService(database.db, { now })
+    service = await startTestService(database.db, { now, accountsFetch })
     const request = (path: string, method = 'GET', body?: unknown, authorization = `Bearer ${session.token}`) => fetch(`${service!.url}${path}`, {
       method, headers: { 'Content-Type': 'application/json', Authorization: authorization }, body: body === undefined ? undefined : JSON.stringify(body)
     })

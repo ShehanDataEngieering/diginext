@@ -6,7 +6,7 @@ import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { Button } from './ui/button'
 
-function Stays({ history, projectId, onCorrect }: { history: UnitHistory; projectId?: number; onCorrect?: (movement: UnitMovement) => void }): React.JSX.Element {
+function Stays({ history, projectId, onCorrect, correctionDisabled = false }: { history: UnitHistory; projectId?: number; onCorrect?: (movement: UnitMovement) => void; correctionDisabled?: boolean }): React.JSX.Element {
   return <div className="space-y-3">
     <p>{history.unit.itemName}{history.unit.serialId ? ` · ${history.unit.serialId}` : ' · Quantity-only unit'}</p>
     {history.earlierHistoryUnknown && <p>Earlier movement history is incomplete. Start dates and people are shown only where known.</p>}
@@ -21,7 +21,7 @@ function Stays({ history, projectId, onCorrect }: { history: UnitHistory; projec
     </div>)}
     {history.totals.filter((t) => projectId === undefined || t.projectId === projectId).map((t) => <p key={t.projectId}>{t.projectName} total: {t.knownDays} known Project Days{t.incomplete ? ' · Incomplete' : ''}</p>)}
     {history.stays.length === 0 && <p>No project stays yet.</p>}
-    {onCorrect && history.movements.map((m) => <p key={m.id}>{m.eventDate ?? 'Start date unknown'} · Event order {m.eventOrder} <Button variant="outline" onClick={() => onCorrect(m)}>Correct movement</Button></p>)}
+    {onCorrect && history.movements.map((m) => <p key={m.id}>{m.eventDate ?? 'Start date unknown'} · Event order {m.eventOrder} <Button variant="outline" disabled={correctionDisabled} onClick={() => onCorrect(m)}>Correct movement</Button></p>)}
     <details><summary>Original records and corrections</summary>
       {history.originalMovements.map((m) => <p key={m.id}>Original: {m.eventDate ?? 'Start date unknown'} · Order {m.eventOrder} · Assigned By: {m.assignedBy?.name ?? 'Unknown responsible person'} · Entry actor: {m.entryActor ?? 'Unknown entry actor'} · Entry time: {m.entryTime ?? 'Unknown entry time'}</p>)}
       {history.corrections.map((c) => <p key={c.id}>Correction of #{c.movementId}: {c.reason} · {c.replacement?.eventDate ?? 'Voided'} · Entry actor: {c.entryActor} · Entry time: {c.entryTime}</p>)}
@@ -46,6 +46,7 @@ export function UnitStays({ id }: { id: number }): React.JSX.Element {
   }
   useEffect(() => { setHistory(null); void load(); return () => { generation.current++ } }, [id])
   function openCorrection(movement: UnitMovement): void {
+    if (saving) return
     generation.current++
     setError(null); setCorrecting(movement); setReason(''); setVoiding(false)
     setDraft({ requestId: crypto.randomUUID(), eventDate: movement.eventDate ?? '', eventOrder: movement.eventOrder, assignedBy: movement.assignedBy ?? { kind: 'name', name: '' }, reason: movement.reason })
@@ -65,7 +66,7 @@ export function UnitStays({ id }: { id: number }): React.JSX.Element {
   return <section aria-label="Unit project stays" className="space-y-3">
     <h3>Project stays · Project Days</h3><Button variant="outline" disabled={correcting !== null || saving} onClick={load}>Refresh unit history</Button>
     {error && <p role="alert">{error}</p>}
-    {history ? <Stays history={history} onCorrect={openCorrection} /> : <p>Loading history…</p>}
+    {history ? <Stays history={history} onCorrect={openCorrection} correctionDisabled={saving} /> : <p>Loading history…</p>}
     {correcting && <fieldset aria-label="Audited unit correction" className="space-y-3 border p-3"><legend>Audited unit correction</legend>
       <UnitMovementFields value={draft} onChange={setDraft} />
       <Label htmlFor="unit-correction-reason">Correction reason</Label><Input id="unit-correction-reason" value={reason} onChange={(e) => setReason(e.target.value)} />

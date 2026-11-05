@@ -376,3 +376,59 @@ test('native failed movement retains exact retry input and a delayed real list r
     finally { await desktop.cleanup() }
   }
 })
+
+test('native pending correction disables reselection and completes without stranding its next form', { timeout: 180_000 }, async () => {
+  const desktop = await launchTestDesktop()
+  try {
+    await signInDesktop(desktop)
+    const unit = await desktop.page.evaluate(async () => {
+      const a = await window.api.projects.create({ name: 'Pending correction A', location: null, updatedBy: null, lastUpdatedDate: null })
+      const b = await window.api.projects.create({ name: 'Pending correction B', location: null, updatedBy: null, lastUpdatedDate: null })
+      const item = await window.api.items.create({ category: 'Tools', name: 'Pending correction drill', initialStock: 0 })
+      const unit = await window.api.itemUnits.create({ itemId: item.id, serialId: 'PENDING-CORRECTION-12', assignedProjectId: a.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null,
+        movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-02', eventOrder: 1, assignedBy: { kind: 'name', name: 'Original person' }, reason: '' } })
+      await window.api.itemUnits.update(unit.id, { itemId: item.id, serialId: unit.serialId, assignedProjectId: b.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null,
+        movement: { requestId: crypto.randomUUID(), expectedRevision: 1, fromProjectId: a.id, eventDate: '2026-11-03', eventOrder: 1, assignedBy: { kind: 'name', name: 'Transfer person' }, reason: '' } })
+      return unit
+    })
+    const page = desktop.page
+    await page.getByRole('button', { name: 'Item units', exact: true }).click()
+    await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'PENDING-CORRECTION-12', exact: true }) }).getByRole('button', { name: 'Project stays', exact: true }).click()
+    const history = page.getByRole('region', { name: 'Unit project stays', exact: true })
+    const selectors = history.getByRole('button', { name: 'Correct movement', exact: true })
+    await expect(selectors).toHaveCount(2)
+    await selectors.first().click()
+    const form = page.getByRole('group', { name: 'Audited unit correction', exact: true })
+    await form.getByLabel('Event date', { exact: true }).fill('2026-11-01')
+    await form.getByLabel('Correction reason', { exact: true }).fill('Recovered arrival while response is pending')
+    await desktop.electron.evaluate(() => {
+      const original = globalThis.fetch
+      let release!: () => void
+      const held = new Promise<void>((resolve) => { release = resolve })
+      const state = { original, release, received: false }
+      Reflect.set(globalThis, '__unit12PendingCorrection', state)
+      globalThis.fetch = async (input, init) => {
+        const response = await original(input, init)
+        if (new URL(String(input)).pathname.endsWith('/corrections') && init?.method === 'POST') { state.received = true; await held }
+        return response
+      }
+    })
+    await form.getByRole('button', { name: 'Save correction', exact: true }).click()
+    await expect.poll(() => desktop.electron.evaluate(() => Reflect.get(globalThis, '__unit12PendingCorrection').received)).toBe(true)
+    const committed = await page.evaluate((id) => window.api.itemUnits.history(id), unit.id)
+    assert.equal(committed.revision, 3, 'real correction must commit before testing pending native controls')
+    assert.equal(committed.corrections.length, 1)
+    for (const selector of await selectors.all()) await expect(selector, 'pending correction must disable every correction selector').toBeDisabled()
+    await desktop.electron.evaluate(() => Reflect.get(globalThis, '__unit12PendingCorrection').release())
+    await expect(form).not.toBeVisible()
+    await expect(history).toContainText('2026-11-01')
+    await expect(history.getByRole('button', { name: 'Refresh unit history', exact: true })).toBeEnabled()
+    await selectors.last().click()
+    await expect(form.getByRole('button', { name: 'Cancel correction', exact: true }), 'a later correction form must remain usable').toBeEnabled()
+    await form.getByRole('button', { name: 'Cancel correction', exact: true }).click()
+    assert.equal((await page.evaluate((id) => window.api.itemUnits.history(id), unit.id)).corrections.length, 1)
+  } catch (e) { throw desktop.redact(e) } finally {
+    try { await desktop.electron.evaluate(() => { const state = Reflect.get(globalThis, '__unit12PendingCorrection'); if (state) { state.release(); globalThis.fetch = state.original; Reflect.deleteProperty(globalThis, '__unit12PendingCorrection') } }) }
+    finally { await desktop.cleanup() }
+  }
+})

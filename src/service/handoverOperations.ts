@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import { createHandover, getHandoversByProject, listHandovers } from '../main/db/repositories/handovers'
-import { appendUnitMovement } from './unitStayOperations'
+import { appendUnitMovement, resolveUnitPerson } from './unitStayOperations'
 import { unitOperation } from './unitOperation'
 import type { UserManagementConfig } from './userManagement'
 import type { ServiceOperation } from './operation'
@@ -21,7 +21,7 @@ export async function resolveHandoverOperation(request: IncomingMessage, provide
       const input = await readHandoverInput(request)
       const batch = input.movement
       if (!batch || input.handoverDate !== batch.eventDate) throw new RequestError('Enter actual handover event date, event order and Assigned By.')
-      try { return await unitOperation(db, 'handovers.create', batch.requestId, input, async (tx) => {
+      try { return await unitOperation(db, 'handovers.create', batch.requestId, input, async (tx, person) => {
         const { rows } = await tx.query("SELECT id FROM item_units WHERE assigned_project_id = ? AND status <> 'Retired-Damaged' ORDER BY id FOR UPDATE", [input.projectId])
         const ids = rows.map((row) => Number(row.id))
         if (ids.length !== input.items.length || new Set(input.items.map((i) => i.itemUnitId)).size !== ids.length ||
@@ -29,9 +29,9 @@ export async function resolveHandoverOperation(request: IncomingMessage, provide
         return createHandover(tx, input, async (operationTx, id, target) => {
           const source = batch.sources.find((s) => s.unitId === id)!
           if (source.fromProjectId !== input.projectId) throw new RequestError('Project units changed. Refresh the closeout before saving.', 409)
-          await appendUnitMovement(operationTx, id, target, { ...batch, ...source }, actor, provider, now)
+          await appendUnitMovement(operationTx, id, target, { ...batch, ...source }, actor, person, now)
         })
-      }) } catch (error) {
+      }, { prepare: () => resolveUnitPerson(batch.assignedBy, provider) }) } catch (error) {
         if (error && typeof error === 'object' && 'code' in error) {
           if (error.code === '23505' && 'constraint' in error && error.constraint === 'idx_item_units_serial_id') {
             throw new RequestError('A duplicate Serial/ID was entered. Refresh the unit list and try again.', 409)

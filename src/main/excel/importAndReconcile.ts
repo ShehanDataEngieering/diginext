@@ -1,5 +1,5 @@
 import type { DatabaseAdapter } from '../db/adapter'
-import type { ImportSummary, ImportDetail } from '../../shared/ipc'
+import type { ImportSummary, ImportDetail, UnitMovementBatchInput } from '../../shared/ipc'
 import { deleteItemUnit, listItemUnits } from '../db/repositories/itemUnits'
 import { createTransfer } from '../db/repositories/transfers'
 import { parseImportedSheet } from './parseImportedSheet'
@@ -10,6 +10,8 @@ export class WorkbookMovementRequiredError extends Error {
 }
 export interface ImportMovementContext {
   eventDate: string
+  sources: UnitMovementBatchInput['sources']
+  verify: (tx: DatabaseAdapter, unitId: number) => Promise<void>
   record: (tx: DatabaseAdapter, unitId: number, toProjectId: number | null, initial?: boolean) => Promise<void>
 }
 
@@ -187,9 +189,13 @@ export async function importAndReconcile(
 
     let allUnits = await listItemUnits(tx)
     const importedSerials = new Set(itemBlocks.flatMap((b) => b.units.flatMap((u) => u.serialId ? [normalizeForMatch(u.serialId)] : [])))
-    const affectedIds = allUnits.filter((u) => u.assignedProjectId === projectId || u.serialId && importedSerials.has(normalizeForMatch(u.serialId))).map((u) => u.id).sort((a, b) => a - b)
+    const affectedIds = [...new Set([
+      ...allUnits.filter((u) => u.assignedProjectId === projectId || u.serialId && importedSerials.has(normalizeForMatch(u.serialId))).map((u) => u.id),
+      ...(movement?.sources.filter((s) => s.fromProjectId === projectId).map((s) => s.unitId) ?? [])
+    ])].sort((a, b) => a - b)
     if (affectedIds.length) await tx.query(`SELECT id FROM item_units WHERE id IN (${affectedIds.map(() => '?').join(', ')}) ORDER BY id FOR UPDATE`, affectedIds)
     allUnits = await listItemUnits(tx)
+    if (!reconcileOnly && movement) for (const id of affectedIds) await movement.verify(tx, id)
 
     // ---- Reconcile-ONLY: annotate existing units, change nothing else -------
     if (reconcileOnly) {

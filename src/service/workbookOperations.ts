@@ -7,12 +7,12 @@ import { buildProjectInventoryWorkbook, exportFileName } from '../main/excel/exp
 import { buildHandoverWorkbook, handoverExportFileName, type HandoverUnitData } from '../main/excel/exportHandoverSheet'
 import { getProjectById } from '../main/db/repositories/projects'
 import { listItems } from '../main/db/repositories/items'
-import { listItemUnits } from '../main/db/repositories/itemUnits'
+import { getItemUnitById, listItemUnits } from '../main/db/repositories/itemUnits'
 import { listPhotoLog } from '../main/db/repositories/photoLog'
 import { getHandoverById } from '../main/db/repositories/handovers'
 import type { WorkbookPhotoReader } from '../main/photos/photoBuffer'
-import { MAX_WORKBOOK_BYTES, type WorkbookFile } from '../shared/ipc'
-import { appendUnitMovement } from './unitStayOperations'
+import { MAX_WORKBOOK_BYTES, type AssignedBy, type WorkbookFile } from '../shared/ipc'
+import { appendUnitMovement, assertUnitSource, resolveUnitPerson } from './unitStayOperations'
 import { unitOperation } from './unitOperation'
 import type { UserManagementConfig } from './userManagement'
 import type { ServiceOperation } from './operation'
@@ -45,16 +45,24 @@ export async function resolveWorkbookOperation(request: IncomingMessage, photos?
       const input = await readWorkbookImport(request)
       try {
         const batch = input.movement
-        const execute = (tx: import('../main/db/adapter').DatabaseAdapter) => importAndReconcile(tx, input.fileName, input.expectedProjectId, input.reconcileOnly, Buffer.from(input.dataBase64, 'base64'), batch ? {
+        const execute = (tx: import('../main/db/adapter').DatabaseAdapter, person?: AssignedBy) => importAndReconcile(tx, input.fileName, input.expectedProjectId, input.reconcileOnly, Buffer.from(input.dataBase64, 'base64'), batch && !input.reconcileOnly ? {
           eventDate: batch.eventDate,
+          sources: batch.sources,
+          verify: async (operationTx, id) => {
+            const source = batch.sources.find((s) => s.unitId === id)
+            const unit = await getItemUnitById(operationTx, id)
+            if (!source || !unit || unit.removedFromInventory) throw new RequestError('Unit changed. Refresh current assignments before importing.', 409)
+            assertUnitSource(unit, source)
+          },
           record: async (operationTx, id, target, initial = false) => {
             const source = initial ? { expectedRevision: 0, fromProjectId: null } : batch.sources.find((s) => s.unitId === id)
             if (!source) throw new RequestError('Unit changed. Refresh current assignments before importing.', 409)
-            await appendUnitMovement(operationTx, id, target, { ...batch, ...source }, actor, provider, now, initial)
+            await appendUnitMovement(operationTx, id, target, { ...batch, ...source }, actor, person, now, initial)
           }
         } : undefined)
         return batch && !input.reconcileOnly ? await unitOperation(db, 'workbooks.import', batch.requestId,
-          { ...input, dataBase64: createHash('sha256').update(input.dataBase64).digest('hex') }, execute) : await db.transaction(execute)
+          { ...input, dataBase64: createHash('sha256').update(input.dataBase64).digest('hex') }, execute,
+          { prepare: () => resolveUnitPerson(batch.assignedBy, provider) }) : await db.transaction(execute)
       } catch (error) {
         if (error instanceof WorkbookMovementRequiredError) throw new RequestError(error.message)
         if (error instanceof WorkbookReadError) throw new RequestError(error.message)

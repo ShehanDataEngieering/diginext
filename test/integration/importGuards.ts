@@ -22,7 +22,7 @@ import { createProject } from '../../src/main/db/repositories/projects'
 import { createItem } from '../../src/main/db/repositories/items'
 import { createItemUnit, getItemUnitById } from '../../src/main/db/repositories/itemUnits'
 import { importAndReconcile } from '../../src/main/excel/importAndReconcile'
-import { appendUnitMovement } from '../../src/service/unitStayOperations'
+import { appendUnitMovement, assertUnitSource } from '../../src/service/unitStayOperations'
 import { randomUUID } from 'node:crypto'
 
 let workbookDirectory: string
@@ -107,8 +107,14 @@ async function main(): Promise<void> {
     const typoFile = buildSheet('Inventory - Alpha (1).xlsx', 'Safety related itmes', 'Body Harness', ['BH-02'])
     const summary = await importAndReconcile(db, typoFile, alpha.id, false, undefined, {
       eventDate: '2026-11-01',
+      sources: [],
+      verify: async (tx, id) => {
+        const unit = await getItemUnitById(tx, id)
+        if (!unit) throw new Error('Captured import identity disappeared')
+        assertUnitSource(unit, { expectedRevision: 0, fromProjectId: null })
+      },
       record: (tx, id, to, initial) => appendUnitMovement(tx, id, to, { requestId: randomUUID(), expectedRevision: 0, fromProjectId: null,
-        eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic import operator' }, reason: '' }, 'Synthetic trusted test actor', undefined, Date.now, initial)
+        eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic import operator' }, reason: '' }, 'Synthetic trusted test actor', { kind: 'name', name: 'Synthetic import operator' }, Date.now, initial)
     })
     check('import succeeded', summary !== null)
     eq('reported 0 new item types', summary?.itemsCreated, 0)

@@ -12,6 +12,18 @@ import { createUserManagement, type UserManagementConfig } from './userManagemen
 function civilToday(now: () => number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now()))
 }
+
+export function assertUnitSource(unit: Pick<ItemUnitWithDetails, 'movementRevision' | 'assignedProjectId'>, source: Pick<UnitAssignmentInput, 'expectedRevision' | 'fromProjectId'>): void {
+  if (unit.movementRevision !== source.expectedRevision || unit.assignedProjectId !== source.fromProjectId) throw new RequestError('Unit changed. Refresh its history before saving.', 409)
+}
+
+export async function resolveUnitPerson(person: AssignedBy, provider?: UserManagementConfig): Promise<AssignedBy> {
+  if (person.kind === 'name') return person
+  if (!provider) throw new Error('Staff provider unavailable.')
+  const account = await createUserManagement(provider).getUser(person.accountId)
+  if (!account || account.id !== person.accountId || !account.email) throw new RequestError('Choose an existing staff account or enter a name.')
+  return { kind: 'account', accountId: account.id, name: account.email }
+}
 function buildHistory(unit: ItemUnitWithDetails, revision: number, rows: Record<string, unknown>[], correctionRows: Record<string, unknown>[], projects: Record<string, unknown>[], today: string, earlierHistoryUnknown: boolean): UnitHistory {
   const originalMovements: UnitMovement[] = rows.map((row) => ({
     id: Number(row.id), requestId: String(row.request_id), expectedRevision: Number(row.expected_revision),
@@ -66,21 +78,23 @@ export async function createUnitWithHistory(db: DatabaseAdapter, input: ItemUnit
   if (input.assignedProjectId === null || input.status === 'Retired-Damaged') return createItemUnit(db, input)
   const event = input.movement
   if (!event) throw new RequestError('An assigned unit requires its actual event date, event order and Assigned By.')
-  return unitOperation(db, 'units.create', event.requestId, input, async (tx) => {
+  return unitOperation(db, 'units.create', event.requestId, input, async (tx, person) => {
     const created = await createItemUnit(tx, { ...input, assignedProjectId: null, status: 'Available' })
-    await appendUnitMovement(tx, created.id, input.assignedProjectId, event, actor, provider, now)
+    await appendUnitMovement(tx, created.id, input.assignedProjectId, event, actor, person, now)
     await tx.query("UPDATE item_units SET assigned_project_id = ?, status = 'In Use' WHERE id = ?", [input.assignedProjectId, created.id])
     const unit = await getItemUnitById(tx, created.id)
     if (!unit) throw new RequestError('Item unit not found.', 404)
     return unit
-  })
+  }, { prepare: () => resolveUnitPerson(event.assignedBy, provider) })
 }
 
 /** Append while holding the unit row in the surrounding operation transaction.
  * The caller performs its existing assignment/metadata action before committing.
  */
-export async function appendUnitMovement(tx: DatabaseAdapter, id: number, toProjectId: number | null, event: UnitAssignmentInput | undefined, actor: string, provider?: UserManagementConfig, now: () => number = Date.now, initial = false): Promise<void> {
+export async function appendUnitMovement(tx: DatabaseAdapter, id: number, toProjectId: number | null, event: UnitAssignmentInput | undefined, actor: string, person: AssignedBy | undefined, now: () => number = Date.now, initial = false): Promise<void> {
   if (!event) throw new RequestError('A movement requires actual event date, event order and Assigned By.')
+  if (!person) throw new Error('A verified responsible-person snapshot is required.')
+  event = readAssignmentInput(event)
   await tx.query('SELECT id FROM item_units WHERE id = ? FOR UPDATE', [id])
   const history = await getUnitHistory(tx, id, now)
   if (history.unit.removedFromInventory) throw new RequestError('This unit has been removed from inventory.', 409)
@@ -92,13 +106,6 @@ export async function appendUnitMovement(tx: DatabaseAdapter, id: number, toProj
   const last = history.movements.at(-1)
   if (last && last.eventDate !== null && (event.eventDate < last.eventDate || event.eventDate === last.eventDate && event.eventOrder <= last.eventOrder)) throw new RequestError('Conflicting history: save an audited correction before this move.', 409)
   if (event.eventDate > history.today) throw new RequestError('Event date cannot be in the future.')
-  let person = event.assignedBy
-  if (person.kind === 'account') {
-    if (!provider) throw new Error('Staff provider unavailable.')
-    const account = await createUserManagement(provider).getUser(person.accountId)
-    if (!account || account.id !== person.accountId || !account.email) throw new RequestError('Choose an existing staff account or enter a name.')
-    person = { kind: 'account', accountId: account.id, name: account.email }
-  }
   await tx.query(`INSERT INTO item_unit_movements
     (item_unit_id, request_id, request_payload, expected_revision, from_project_id, to_project_id, event_date, event_order, assigned_by, reason, entry_actor)
     VALUES (?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)`,
@@ -110,7 +117,7 @@ export async function moveUnitsWithHistory(db: DatabaseAdapter, input: MoveUnits
   const batch = input.movement
   if (!batch || new Set(input.unitIds).size !== input.unitIds.length || batch.sources.length !== input.unitIds.length ||
       !input.unitIds.every((id) => batch.sources.some((s) => s.unitId === id)) || input.date !== batch.eventDate) throw new RequestError('Supply actual movement details and current source assignments for every selected unit.')
-  return unitOperation(db, 'units.move', batch.requestId, input, async (tx) => {
+  return unitOperation(db, 'units.move', batch.requestId, input, async (tx, person) => {
     const ids = [...input.unitIds].sort((a, b) => a - b)
     if (ids.length) await tx.query(`SELECT id FROM item_units WHERE id IN (${ids.map(() => '?').join(', ')}) ORDER BY id FOR UPDATE`, ids)
     for (const id of ids) {
@@ -119,28 +126,31 @@ export async function moveUnitsWithHistory(db: DatabaseAdapter, input: MoveUnits
       const source = batch.sources.find((s) => s.unitId === id)!
       if (unit.movementRevision !== source.expectedRevision || unit.assignedProjectId !== source.fromProjectId) throw new RequestError('Unit changed. Refresh its history before saving.', 409)
       if (unit.status === 'Retired-Damaged' || unit.assignedProjectId === input.toProjectId) continue
-      await appendUnitMovement(tx, id, input.toProjectId, { ...batch, ...source }, actor, provider, now)
+      await appendUnitMovement(tx, id, input.toProjectId, { ...batch, ...source }, actor, person, now)
     }
     return moveUnits(tx, input)
-  })
+  }, { prepare: () => resolveUnitPerson(batch.assignedBy, provider) })
 }
 
 export async function changeProjectStatusWithHistory(db: DatabaseAdapter, id: number, input: ProjectStatusChangeInput, actor: string, provider?: UserManagementConfig, now: () => number = Date.now): Promise<Project> {
-  const execute = async (tx: DatabaseAdapter) => {
+  const execute = async (tx: DatabaseAdapter, person?: AssignedBy) => {
     await tx.query('SELECT pg_advisory_xact_lock(hashtext(current_schema()), hashtext(?))', [':unit-assignment-writes'])
     if (input.status === 'completed') {
       const { rows } = await tx.query("SELECT id FROM item_units WHERE assigned_project_id = ? AND status <> 'Retired-Damaged' ORDER BY id FOR UPDATE", [id])
       const batch = input.movement
-      if (rows.length && (!batch || batch.sources.length !== rows.length)) throw new RequestError('Supply actual return event details for the project equipment.')
+      if (rows.length && !batch) throw new RequestError('Supply actual return event details for the project equipment.')
+      if (batch && batch.sources.length !== rows.length) throw new RequestError('Project units changed. Refresh before archiving.', 409)
       for (const row of rows) {
-        const source = batch!.sources.find((s) => s.unitId === Number(row.id))
+        if (!batch || !person) throw new RequestError('Supply actual return event details for the project equipment.')
+        const source = batch.sources.find((s) => s.unitId === Number(row.id))
         if (!source || source.fromProjectId !== id) throw new RequestError('Project units changed. Refresh before archiving.', 409)
-        await appendUnitMovement(tx, Number(row.id), null, { ...batch!, ...source }, actor, provider, now)
+        await appendUnitMovement(tx, Number(row.id), null, { ...batch, ...source }, actor, person, now)
       }
     }
     return setProjectStatus(tx, id, input.status, input.movement?.eventDate)
   }
-  return input.movement ? unitOperation(db, `projects.status:${id}`, input.movement.requestId, input, execute) : db.transaction(execute)
+  return input.movement ? unitOperation(db, `projects.status:${id}`, input.movement.requestId, input, execute,
+    { prepare: () => resolveUnitPerson(input.movement!.assignedBy, provider) }) : db.transaction(execute)
 }
 
 function compareEvents(a: Pick<UnitMovement, 'eventDate' | 'eventOrder'>, b: Pick<UnitMovement, 'eventDate' | 'eventOrder'>): number {
@@ -148,7 +158,7 @@ function compareEvents(a: Pick<UnitMovement, 'eventDate' | 'eventOrder'>, b: Pic
 }
 
 async function correctUnit(db: DatabaseAdapter, id: number, input: UnitCorrectionInput, actor: string, provider: UserManagementConfig | undefined, now: () => number): Promise<UnitHistory> {
-  return unitOperation(db, `units.correct:${id}`, input.requestId, input, async (tx) => {
+  return unitOperation(db, `units.correct:${id}`, input.requestId, input, async (tx, person) => {
     await tx.query('SELECT id FROM item_units WHERE id = ? FOR UPDATE', [id])
     const history = await getUnitHistory(tx, id, now)
     if (history.revision !== input.expectedRevision) throw new RequestError('Unit changed. Refresh its history before saving.', 409)
@@ -158,12 +168,8 @@ async function correctUnit(db: DatabaseAdapter, id: number, input: UnitCorrectio
       for (const projectId of [replacement.fromProjectId, replacement.toProjectId]) {
         if (projectId !== null && !await tx.queryOne('SELECT id FROM projects WHERE id = ? FOR SHARE', [projectId])) throw new RequestError('Correction must reference an existing project.')
       }
-      if (replacement.assignedBy.kind === 'account') {
-        if (!provider) throw new Error('Staff provider unavailable.')
-        const account = await createUserManagement(provider).getUser(replacement.assignedBy.accountId)
-        if (!account || account.id !== replacement.assignedBy.accountId || !account.email) throw new RequestError('Choose an existing staff account or enter a name.')
-        replacement = { ...replacement, assignedBy: { kind: 'account', accountId: account.id, name: account.email } }
-      }
+      if (!person) throw new Error('A verified correction responsible-person snapshot is required.')
+      replacement = { ...replacement, assignedBy: person }
     }
     const movements = history.movements.flatMap((m) => m.id !== input.movementId ? [m] : replacement === null ? [] : [{ ...m, ...replacement }]).sort(compareEvents)
     let source: number | null = null
@@ -179,7 +185,8 @@ async function correctUnit(db: DatabaseAdapter, id: number, input: UnitCorrectio
     const status = source === null && history.unit.status === 'Retired-Damaged' ? 'Retired-Damaged' : source === null ? 'Available' : 'In Use'
     await tx.query('UPDATE item_units SET assigned_project_id = ?, status = ?, movement_revision = movement_revision + 1 WHERE id = ?', [source, status, id])
     return getUnitHistory(tx, id, now)
-  }, (tx) => getUnitHistory(tx, id, now))
+  }, { prepare: async () => input.replacement ? resolveUnitPerson(input.replacement.assignedBy, provider) : null,
+    replay: (tx) => getUnitHistory(tx, id, now) })
 }
 
 export function resolveUnitStayOperation(request: IncomingMessage, now: () => number = Date.now, provider?: UserManagementConfig): ServiceOperation | null {

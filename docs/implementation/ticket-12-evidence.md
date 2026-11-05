@@ -19,7 +19,9 @@ Every production assignment entry point reaches the shared history append inside
 | Project archive | Record actual dated returns with project status and existing transfer semantics |
 | Trusted legacy intake | Record current assignments with unknown historical dates, person, actor and entry time; disclose earlier gaps |
 
-The operation receipt, history and current state commit together. A saved request can complete again without another identity, move or handover; request-ID reuse with a different payload conflicts. Source and revision checks reject stale and concurrent consumption. Assignment writes share a schema-scoped transaction advisory lock so closeout selection cannot miss a concurrent assignment; history reads use one MVCC snapshot without that lock. Repository transaction nesting uses the existing transaction adapter rather than opening an independent commit.
+The operation receipt, history and current state commit together. A saved request can complete again without another identity, move or handover; request-ID reuse with a different payload conflicts. Source and revision checks reject stale and concurrent consumption, including an edit/import whose requested destination has already become current and an archive whose captured units have all left. Full reconciliation verifies relevant current and previously captured project identities before annotation or quantity changes. Assignment writes share a schema-scoped transaction advisory lock so closeout selection cannot miss a concurrent assignment; history reads use one MVCC snapshot without that lock. Repository transaction nesting uses the existing transaction adapter rather than opening an independent commit.
+
+Responsible-account lookup occurs once per complete operation, outside its database transaction and locks. A short receipt read replays completed work before that lookup; the actual operation transaction rechecks the receipt after preparation. A concurrent completion can also be recovered if provider preparation fails. Every unit in a batch receives the same trusted snapshot. No external provider request occurs inside history append or correction persistence.
 
 Public unit and project views retain separate repeated visits and totals. Monday to Tuesday is one Project Day; same-day is zero. Ongoing days use Europe/Stockholm civil today globally, including DST and host-timezone controls. Legacy starts show **Start date unknown**, unknown days and incomplete known-day totals. Removed quantity-only identities retain historical stays internally while current stock, dashboard and unit lists exclude them. No visible serial or scanning identity is invented.
 
@@ -47,7 +49,22 @@ All heavy commands and live test children acquire the shared `flock` before setu
 
 ## Acceptance
 
-Pending final consolidated baseline, critical-mutation classification, fresh independent Standards/Spec reviews and exact-tree shipping preflight. No queue completion is claimed yet.
+Pending the post-review consolidated baseline, critical-mutation classification and exact-tree shipping preflight. Both independent axes and the owner's five bounded RED/GREEN fixes are recorded below. No queue completion is claimed yet.
+
+## Independent reviews and bounded fixes
+
+The two required fresh native read-only axes compared checked base `8e2fd930be6b0dd7c96d1768fc201fa14f16a211` with green checkpoint `a3129f8cf7c56f88e373935b087a6decb0d29c0d`, tree `1f90446c7cfb627002a0d85cbbafba3695173750`. Standards found two material issues (one documented PostgreSQL guidance breach and one correctness judgment); Spec found three material stale-source gaps. No additional reviewers, implementation agents, review edits or live review actions were used.
+
+The owner reproduced and fixed all five findings with actual RED/GREEN regressions:
+
+- Stale edit and stale workbook intent each returned 200 after another move had already reached the requested project. They now return 409 before annotation and preserve full public state.
+- Archive accepted obsolete nonempty sources after every unit departed. It now compares the supplied set even when the current set is empty.
+- Correction selectors remained active while a save response was pending. The native regression qualifies the real committed correction first, then proves selectors are disabled and the next correction form remains usable after the response completes.
+- A two-unit account-selected operation performed two provider lookups while holding the assignment lock. The regression now drives all seven operation paths with one trusted snapshot each, and completed retries after account deletion make no responsible-account lookup.
+
+Additional qualified concurrency cases cover manual identities departing a captured project, uncaptured arrivals, isolated source/revision errors, and two identical requests preparing concurrently. The latter exercises both normal completion and an allowed external provider-failure seam after the first request commits. Public history, current assignment and transfer count prove one logical completion. `reviews-original.json` retains the independent findings; `reviews.json` records the owner's evidence and dispositions. This is not represented as a new zero-finding independent review.
+
+The initial 36-case baseline and partial mutation pass remain historical evidence. That pass stopped at a safe child boundary after the first review regression changed the frozen input set: 18 selected, 17 intended kills and one invalid result that hit an earlier stale assertion. None is counted in the final fresh mutation scope. The post-review candidate freezes 202 technical inputs at `6f41252299d3752720453e6a6dff8625bd2004c2e07bb885e9666b722dcb044b` and declares 43 baseline cases plus 51 scoped critical mutants. Its final acceptance remains pending until the reports complete.
 
 ## Limits retained
 
