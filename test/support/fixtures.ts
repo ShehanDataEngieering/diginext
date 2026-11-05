@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-type Fixture = { kind: 'schema' | 'auth' | 'photo'; id: string; projectRef: string; email?: string }
+type Fixture = { kind: 'schema' | 'auth' | 'auth-intent' | 'photo'; id: string; projectRef: string; email?: string }
 
 /** Credential-free ownership records survive interruption; recovery requires explicit paths. */
 export function recordFixture(fixture: Fixture): { path: string; forget: () => void } {

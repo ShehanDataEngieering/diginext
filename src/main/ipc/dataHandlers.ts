@@ -2,7 +2,7 @@ import { app, dialog, ipcMain } from 'electron'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { DesktopSessions } from '../auth/desktopSessions'
-import { listUsers, createUser, deleteUser, setUserPassword, setUserDisabled } from '../auth/userManagement'
+import { listUsers, createUser, deleteUser, setUserPassword, setUserDisabled } from '../service/userClient'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import type {
   CreateUserInput,
@@ -62,11 +62,11 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   ipcMain.handle(IPC_CHANNELS.authClearSession, (event) => sessions.clear(event))
 
   // Legacy token parameters stay compatible; authorization uses the verified window binding.
-  handleProtected(IPC_CHANNELS.usersList, (_event, _token: string) => listUsers())
-  handleProtected(IPC_CHANNELS.usersCreate, (_event, _token: string, input: CreateUserInput) => createUser(input.email, input.password))
-  handleProtected(IPC_CHANNELS.usersDelete, (_event, _token: string, id: string) => deleteUser(id))
-  handleProtected(IPC_CHANNELS.usersSetPassword, (_event, _token: string, id: string, password: string) => setUserPassword(id, password))
-  handleProtected(IPC_CHANNELS.usersSetDisabled, (_event, _token: string, id: string, disabled: boolean) => setUserDisabled(id, disabled))
+  handleProtected(IPC_CHANNELS.usersList, ({ accessToken }, _token: string) => listUsers(accessToken))
+  handleProtected(IPC_CHANNELS.usersCreate, ({ accessToken }, _token: string, input: CreateUserInput) => createUser(accessToken, input))
+  handleProtected(IPC_CHANNELS.usersDelete, ({ accessToken }, _token: string, id: string) => deleteUser(accessToken, id))
+  handleProtected(IPC_CHANNELS.usersSetPassword, ({ accessToken }, _token: string, id: string, password: string) => setUserPassword(accessToken, id, password))
+  handleProtected(IPC_CHANNELS.usersSetDisabled, ({ accessToken }, _token: string, id: string, disabled: boolean) => setUserDisabled(accessToken, id, disabled))
   handleProtected(IPC_CHANNELS.dbBackupNow, () => null)
   handleProtected(IPC_CHANNELS.dbListBackups, () => [])
   handleProtected(IPC_CHANNELS.dbRestoreBackup, () => { throw new Error('Backup restore not supported for Supabase — use Supabase dashboard') })

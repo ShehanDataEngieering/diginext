@@ -45,7 +45,7 @@ function displayEnvironment(): NodeJS.ProcessEnv {
   return result
 }
 
-export async function launchTestDesktop(options: { prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
+export async function launchTestDesktop(options: { prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; accountsFetch?: typeof globalThis.fetch; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
   const values = loadTestEnvironment()
   const environment = displayEnvironment()
   const database = await createTestDatabase()
@@ -80,7 +80,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
   }
   try {
     await options.prepareDatabase?.(database.db)
-    service = await startTestService(database.db, { authKey: options.serviceAuthKey, storageFetch: options.storageFetch })
+    service = await startTestService(database.db, { authKey: options.serviceAuthKey, storageFetch: options.storageFetch, accountsFetch: options.accountsFetch })
     account = await createTestAccount()
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.
     cpSync(testBundle(environment, values), join(directory, 'out'), { recursive: true })

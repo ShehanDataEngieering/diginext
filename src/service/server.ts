@@ -5,6 +5,8 @@ import { resolveInventoryOperation } from './inventoryOperations'
 import { resolveVehicleOperation } from './vehicleOperations'
 import { resolveWorkbookOperation } from './workbookOperations'
 import { resolveHandoverOperation } from './handoverOperations'
+import { resolveUserOperation } from './userOperations'
+import type { UserManagementConfig } from './userManagement'
 import { RequestError } from './request'
 import { createPhotoStore, type PhotoStorageConfig } from './photoStore'
 import { resolvePhotoOperation } from './photoOperations'
@@ -14,6 +16,7 @@ interface InventoryServiceOptions {
   db: DatabaseAdapter
   auth: SupabaseSessionConfig
   storage?: PhotoStorageConfig
+  accounts?: UserManagementConfig
 }
 
 /** One authentication and response boundary around complete inventory operations. */
@@ -23,7 +26,7 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = await resolvePhotoOperation(request, photos) ?? await resolveWorkbookOperation(request, photos) ?? await resolveHandoverOperation(request) ?? await resolveVehicleOperation(request) ?? await resolveInventoryOperation(request)
+      const operation = resolveUserOperation(request, options.accounts) ?? await resolvePhotoOperation(request, photos) ?? await resolveWorkbookOperation(request, photos) ?? await resolveHandoverOperation(request) ?? await resolveVehicleOperation(request) ?? await resolveInventoryOperation(request)
       if (!operation) {
         response.writeHead(404).end(JSON.stringify({ error: 'Operation not found.' }))
         return

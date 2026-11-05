@@ -36,7 +36,7 @@ async function start(): Promise<void> {
   if (!Number.isInteger(port) || port < (disposable ? 0 : 1) || port > 65535) throw new Error('Invalid service port.')
   const host = development || disposable ? '127.0.0.1' : '0.0.0.0'
   const db = await initDb()
-  const server = createInventoryServer({ db, auth: { url: url.origin, key }, storage: { url: url.origin, key: storageKey } })
+  const server = createInventoryServer({ db, auth: { url: url.origin, key }, storage: { url: url.origin, key: storageKey }, accounts: { url: url.origin, key: storageKey } })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(port, host, () => { server.off('error', reject); resolve() })
