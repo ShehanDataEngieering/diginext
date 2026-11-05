@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   Boxes,
+  Car,
   Camera,
   ClipboardCheck,
   Gauge,
@@ -19,6 +20,7 @@ export type ViewTab =
   | 'projects'
   | 'item-units'
   | 'photo-log'
+  | 'vehicles'
   | 'settings'
   | 'transfers'
   | 'handovers'
@@ -33,6 +35,7 @@ const VIEW_ITEMS: { tab: ViewTab; label: string; icon: typeof Gauge }[] = [
   { tab: 'photo-log', label: 'Photo Log', icon: Camera },
   { tab: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
   { tab: 'handovers', label: 'Handovers', icon: ClipboardCheck },
+  { tab: 'vehicles', label: 'Vehicles', icon: Car },
   { tab: 'settings', label: 'Settings', icon: Settings }
 ]
 

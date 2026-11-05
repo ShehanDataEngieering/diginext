@@ -19,7 +19,8 @@ import type {
   PhotoImportResult,
   PhotoLogEntryInput,
   ProjectInput,
-  ProjectStatus
+  ProjectStatus,
+  VehicleInput
 } from '../../shared/ipc'
 import { getProjectById } from '../db/repositories/projects'
 import { listItems } from '../db/repositories/items'
@@ -41,6 +42,7 @@ import {
   moveItemUnits as moveServiceUnits,
   listTransfers as listServiceTransfers
 } from '../service/inventoryClient'
+import { listVehicles, createVehicle, getVehicle } from '../service/vehicleClient'
 import { listHandovers, getHandoversByProject, createHandover, getHandoverById } from '../db/repositories/handovers'
 import { listPhotoLog } from '../db/repositories/photoLog'
 import { buildProjectInventoryWorkbook, exportFileName } from '../excel/exportProjectSheet'
@@ -84,6 +86,10 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
   handleProtected(IPC_CHANNELS.projectsSetStatus, ({ accessToken }, id: number, status: ProjectStatus) =>
     setServiceProjectStatus(accessToken, id, status)
   )
+
+  handleProtected(IPC_CHANNELS.vehiclesList, ({ accessToken }) => listVehicles(accessToken))
+  handleProtected(IPC_CHANNELS.vehiclesCreate, ({ accessToken }, input: VehicleInput) => createVehicle(accessToken, input))
+  handleProtected(IPC_CHANNELS.vehiclesGet, ({ accessToken }, id: number) => getVehicle(accessToken, id))
 
   handleProtected(IPC_CHANNELS.itemsList, ({ accessToken }) => listServiceItems(accessToken))
   handleProtected(IPC_CHANNELS.itemsCreate, ({ accessToken }, input: ItemInput) => createServiceItem(accessToken, input))

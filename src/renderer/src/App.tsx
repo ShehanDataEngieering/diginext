@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ItemsPage } from './pages/ItemsPage'
 import { ItemUnitsPage } from './pages/ItemUnitsPage'
 import { ProjectsPage } from './pages/ProjectsPage'
+import { VehiclesPage } from './pages/VehiclesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TransferLogPage } from './pages/TransferLogPage'
 import { HandoverPage } from './pages/HandoverPage'
@@ -151,6 +152,11 @@ function InventoryApp() {
                   projectSeed={projectPhotosSeed}
                   onBack={() => setActiveTab('projects')}
                 />
+              </div>
+            )}
+            {activeTab === 'vehicles' && (
+              <div className="h-full overflow-y-auto p-3.5">
+                <VehiclesPage />
               </div>
             )}
             {activeTab === 'settings' && (

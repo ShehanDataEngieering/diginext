@@ -97,5 +97,22 @@ export const migrations: Migration[] = [
         REVOKE ALL ON photo_object_deletions FROM PUBLIC, anon, authenticated;
       `)
     }
+  },
+  {
+    version: 4,
+    name: 'add private vehicle register',
+    up: async (db) => {
+      await db.exec(`
+        CREATE TABLE vehicles (
+          id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          registration_number TEXT NOT NULL CHECK (length(btrim(registration_number)) > 0),
+          vehicle_type TEXT NOT NULL CHECK (length(btrim(vehicle_type)) > 0),
+          owner TEXT NOT NULL CHECK (length(btrim(owner)) > 0)
+        );
+        ALTER TABLE vehicles ENABLE ROW LEVEL SECURITY;
+        REVOKE ALL ON vehicles FROM PUBLIC, anon, authenticated;
+        REVOKE ALL ON SEQUENCE vehicles_id_seq FROM PUBLIC, anon, authenticated;
+      `)
+    }
   }
 ]

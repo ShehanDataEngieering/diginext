@@ -20,6 +20,10 @@ export const IPC_CHANNELS = {
   projectsUpdate: 'projects:update',
   projectsSetStatus: 'projects:set-status',
 
+  vehiclesList: 'vehicles:list',
+  vehiclesCreate: 'vehicles:create',
+  vehiclesGet: 'vehicles:get',
+
   itemsList: 'items:list',
   itemsCreate: 'items:create',
   itemsUpdate: 'items:update',
@@ -106,6 +110,16 @@ export interface ProjectInput {
   location: string | null
   updatedBy: string | null
   lastUpdatedDate: string | null
+}
+
+export interface VehicleInput {
+  registrationNumber: string
+  vehicleType: string
+  owner: string
+}
+
+export interface Vehicle extends VehicleInput {
+  id: number
 }
 
 export interface Item {
