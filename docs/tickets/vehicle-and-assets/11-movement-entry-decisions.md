@@ -1,6 +1,6 @@
 # 11: Confirm movement dates, mileage and assignment-person rules
 
-**Status:** Open — partial movement decisions confirmed on 5 November 2026; remaining movement decisions unanswered.
+**Status:** Open — movement decisions confirmed on 5 November 2026; legacy unknown-date presentation remains unanswered.
 **Type:** Client/setup decision.
 **Proposed triage:** needs-info; blocking edges determine whether work may start.
 **Coverage:** User stories 9, 10, 11, 12; Interview Q10, Q24.
@@ -23,16 +23,20 @@ The human answered: **“Choose an account or enter a name”** for Assigned By 
 
 For a backdated move overlapping recorded Project Stays, the human selected the substantive policy: **“Require an audited correction before saving the conflicting move”**. The “recommended” text was only a UI label. Past Event Dates are already allowed, but the conflicting move cannot be saved until an audited correction resolves its overlap. Do not silently adjust other stays or accept conflicting overlap as valid history. “Audited” does not imply special administrator approval. This decision does not retrofit new movement rules into the Ticket 07 transport migration.
 
-This ticket remains **open**. Still unanswered are same-day event ordering, repeated-visit/reporting and remaining historical-correction details, and presentation of unknown legacy dates. Ticket 15 remains blocked until those actual movement blockers close. No additional movement rules are inferred from the confirmed answers.
+For multiple vehicle/equipment moves on the same date, the human selected the substantive choice: **“Explicit event order, separate from entry time”**. The “recommended” text was only a UI label. Store the explicit event sequence independently of the entry timestamp; do not derive or require an actual handover time of day from Entry Time. A same-day Project Stay still counts as zero days.
+
+The human also confirmed that repeated visits remain **separate Project Stays**, with **total days at each Project** shown alongside those stays. Do not collapse the individual visits into one continuous stay.
+
+This ticket remains **open** for presentation of legacy assignments with unknown dates. Ticket 15 remains blocked on that remaining decision. No additional precision, arithmetic, approval or timeline blockers are inferred from the confirmed answers. These decisions are documentation for upcoming movement work, without changing Ticket 07 transport behavior.
 
 ## Acceptance criteria
 
 - [x] Today's date for ongoing Project Days uses Europe/Stockholm globally; past Event Dates remain allowed. A backdated move overlapping recorded Project Stays requires an audited correction before saving the conflicting move, with no silent adjustment or accepted overlapping history.
-- [ ] Confirm same-day event ordering, repeated visits/reporting and remaining historical-correction details.
+- [x] Multiple moves on the same date have explicit event order separate from Entry Time; no actual time-of-day requirement is inferred. Repeated visits remain separate stays with total days at each Project.
 - [x] Odometer units are kilometres (km) for every vehicle. Lower displayed readings after correction, meter change or rollover are allowed with a required reason and audit history, preserving the actual entered value. No automatic distance/rollover arithmetic or precision interview is required.
 - [x] Assigned By allows an existing staff account or entered person's name, separate from the authenticated entry actor when entering a past event. This is the responsible person, not a driver; no account creation or authorization impersonation is implied.
 - [ ] Specify the presentation of legacy assignments without known dates; do not invent start dates or claim unknown history is complete.
-- [ ] Preserve the confirmed Monday-to-Tuesday = 1, same-day = 0 rule, separate Event Date/Entry Time and project—not driver—assignment.
+- [x] Preserve the confirmed Monday-to-Tuesday = 1, same-day = 0 rule, separate Event Date/Entry Time and project—not driver—assignment.
 - [ ] Reconcile the answers into the specification; record unanswered items instead of closing this decision ticket.
 
 ## Blocked by

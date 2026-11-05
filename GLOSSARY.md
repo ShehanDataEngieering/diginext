@@ -29,7 +29,7 @@ _Avoid_: Valuable category, because the designation belongs to the unit rather t
 
 **Assignment**: The placement of one Item Unit or Vehicle at a Project.
 
-**Project Stay**: The period between arrival at a Project and departure from it, or the current date while the assignment continues. Past Event Dates are allowed; a backdated move overlapping recorded stays requires an audited correction before the conflicting move is saved, without silent adjustment or accepting the overlap as valid history. This does not imply special administrator approval.
+**Project Stay**: The period between arrival at a Project and departure from it, or the current date while the assignment continues. Repeated visits remain separate stays, with total days shown at each Project. Past Event Dates are allowed; a backdated move overlapping recorded stays requires an audited correction before the conflicting move is saved, without silent adjustment or accepting the overlap as valid history. This does not imply special administrator approval.
 
 **Project Days**: The calendar-date difference across a Project Stay: Monday to Tuesday is one day and a same-day stay is zero days. Ongoing vehicle/equipment stays end on the current civil date in `Europe/Stockholm` globally, regardless of device timezone/locale; stored Event Dates and audit/Entry Time timestamps are not reinterpreted.
 _Avoid_: Payback when referring to usage days; financial recovery is outside the agreed scope.
@@ -41,6 +41,8 @@ _Avoid_: Payback when referring to usage days; financial recovery is outside the
 **Return**: The physical receipt of equipment or a vehicle back from a Project; equipment can be returned with an unresolved condition issue.
 
 **Event Date**: The actual date of a handover or movement, which may precede the date staff record it.
+
+**Event Order**: The explicit sequence of vehicle/equipment moves on the same Event Date, separate from Entry Time. It does not derive or require an actual handover time of day from the entry timestamp; same-day stays remain zero days.
 
 **Entry Time**: The time the record was entered, kept separately from its Event Date.
 
