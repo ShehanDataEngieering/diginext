@@ -46,7 +46,7 @@ _Avoid_: Payback when referring to usage days; financial recovery is outside the
 
 **Assigned By**: The person responsible for an assignment, distinct from a vehicle's driver; the entry actor may differ when a past event is recorded later.
 
-**Displayed Mileage**: The odometer reading shown by the vehicle at a handover or return, recorded in kilometres (km) for every vehicle. No per-vehicle unit choice or assumed miles conversion is introduced; decimal precision, corrections and rollover rules remain undecided.
+**Displayed Mileage**: The odometer reading shown by the vehicle at a handover or return, recorded in kilometres (km) for every vehicle. No per-vehicle unit choice or assumed miles conversion is introduced; a lower reading is allowed with a required reason and audit history, preserving the actual entered kilometre value. Do not infer automatic rollover arithmetic or rescaling; decimal precision and detailed correction/rollover mechanics remain undecided.
 _Avoid_: Estimated mileage when describing a captured reading.
 
 ### Condition and review
