@@ -49,7 +49,10 @@
     "test:mutation:vehicle-stays": "node --import tsx test/mutation/vehicleStays.ts",
     "test:desktop:vehicles": "node --import tsx --test test/e2e/vehicles.ts",
     "test:service:vehicles": "node --import tsx --test test/integration/vehicleService.ts",
-    "test:mutation:vehicles": "node --import tsx test/mutation/vehicles.ts"
+    "test:mutation:vehicles": "node --import tsx test/mutation/vehicles.ts",
+    "test:desktop:workbooks": "node --import tsx --test test/e2e/workbookService.ts",
+    "test:service:workbooks": "node --import tsx --test test/integration/workbookService.ts",
+    "test:mutation:workbooks": "node --import tsx test/mutation/workbookService.ts"
   },
   "author": "",
   "license": "UNLICENSED",

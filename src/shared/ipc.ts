@@ -308,6 +308,24 @@ export interface TransferInput {
   status?: string
 }
 
+// Workbook HTTP carries original bytes and a display filename, never a local path.
+export const MAX_WORKBOOK_BYTES = 64 * 1024 * 1024
+
+export interface WorkbookFile {
+  fileName: string
+  dataBase64: string
+}
+
+export interface WorkbookImportInput extends WorkbookFile {
+  expectedProjectId?: number
+  reconcileOnly?: boolean
+}
+
+export interface ProjectWorkbookInput {
+  blank?: boolean
+  existingDataBase64?: string
+}
+
 export interface ImportSummary {
   projectId: number
   projectName: string

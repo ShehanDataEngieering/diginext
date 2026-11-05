@@ -18,7 +18,7 @@ Renderer code calls `window.api` through preload; it does not access Node, files
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
 
-The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs and the vehicle register now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Workbook/handover and account operations retain main-process implementations during their separate migration tickets. Workbook photo reads already use the authenticated service.
+The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs, vehicle register, workbook imports/exports and handovers now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Main retains local workbook file I/O and the fixed Documents export folder. Account management and startup database configuration remain local until their migration tickets.
 
 ## Local development
 
@@ -77,6 +77,10 @@ The additional native authorization suite and scoped mutations are `test:desktop
 `test:service:vehicles`, `test:desktop:vehicles` and `test:mutation:vehicles` cover the three-field vehicle register, selected details, persistence, authentication and failed-save/read recovery. Use the same guarded disposable configuration; native and mutation checks need an isolated display. These register checks do not qualify costs or deadlines. Vehicle stays use the separate Ticket 15 checks below. See [Ticket 14 evidence](docs/implementation/ticket-14-evidence.md).
 
 `test:service:vehicle-stays`, `test:desktop:vehicle-stays` and `test:mutation:vehicle-stays` cover vehicle movements, Stockholm calendar days, exact displayed km, responsible-person snapshots, audited correction/void, unknown starts, incomplete totals, retries, conflicts and concurrent saves. Mutations require `DIGINEXT_TEST_HEAVY_LOCK` pointing to the shared lane lease; the runner acquires it separately for each test child. Select the approved disposable configuration explicitly, and put the native tools on PATH. See [Ticket 15 evidence](docs/implementation/ticket-15-evidence.md) for commands, scope and integration notes.
+
+`test:service:workbooks`, `test:desktop:workbooks` and `test:mutation:workbooks` cover authenticated workbook import, reconciliation, project append/blank exports, closeout and reopened handover reports. The native journeys use real file input/output, retained-form retry and current original photo bytes. Use the guarded disposable configuration and an isolated display; builds and profiles must stay separate from an open inspection app. See [Ticket 07 evidence and its recorded limitations](docs/implementation/ticket-07-evidence.md). Historical evidence snapshots remain Ticket 13.
+
+The workbook mutation entry point runs from its released immutable export, with explicit `DIGINEXT_WORKBOOK_FREEZE`, `DIGINEXT_WORKBOOK_INPUT_MAP_SHA256` and a new absolute `DIGINEXT_WORKBOOK_MUTATION_REPORT`, alongside the approved test configuration and fixture directory. It refuses the working root, verifies the full input map, runs the unmodified 13-case baseline once, and locks each heavy child separately under the shared local worktree protocol. Do not put an outer lock around that mutation command.
 
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 

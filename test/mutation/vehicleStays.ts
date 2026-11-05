@@ -73,7 +73,9 @@ if (!process.env.DIGINEXT_MUTATION_SKIP_BASELINE) {
     if (baseline.status !== 0) throw new Error('Unmodified vehicle-stay baseline failed; see scoped baseline log.')
   }
 }
-for (const mutation of mutations.filter((m) => !process.env.DIGINEXT_MUTATION_SELECT || m.id === process.env.DIGINEXT_MUTATION_SELECT)) {
+const selectedIds = process.env.DIGINEXT_MUTATION_SELECT?.split(',')
+if (selectedIds && (new Set(selectedIds).size !== selectedIds.length || selectedIds.some((id) => !mutations.some((m) => m.id === id)))) throw new Error('Unknown or repeated vehicle-stay mutation selection.')
+for (const mutation of mutations.filter((m) => !selectedIds || selectedIds.includes(m.id))) {
   const directory = mkdtempSync(join(tmpdir(), 'diginext-stay-mutant-'))
   const workspace = join(directory, 'source')
   try {

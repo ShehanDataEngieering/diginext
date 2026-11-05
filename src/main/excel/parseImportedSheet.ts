@@ -1,6 +1,10 @@
 import { basename } from 'path'
-import { readFile, utils, type WorkBook } from 'xlsx'
+import { read, readFile, utils, type WorkBook } from 'xlsx'
 import { readExportMarker, type ExportMarker } from './exportProjectSheet'
+
+export class WorkbookReadError extends Error {
+  constructor() { super('The workbook could not be read. Check the file and try again.') }
+}
 
 export interface ImportedUnit {
   category: string
@@ -101,8 +105,12 @@ function deriveProjectNameFromFile(filePath: string): string {
   return withoutPrefix.replace(/(\s*\(\d+\))+$/, '').trim() || withoutPrefix.trim()
 }
 
-export function parseImportedSheet(filePath: string): ImportedProjectSheet | null {
-  const workbook: WorkBook = readFile(filePath)
+export function parseImportedSheet(filePath: string, content?: Buffer): ImportedProjectSheet | null {
+  // Service callers supply bytes; the name is used only by legacy marker fallback.
+  let workbook: WorkBook
+  try { workbook = content ? read(content, { type: 'buffer' }) : readFile(filePath) } catch {
+    throw new WorkbookReadError()
+  }
   const marker = readExportMarker(workbook)
 
   const visibleSheets = workbook.SheetNames.filter((name) => !name.startsWith('_'))

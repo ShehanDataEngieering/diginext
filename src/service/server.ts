@@ -4,6 +4,8 @@ import { getVerifiedEmail, type SupabaseSessionConfig } from '../main/auth/verif
 import { resolveInventoryOperation } from './inventoryOperations'
 import { resolveVehicleStayOperation } from './vehicleStayOperations'
 import { resolveVehicleOperation } from './vehicleOperations'
+import { resolveWorkbookOperation } from './workbookOperations'
+import { resolveHandoverOperation } from './handoverOperations'
 import { RequestError } from './request'
 import { createPhotoStore, type PhotoStorageConfig } from './photoStore'
 import { resolvePhotoOperation } from './photoOperations'
@@ -23,7 +25,12 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = await resolvePhotoOperation(request, photos) ?? await resolveVehicleStayOperation(request, options.storage, options.now) ?? await resolveVehicleOperation(request) ?? await resolveInventoryOperation(request)
+      const operation = await resolvePhotoOperation(request, photos)
+        ?? await resolveWorkbookOperation(request, photos)
+        ?? await resolveHandoverOperation(request)
+        ?? await resolveVehicleStayOperation(request, options.storage, options.now)
+        ?? await resolveVehicleOperation(request)
+        ?? await resolveInventoryOperation(request)
       if (!operation) {
         response.writeHead(404).end(JSON.stringify({ error: 'Operation not found.' }))
         return

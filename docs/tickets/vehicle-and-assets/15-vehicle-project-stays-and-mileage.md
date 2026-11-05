@@ -1,8 +1,8 @@
 # 15: Assign vehicles to projects with mileage and Project Days
 
-**Status:** Implemented in the authorized isolated Ticket15 worktree; final validation and two-axis review in progress. Tickets11 and14 are complete. The explicit parallel-worktree instruction supersedes the old after07 scheduling text. See [evidence](../../implementation/ticket-15-evidence.md).
+**Status:** Complete locally in the isolated Ticket15 branch, including checked Ticket07 alignment. Coordinator-owned checked root integration remains pending. See [evidence](../../implementation/ticket-15-evidence.md).
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Proposed triage:** complete locally; ready for checked integration.
 **Coverage:** User stories 3, 4, 5, 6, 7, 8, 9, 10, 11, 12; Interview Q10, Q11, Q24.
 
 ## What to build
@@ -11,13 +11,13 @@ Hand a vehicle to a project, return or transfer it with displayed mileage, and r
 
 ## Acceptance criteria
 
-- [ ] Capture actual assignment and departure/return dates with displayed odometer readings and the agreed assignment-person information.
-- [ ] Show the current project, previous stays/readings and the relevant project's currently assigned vehicles.
-- [ ] Apply Monday-to-Tuesday = 1, same-day = 0 and ongoing-to-today counts using the agreed calendar rules; preserve separate entry timestamps.
-- [ ] Keep one current assignment, atomic history updates and duplicate/conflict protection under retries or concurrent moves.
-- [ ] Respect the agreed historical-correction and mileage rules and label legacy gaps; do not add driver assignment or live tracking.
-- [ ] Use one failing behaviour test followed by the smallest working vertical slice; verify outcomes through the real UI/IPC/service path and disposable persistence where applicable.
-- [ ] Supply end-to-end results and a scoped mutation report for changed critical rules; resolve surviving or uncovered non-equivalent critical-rule mutants, classify timeouts separately and justify equivalent exclusions. Keep type checking and the bundle build green.
+- [x] Capture actual assignment and departure/return dates with displayed odometer readings and the agreed assignment-person information.
+- [x] Show the current project, previous stays/readings and the relevant project's currently assigned vehicles.
+- [x] Apply Monday-to-Tuesday = 1, same-day = 0 and ongoing-to-today counts using the agreed calendar rules; preserve separate entry timestamps.
+- [x] Keep one current assignment, atomic history updates and duplicate/conflict protection under retries or concurrent moves.
+- [x] Respect the agreed historical-correction and mileage rules and label legacy gaps; do not add driver assignment or live tracking.
+- [x] Use one failing behaviour test followed by the smallest working vertical slice; verify outcomes through the real UI/IPC/service path and disposable persistence where applicable.
+- [x] Supply end-to-end results and a scoped mutation report for changed critical rules; resolve surviving or uncovered non-equivalent critical-rule mutants, classify timeouts separately and justify equivalent exclusions. Keep type checking and the bundle build green.
 
 ## Testing notes
 

@@ -1,13 +1,9 @@
 import { app, dialog, ipcMain } from 'electron'
-import { existsSync, mkdirSync } from 'fs'
+import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import ExcelJS from 'exceljs'
 import type { DesktopSessions } from '../auth/desktopSessions'
 import { listUsers, createUser, deleteUser, setUserPassword, setUserDisabled } from '../auth/userManagement'
 import { IPC_CHANNELS } from '../../shared/ipc'
-import type {
-  DatabaseAdapter
-} from '../db/adapter'
 import type {
   CreateUserInput,
   ExportProjectResult,
@@ -22,9 +18,6 @@ import type {
   ProjectStatus,
   VehicleInput, VehicleMoveInput, VehicleCorrectionInput
 } from '../../shared/ipc'
-import { getProjectById } from '../db/repositories/projects'
-import { listItems } from '../db/repositories/items'
-import { listItemUnits } from '../db/repositories/itemUnits'
 import {
   fetchDashboard,
   createItem as createServiceItem,
@@ -44,13 +37,13 @@ import {
 } from '../service/inventoryClient'
 import { vehicleHistory, moveVehicle, correctVehicle, projectVehicles } from '../service/vehicleStayClient'
 import { listVehicles, createVehicle, getVehicle } from '../service/vehicleClient'
-import { listHandovers, getHandoversByProject, createHandover, getHandoverById } from '../db/repositories/handovers'
-import { listPhotoLog } from '../db/repositories/photoLog'
-import { buildProjectInventoryWorkbook, exportFileName } from '../excel/exportProjectSheet'
-import { buildHandoverWorkbook, handoverExportFileName, type HandoverUnitData } from '../excel/exportHandoverSheet'
-import { importAndReconcile } from '../excel/importAndReconcile'
+import { listHandovers as listServiceHandovers, createHandover as createServiceHandover } from '../service/handoverClient'
+import { exportFileName } from '../excel/exportProjectSheet'
+import { handoverExportFileName } from '../excel/exportHandoverSheet'
+import { readWorkbookFile } from '../excel/workbookFile'
+import { exportHandoverWorkbook, exportProjectWorkbook, importWorkbook } from '../service/workbookClient'
 import { readPhotoUpload } from '../photos/photoStore'
-import { cleanupPhoto, fetchPhoto, fetchPhotoBuffer, uploadPhoto, listPhotoLog as listServicePhotoLog, createPhotoLogEntry as createServicePhotoLog,
+import { cleanupPhoto, fetchPhoto, uploadPhoto, listPhotoLog as listServicePhotoLog, createPhotoLogEntry as createServicePhotoLog,
   deletePhotoLogEntry as deleteServicePhotoLog, setPhotoLogProject as setServicePhotoLogProject } from '../service/photoClient'
 
 const EXPORT_DIR_NAME = 'Diginext Inventory Exports'
@@ -59,7 +52,7 @@ function exportDirectory(): string {
   return join(app.getPath('documents'), EXPORT_DIR_NAME)
 }
 
-export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessions): void {
+export function registerDataHandlers(sessions: DesktopSessions): void {
   const handleProtected = (channel: string, listener: (context: { accessToken: string }, ...args: any[]) => unknown): void => {
     ipcMain.handle(channel, async (event, ...args) => {
       const accessToken = await sessions.requireSession(event)
@@ -132,12 +125,8 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
   handleProtected(
     IPC_CHANNELS.excelExportProject,
     async ({ accessToken }, projectId: number, blank = false): Promise<ExportProjectResult> => {
-      const project = await getProjectById(db, projectId)
+      const project = (await listServiceProjects(accessToken)).find((entry) => entry.id === projectId)
       if (!project) throw new Error(`Project ${projectId} not found`)
-
-      const items = await listItems(db)
-      const units = await listItemUnits(db, { projectId })
-      const photoLog = (await listPhotoLog(db)).filter((e) => e.projectId === projectId)
 
       const dir = exportDirectory()
       mkdirSync(dir, { recursive: true })
@@ -152,13 +141,9 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
       // file is already there, it's read back first so re-exports accumulate a
       // new dated sheet in the same workbook (filled sheet only).
       const writeExport = async (target: string, appendToExisting: boolean): Promise<void> => {
-        let existingWorkbook: ExcelJS.Workbook | undefined
-        if (appendToExisting && existsSync(target)) {
-          existingWorkbook = new ExcelJS.Workbook()
-          await existingWorkbook.xlsx.readFile(target)
-        }
-        const workbook = await buildProjectInventoryWorkbook((ref) => fetchPhotoBuffer(accessToken, ref), project, items, units, photoLog, existingWorkbook, blank)
-        await workbook.xlsx.writeFile(target)
+        const existingDataBase64 = appendToExisting && existsSync(target) ? readWorkbookFile(target).dataBase64 : undefined
+        const bytes = await exportProjectWorkbook(accessToken, projectId, baseName, { blank, existingDataBase64 })
+        writeFileSync(target, bytes)
       }
 
       const filePath = join(dir, baseName)
@@ -180,47 +165,31 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
 
   handleProtected(
     IPC_CHANNELS.excelImportProject,
-    (_event, filePath: string, expectedProjectId?: number, reconcileOnly?: boolean) => {
-      return importAndReconcile(db, filePath, expectedProjectId, reconcileOnly)
+    ({ accessToken }, filePath: string, expectedProjectId?: number, reconcileOnly?: boolean) => {
+      return importWorkbook(accessToken, { ...readWorkbookFile(filePath), expectedProjectId, reconcileOnly })
     }
   )
 
   handleProtected(
     IPC_CHANNELS.excelExportHandover,
     async ({ accessToken }, handoverId: number): Promise<ExportProjectResult> => {
-      const handover = await getHandoverById(db, handoverId)
+      const handover = (await listServiceHandovers(accessToken)).find((entry) => entry.id === handoverId)
       if (!handover) throw new Error(`Handover ${handoverId} not found`)
-
-      const units = handover.projectId
-        ? await listItemUnits(db, { projectId: handover.projectId })
-        : []
-      const unitPhotoMap = new Map<number, HandoverUnitData>()
-      for (const u of units) {
-        unitPhotoMap.set(u.id, {
-          photoRef: u.photoEvidenceRef ?? null,
-          auditDate: u.auditDate ?? null,
-          remarks: u.remarks ?? null
-        })
-      }
-
-      const photoLog = handover.projectId
-        ? (await listPhotoLog(db)).filter((e) => e.projectId === handover.projectId)
-        : []
 
       const dir = exportDirectory()
       mkdirSync(dir, { recursive: true })
 
-      const workbook = await buildHandoverWorkbook((ref) => fetchPhotoBuffer(accessToken, ref), handover, unitPhotoMap, photoLog)
       const filePath = join(dir, handoverExportFileName(handover))
+      const bytes = await exportHandoverWorkbook(accessToken, handoverId, handoverExportFileName(handover))
       try {
-        await workbook.xlsx.writeFile(filePath)
+        writeFileSync(filePath, bytes)
         return { filePath }
       } catch (err) {
         // File open in Excel → locked (EBUSY). Write a timestamped copy instead.
         if ((err as NodeJS.ErrnoException).code !== 'EBUSY') throw err
         const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
         const altPath = join(dir, handoverExportFileName(handover).replace(/\.xlsx$/, ` (${stamp}).xlsx`))
-        await workbook.xlsx.writeFile(altPath)
+        writeFileSync(altPath, bytes)
         return { filePath: altPath }
       }
     }
@@ -240,12 +209,12 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
     listServiceTransfers(accessToken, projectId)
   )
 
-  handleProtected(IPC_CHANNELS.handoversList, () => listHandovers(db))
-  handleProtected(IPC_CHANNELS.handoversByProject, (_event, projectId: number) =>
-    getHandoversByProject(db, projectId)
+  handleProtected(IPC_CHANNELS.handoversList, ({ accessToken }) => listServiceHandovers(accessToken))
+  handleProtected(IPC_CHANNELS.handoversByProject, ({ accessToken }, projectId: number) =>
+    listServiceHandovers(accessToken, projectId)
   )
-  handleProtected(IPC_CHANNELS.handoversCreate, (_event, input: HandoverInput) =>
-    createHandover(db, input)
+  handleProtected(IPC_CHANNELS.handoversCreate, ({ accessToken }, input: HandoverInput) =>
+    createServiceHandover(accessToken, input)
   )
 
   handleProtected(IPC_CHANNELS.photoLogList, ({ accessToken }) => listServicePhotoLog(accessToken))

@@ -1,45 +1,65 @@
 # Ticket 15 — vehicle stays and displayed mileage
 
-Implementation lane: `feat/ticket-15-vehicle-project-stays`, approved base `b2d5abc0e5178f532a32cc6da1d4d393ffa3c9f3`. Worktree: `/home/shehanp12/.t3/worktrees/diginext/feat-ticket-15-vehicle-project-stays`. No root runtime changes are inputs to this lane.
+Complete locally in the isolated Ticket15 branch, including checked Ticket07 alignment. Final integration into the root checkout belongs to the coordinator; no production rollout or public publication is claimed.
 
-## Pinned contract
+Branch: `feat/ticket-15-vehicle-project-stays`. Approved base: `b2d5abc0e5178f532a32cc6da1d4d393ffa3c9f3`. Implementation and all fixtures belong to `/home/shehanp12/.t3/worktrees/diginext/feat-ticket-15-vehicle-project-stays`.
 
-Use native Electron UI/typed IPC and independent authenticated HTTP with real application operations and owned disposable PostgreSQL/Auth. External clock and persistence/network faults may be controlled. Renderer accesses only `window.api`; the service verifies the entry actor and owns the transaction.
+## Delivered behaviour
 
-Vehicles move between Projects/Available. Record actual dates, explicit same-day Event Order, exact displayed decimal km, Assigned By (account or name) and a separate trusted Entry Time/actor. Calendar differences use Stockholm today for ongoing stays; Monday→Tuesday = 1 and same-day = 0. Repeated visits remain separate. Unknown legacy starts have unknown days and incomplete known-stay totals. Lower readings require a reason. Conflicting backdates require a separately saved audited correction, preserving originals. Requests use idempotency IDs and revision/source checks under a vehicle row lock.
+Vehicles supports assignment, transfer and return to Projects/Available with actual Event Dates, explicit same-day Event Order, exact displayed decimal kilometres and Assigned By. An existing staff account is verified and snapshotted by the service; an entered person's name is also accepted. Both remain separate from the verified entry actor and database Entry Time. No account creation, impersonation, driver assignment or distance/rollover arithmetic is introduced.
+
+Vehicle and project views show current assignment, separate stays/readings and per-project totals. Calendar differences are Monday→Tuesday = 1 and same-day = 0. Ongoing stays use the current civil date in Europe/Stockholm globally. Legacy starts can remain unknown; individual duration is unknown and known-day totals are labelled incomplete. Repeated visits stay separate.
+
+The service owns complete atomic operations under a per-vehicle lock. Stable request IDs reject payload reuse and duplicate completion; revision/source checks protect stale and concurrent moves. Lower readings require a reason. Conflicting backdates remain refused until a separately saved audited correction resolves the history. Corrections and explicit voids append audit records, preserve originals and validate the remaining source/date/order chain. Project archive never fabricates a vehicle return.
+
+Renderer data operations use typed `window.api`, protected main IPC and independently authenticated HTTP. Migration5 adds private movement/correction tables, RLS and revoked PUBLIC/anon/authenticated table/sequence privileges. Released migrations1–4 and the frozen legacy schema remain unchanged.
 
 ## TDD evidence
 
-First RED: `output/testing/ticket15/first-red.log`; real sign-in, project and vehicle fixtures and selected detail succeeded, then the native assertion `vehicle detail must offer a real project assignment` failed on missing Ticket15 functionality. No service/application action was mocked.
+First native RED: successful real sign-in, public project/vehicle fixture creation and saved detail, then `vehicle detail must offer a real project assignment` failed on missing Ticket15 behaviour. First GREEN used the actual assignment form, both vehicle/project views and full Electron restart. The first implementation rerun encountered the existing Projects count-badge locator; correcting that locator was a harness repair, not another product RED.
 
-First implementation rerun reached saved assignment/history, then failed on an existing Projects count-badge locator. This was a harness issue, corrected to the existing accessible name; it is not counted as feature RED or GREEN.
+Follow-on genuine RED→GREEN pairs cover correction (404→saved audit), unknown legacy starts, account Assigned By, correction controls, and replay after responsible-account deletion. The controlled-clock RED records the initially unavailable external time seam, not an incorrect production date. Its GREEN proves Stockholm midnight/refresh/DST under Pacific/Honolulu process timezone.
 
-## Integration touchpoints
+Read-only review findings also got real RED→GREEN regressions: an unrelated vehicle row lock blocked project reads before batching; a delayed real HTTP history response overwrote a confirmed native form save before response invalidation. Application actions were never stubbed.
 
-Shared IPC contracts, main dataHandlers, preload/declarations, service server/operation identity, Vehicles and Projects views, package scripts and migration-ledger expectations need coordinated merging with Ticket07. Migration5 is reserved for this lane. Migrations1–4 and the frozen legacy schema are preserved. No root edits, merges, pushes, PRs, deployment or parked-app interactions are authorized or performed.
+## Checked checkpoints and reviews
 
-The first native assignment journey passed after that locator repair (`slice1-green.log`): actual form, current project, stay/readings/person, Projects view and full Electron restart. Further genuine RED→GREEN pairs cover missing correction operation (404→200), legacy unknown start (400→saved unknown), account Assigned By (400→verified snapshot), native correction controls (missing→working), and saved account replay after deletion (400→idempotent success). `clock-red.log` captures the initially unavailable external clock control, rather than claiming a wrong production date; the injected clock then proves Stockholm midnight, refresh and spring DST with independent literals under Pacific/Honolulu process timezone.
-
-Prefinal baselines: six real HTTP cases and three native cases passed. Follow-up strengthened tests fail persistence *after* event/audit insertion to prove transaction rollback, add widened concurrent inserts, and check migration5 RLS and client-role table/sequence grants. Final baseline and mutations below supersede these interim results.
-
-## Reproduction
-
-Set `DIGINEXT_TEST_CONFIG` to the approved absolute private test file, `DIGINEXT_TEST_FIXTURE_DIRECTORY` to this lane's own ignored manifest directory, and prepend the cached native tools to PATH. Every heavy command obtains the shared `live-heavy.lock` before setup, through test cleanup. Example test commands are `npm run test:service:vehicle-stays` and `xvfb-run -a npm run test:desktop:vehicle-stays` inside that flock. Run the mutation coordinator *without* an outer flock, setting `DIGINEXT_TEST_HEAVY_LOCK` to the same absolute lease; it locks each selected test child and releases between mutants.
-
-Final artifacts live under this worktree's ignored `output/testing/ticket15/`. No private configuration is copied into source or evidence. Temporary native bundles, profiles, Documents, service listeners and schemas are separately owned and cleaned by the existing guarded harness. The parked inspection app is untouched.
-
-## Checked review-fix checkpoint
-
-Implementation checkpoint `c764e49d226e2b0a74809adae4270669fef51658`, tree `b578cef3cba344dab8b152a5ac54e5680ca52958`, passed 17 consolidated steps and 29 intended mutation kills on inputs `a1dfc198b285692b79850406fc0f3fdfbcaec214809bcbb761befe0f330b4f71`. Fresh read-only reviews used this commit against the fixed approved base.
+Implementation commit `c764e49d226e2b0a74809adae4270669fef51658`, tree `b578cef3cba344dab8b152a5ac54e5680ca52958`, passed17 baseline steps and29 intended mutation kills on inputs `a1dfc198b285692b79850406fc0f3fdfbcaec214809bcbb761befe0f330b4f71`.
 
 ### Standards
 
-One P2: the project view locked every vehicle and did sequential per-vehicle queries. Resolved locally with one SQL snapshot query over project-linked original/corrected records and shared history assembly, with no movement locks. A public HTTP test reproduced blocking behind an unrelated vehicle row lock, then passed with the fix. It also verifies destinations introduced by corrections and removal of corrected-away stays. No other material Standards findings.
+Fresh read-only review of c764e49 against the fixed approved base found one P2: fleet-wide FOR SHARE locks and per-vehicle N+1 reads. Fixed locally in `302df322f220ae511c71a0213f6845bbd465a00e` with one relevant-project SQL snapshot query and shared history assembly, without movement locks. The public lock-isolation test passes and also checks destinations introduced/removed by audited corrections. No other material Standards findings.
 
 ### Spec
 
-One P2: a delayed history refresh could overwrite the displayed current project/readings after a successful move. Resolved locally with load/save generation checks. A native test delays a real HTTP response, saves the actual transfer form, releases the earlier response, and verifies confirmed state remains displayed. Genuine RED then GREEN. No other material Spec findings or scope creep. No independent post-fix re-review is claimed; the parent fixed and verified both bounded findings without additional agents.
+Fresh read-only review of the same commit found one P2: a delayed refresh could replace confirmed current project/readings. Fixed in302df32 with load/save generation checks. The native delayed-real-response test passes, and removing the guard is killed by that intended assertion. No other material Spec findings or scope creep. No independent post-fix re-review is claimed; the parent fixed and verified both bounded findings without additional agents.
 
-The fixed input tree is `d27f236219f4d386b7e975e0c29cfe476a43f13111eb6ce37cbb29b89ba2b794` (Node 26.7.0). All 17 consolidated steps passed again, including eight feature HTTP and four native cases. All 31 scoped mutants were killed by their intended assertions; survived, invalid, timed-out, uncovered and equivalent are zero. Two added mutants qualify corrected-project lookup and stale-refresh protection. Artifacts are isolated in `output/testing/ticket15/review-fix/`; original evidence is retained. Initial preflight gates correctly refused completion while the separate mutation coordinator was still running; completed evidence is then checked against staged bytes and artifact hashes by explicit SAFE SHIP_CHECK before commit.
+The checked review-fix tree is `7c8e4a28d33a7baaec6ceab707cd068b34a759d7`. All17 baseline steps and31 intended mutation kills passed on inputs `d27f236219f4d386b7e975e0c29cfe476a43f13111eb6ce37cbb29b89ba2b794` (Node26.7.0). Survivors, invalid runs, timeouts, uncovered and equivalent outcomes are zero. These results are preserved under `output/testing/ticket15/review-fix/`.
 
-Checked Ticket07 alignment is separately authorized after this checkpoint. Its checked tip is `6c9e80741fb7d04a1bdabc7096fcc8d5cf9d5850`; this checkpoint was not edited or merged while frozen execution was running.
+## Checked Ticket07 composition
+
+Only checked Ticket07 tip `6c9e80741fb7d04a1bdabc7096fcc8d5cf9d5850` (tree `f292cc5e000b8e82cd4b960d4c4131e329cfbe80`) was merged into this feature worktree with --no-commit after the prior freeze ended. Its supplied delivery SHA was independently verified as `c23fe414a04946131c9a6ec35fbd762ef32824956986252eb9fa24d139343746`. No root source, index, configuration or runtime was changed.
+
+The single conflict was the service resolver chain. The resolution retains workbook/handover and vehicle movement operations behind verified identity, while preserving Ticket07 transport, file behaviour and its legacy person/date fields. Shared IPC, protected main handlers, package scripts and docs retain both lanes. Migration5 and version5 upgrade expectations remain byte-identical to302df32.
+
+Combined source/test/build inputs:176 files, SHA256 `a4606593b8dc29b3cfaa9a7c83cb3ea31c8fbe3b3483fd142c00f1e3820c557a`. Closing documentation is excluded from that technical input map.
+
+All16 composition steps passed: application/test typechecks, desktop and service builds, parser/sample/environment/guard checks, direct Ticket15 HTTP8/native4 and Ticket07 HTTP6/native7, PostgreSQL upgrades and native restart, and affected service/inventory/vehicle-register HTTP regressions. The direct commands are retained in `combined/final/report.json`; source inputs stayed unchanged.
+
+Fresh affected mutations: all five Ticket15 identity/IPC and six Ticket07 workbook/handover wiring mutants were killed by their intended public assertions. There are zero fresh survivors, invalid outcomes, timeouts, uncovered or equivalent outcomes. The workbook runner independently checks13 baseline cases, exact selected-case execution, fixture/runtime cleanup inside each lease and before/after source identity.
+
+The remaining26 Ticket15 and22 Ticket07 domain mutation results are reused only with exact target/test byte comparisons to their checked reports, recorded in `combined/vehicle-reuse.json` and `combined/workbook-reuse.json`. These are not claimed as fresh reruns of59 unchanged cases. Workbook mutation anchors and prepared hashes were refreshed for this176-input composition; a new frozen export and input map bind it to this worktree, without requiring root source bytes to match the combined files.
+
+The first direct workbook native run was6PASS/1FAIL because this lane's wrapper accidentally imposed Pacific/Honolulu on legacy workbook code outside Ticket15. The unchanged builder parses the stored date with new Date and host-local formatting: `2026-11-05` becomes “November4” in Honolulu and “November5” in Stockholm. The original failed log/report remain immutable under `combined/final/*initial-mismatched-tz*`; the entire unchanged suite then passed7/7 on the approved Europe/Stockholm host. This qualifies that host environment only, not cross-timezone workbook correctness. Host sensitivity remains a known legacy workbook limitation. No07 expected dates or builder were changed. Ticket15's separate Europe/Stockholm/cross-host/DST assertions and their original external clock/timezone controls remain unchanged.
+
+`combined/verified-completion.json` binds the completed reports, named-case counts, mutation evidence, byte-reuse proof and command/environment wrapper hashes to the staged technical inputs. Final commit/tree and delivery hashes are recorded in the retained `combined/final-delivery.json` after the checked merge commit.
+
+## Reproduction and limits
+
+Explicitly select the approved private test config and this lane's owned manifest directory. Every heavy build/typecheck/live command obtains the shared absolute live-heavy.lock before setup and holds it through cleanup. Mutators lock each selected child, without an outer lock; execution timeouts start after acquisition. Native tests use Electron/Xvfb with temporary profiles, Documents and listeners.
+
+Named feature commands: `test:service:vehicle-stays`, `test:desktop:vehicle-stays`, `test:mutation:vehicle-stays`; Ticket07 composition uses its direct `test:service:workbooks` and `test:desktop:workbooks`. Vehicle mutation selection supports explicit fail-closed IDs. Workbook composition uses a new frozen export/input map with this worktree as sourceRoot; old root freeze metadata is never applied to changed combined files. Accepted Ticket07 test bytes are unchanged.
+
+SAFE SHIP_CHECK preflight runs before every local commit. Input maps, log/artifact hashes, commands, RED/GREEN and mutation results are retained under ignored `output/testing/ticket15/`; the final combined artifacts are in `combined/`. Early gates refused while mutation reports were still incomplete; completed evidence was then verified against exact staged bytes. A combined workbook launcher argument error failed before fixture setup and is retained separately as launch-precondition evidence, never a mutant result.
+
+No push, PR, master merge, deployment, phone/scanner work, bills/insurance/reminders or customer mail is claimed. Ticket07's documented large-output/envelope, malformed WorkbookFile and EBUSY coverage limits remain unchanged. This lane never operated the old inspection profile. The coordinator owns final checked root integration; the worktree is retained, including its authorized untracked local node_modules symlink.
