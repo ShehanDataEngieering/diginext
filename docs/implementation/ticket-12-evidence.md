@@ -1,6 +1,6 @@
 # Ticket 12: equipment Project Stays
 
-Implementation is in the single T3-bound worktree `/home/shehanp12/.t3/worktrees/diginext/feat-ticket-12-item-unit-project-stays`, branch `feat/ticket-12-item-unit-project-stays`. Initial binding was clean at `f25f9607cf2eac436e1850a7da0995b7e8cc4d5b`, tree `eb3339b98b125c33a92736e5095dab458ec448d4`. Checked Ticket 09 integration `8e2fd930be6b0dd7c96d1768fc201fa14f16a211` was merged with `--no-commit` in this same worktree after preserving the prepared source and RED evidence. No other checkout was created or edited. Qualification is in progress; the acceptance section below will be closed only after checks, mutants and independent reviews finish.
+Implemented and checked locally in the single T3-bound worktree `/home/shehanp12/.t3/worktrees/diginext/feat-ticket-12-item-unit-project-stays`, branch `feat/ticket-12-item-unit-project-stays`. Initial binding was clean at `f25f9607cf2eac436e1850a7da0995b7e8cc4d5b`, tree `eb3339b98b125c33a92736e5095dab458ec448d4`. Checked Ticket 09 integration `8e2fd930be6b0dd7c96d1768fc201fa14f16a211` was merged with `--no-commit` in this same worktree after preserving the prepared source and RED evidence. Green checkpoint `a3129f8cf7c56f88e373935b087a6decb0d29c0d` concluded that merge; reviewed fixes are committed at `d15004203d5196422f232c7d2f17d260cbaa6a5e`, tree `c54ce4d33dde45153fe7eb88d47281715cb35a93`. Both passed separate exact-tree shipping preflights. No other checkout was created or edited. Coordinator-owned root integration remains separate.
 
 ## Behavior and transaction boundary
 
@@ -49,7 +49,28 @@ All heavy commands and live test children acquire the shared `flock` before setu
 
 ## Acceptance
 
-Pending the post-review consolidated baseline, critical-mutation classification and exact-tree shipping preflight. Both independent axes and the owner's five bounded RED/GREEN fixes are recorded below. No queue completion is claimed yet.
+The post-review candidate passed its frozen **43-case baseline** and **51 fresh scoped critical mutants**, with **51 intended kills, zero survivors, zero invalid/uncovered targets and zero process/test timeouts**. Earlier mutation attempts are separate historical evidence, not additional kills. This is equipment-rule coverage, not a whole-application score.
+
+| Fresh qualification | Result |
+| --- | --- |
+| Authenticated equipment HTTP operations | 27 cases passed |
+| Native Electron equipment journeys | 9 cases passed |
+| Public-only startup, actual Linux package, existing/new access controls and public configuration | 7 cases passed |
+| Affected native inventory, photo and workbook plus workbook HTTP regressions | 35 cases passed: 7 inventory, 15 photo, 7 native workbook, 6 workbook HTTP |
+| Built trusted service guard/startup | 2 cases passed |
+| Equipment calendar on a Honolulu host, with Stockholm midnight/DST controls | 1 case passed; workbook regressions remained on Europe/Stockholm |
+| Real reconciler guards | 21 assertions passed |
+| Application/service/preload/renderer and test type checking | Passed |
+
+`post-review-retention-proof.json` separately identifies byte-unchanged scopes: 13 vehicle/account cases, six serial-search cases, five upgrade cases and one unsigned-inventory case; 21 offline environment/disposable/sample cases and 13 parser assertions also remain evidence. It records unchanged modules, six unchanged history/calendar/read/router functions, original report hashes and the twelve intentionally changed inputs. It does **not** claim those earlier cases executed against the new complete input digest. Changed write, provider, annotation, media and correction behavior received the fresh acceptance above.
+
+The final mutation set covers every missing-history path, same-destination stale edits/imports, manual former-source membership, empty archive sources, initial source/revision, batch no-op/concurrent guards, completion/payload/replay, rollback, day arithmetic, ongoing/unknown/repeated stays, explicit order, audited correction/originals/chain, trusted person snapshots/actor, all three protected IPC operations, pending correction/list races and new-table ACL/RLS/sequence controls. Every selected child executed exactly one intended case with its expected assertion failure and verified fixture cleanup. Exact scoped anchors and transformed-source hashes are retained. Removing the append's row lock alone is redundant with caller-held rows and assignment serialization; bypassing only one pending-selector defense is redundant with the other. The selected compound regressions exercise the actual critical behaviors instead of counting those exclusions as kills.
+
+All 202 technical inputs are frozen at SHA-256 **`6f41252299d3752720453e6a6dff8625bd2004c2e07bb885e9666b722dcb044b`**. The accepted actual Linux packaged ASAR is **`349a12ae4b96077ea9570250f8904286b1211407952a5c7f94fe1c2ed977c8e6`**; its manifest contains 81 retained package-resource hashes and 10,632 extracted entries. Package checks confirm `app.isPackaged`, public-only runtime configuration, no environment resource/private-value inclusion, sign-in, assignment history, original photo bytes, reopened workbook output and Settings account access.
+
+Primary local records are `qualification-post-review/{input-map,baseline,mutations}.json`, the per-child logs/leases, `reviews-original.json`, `reviews.json`, and the exact-tree shipping preflights. [Delivery metadata](../../output/testing/ticket12/delivery.json) and [full artifact hashes](../../output/testing/ticket12/delivery-artifacts.json) record the final local commit/tree and retained evidence. All original RED, failed, refined and diagnostic artifacts remain available.
+
+For another qualification run, create an owned output parent, select the approved disposable config explicitly and put native tools on PATH. Set `DIGINEXT_UNIT_REPORT_DIRECTORY` to a new directory and run `npm run test:mutation:unit-stays`; the parent locks each live child separately. Do not put an outer lease around that mutation parent. The `baseline`/`mutate` split requires the identical technical input set and a completed accepted baseline.
 
 ## Independent reviews and bounded fixes
 
@@ -64,7 +85,7 @@ The owner reproduced and fixed all five findings with actual RED/GREEN regressio
 
 Additional qualified concurrency cases cover manual identities departing a captured project, uncaptured arrivals, isolated source/revision errors, and two identical requests preparing concurrently. The latter exercises both normal completion and an allowed external provider-failure seam after the first request commits. Public history, current assignment and transfer count prove one logical completion. `reviews-original.json` retains the independent findings; `reviews.json` records the owner's evidence and dispositions. This is not represented as a new zero-finding independent review.
 
-The initial 36-case baseline and partial mutation pass remain historical evidence. That pass stopped at a safe child boundary after the first review regression changed the frozen input set: 18 selected, 17 intended kills and one invalid result that hit an earlier stale assertion. None is counted in the final fresh mutation scope. The post-review candidate freezes 202 technical inputs at `6f41252299d3752720453e6a6dff8625bd2004c2e07bb885e9666b722dcb044b` and declares 43 baseline cases plus 51 scoped critical mutants. Its final acceptance remains pending until the reports complete.
+The initial 36-case baseline and partial mutation pass remain historical evidence. That pass stopped at a safe child boundary after the first review regression changed the frozen input set: 18 selected, 17 intended kills and one invalid result that hit an earlier stale assertion. None is counted in the final fresh mutation scope. The post-review 43-case baseline and 51-mutant pass completed against the frozen 202-input digest above. The two independent axes remain the original reviews; the owner resolved their five bounded findings with the recorded RED/GREEN and mutation regressions, without extra review agents.
 
 ## Limits retained
 
