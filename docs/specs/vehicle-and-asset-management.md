@@ -79,7 +79,7 @@ Provisional Q21 story, pending client confirmation: As a site worker, I want an 
 
 ### Confirmed product decisions
 
-- Vehicles are assigned to Projects. Driver assignment is excluded. Retain registration, type, owner, handover dates and displayed odometer readings. A vehicle detail view is the main point of access, with project-context views alongside it.
+- Vehicles are assigned to Projects. Driver assignment is excluded. Retain registration, type, owner, handover dates and displayed odometer readings. On 5 November 2026 the human confirmed **“Kilometres (km) for every vehicle”** for displayed handover odometer readings: kilometres apply globally, with no per-vehicle unit choice or assumed miles conversion. Decimal precision, corrections and rollover remain undecided. A vehicle detail view is the main point of access, with project-context views alongside it.
 - Project Days use date differences, with today's date as the end of an ongoing stay. On 5 November 2026 the human confirmed **“Europe/Stockholm for everyone”**: use that timezone's current civil date globally for ongoing vehicle/equipment Project Days, independent of the device locale/timezone. This does not reinterpret stored Event Dates or audit/Entry Time timestamps. Preserve Event Date and Entry Time separately. Historical gaps must remain identifiable rather than receiving invented dates.
 - Maintenance Bills belong to Vehicles. Each has a maintenance date, description, VAT-inclusive invoice total and optional original photo/PDF attachment. Show yearly and lifetime maintenance totals, labelled as including VAT, separately from insurance totals. Project context comes from the work date and historical Project Stay.
 - Insurance records hold company, policy number, start/expiry dates and premium; the supplied tracker uses SEK for premiums. The currency of other expenses is still a setup decision. Do not silently combine different currencies or infer VAT-exclusive amounts.
@@ -112,7 +112,7 @@ These proposals make the confirmed behaviour implementable; they are not claims 
 
 - Q21 unknown-code handling requires the client/team answer. Carry the skip-and-continue behaviour only as a provisional branch; mobile asset registration is not part of the confirmed scope.
 - An ambiguous maintenance date on a same-day project handover must not silently choose a project or duplicate the cost. Bill ownership remains with the vehicle while that context is unresolved.
-- Confirm timeline validation, corrections, repeated visits to the same project and treatment of legacy assignments without dates. The calendar timezone for Project Days is confirmed as `Europe/Stockholm` globally; the other movement decisions remain open. Confirm odometer units and correction/rollover handling rather than assuming a decreasing reading is always invalid.
+- Confirm timeline validation, corrections, repeated visits to the same project and treatment of legacy assignments without dates. The calendar timezone for Project Days is confirmed as `Europe/Stockholm` globally; the other movement decisions remain open. Odometer units are confirmed as kilometres (km) for every vehicle; confirm decimal precision and correction/rollover handling rather than assuming a decreasing reading is always invalid.
 - Confirm whether Assigned By is entered as a name or linked to an account, and how it differs from the authenticated entry actor for backdated events. Do not introduce driver assignment.
 - Confirm checklist setup, what constitutes a completed check, exception handling, designated reviewers, hold-release criteria, correction permissions and evidence retention.
 
@@ -166,7 +166,7 @@ All 30 interview questions have recorded answers; Q21 is the sole provisional in
 
 | Area | Still needed |
 | --- | --- |
-| Vehicle setup | Expense currency, odometer units, initial vehicle/history import, timeline/correction rules (global Project Days “today” is confirmed as Europe/Stockholm), ambiguous same-day bill context and repeated-visit reporting. |
+| Vehicle setup | Expense currency, odometer decimal/correction/rollover rules (kilometres are confirmed globally), initial vehicle/history import, timeline/correction rules (global Project Days “today” is confirmed as Europe/Stockholm), ambiguous same-day bill context and repeated-visit reporting. |
 | Scanning | Web framework/hosting, tested phone browsers, camera permission/decoder compatibility, scanner model and connection, barcode formats, label size/printer, repeated/retired code messaging, and the return/onward-handover scanning interaction. |
 | Condition review | Component-list ownership, incomplete-check handling, designation/release criteria, retention and correction authority. |
 | Reminders | Sender and Outlook integration, Finance/Avishka recipient addresses, staff designation, settings permissions, completion/history workflow, retry and duplicate rules, overdue anchor and downtime catch-up. |
