@@ -196,7 +196,9 @@ test('native workbook exports read photos through the service without client Sto
     assert.equal(workbook.worksheets.reduce((count, sheet) => count + sheet.getImages().length, 0), 2,
       'workbook photo reads must use the authenticated service instead of direct client Storage')
     assert.equal(await desktop.electron.evaluate(() => Reflect.get(globalThis, '__diginextDirectStorageAttempts')), 0)
-    assert.ok(desktop.service.requests.some((request) => request.method === 'GET' && request.path === `/v1/photos/${imported.reference}` && request.bearer))
+    assert.ok(workbook.model.media.some((media) => media.buffer && Buffer.from(media.buffer).equals(Buffer.from(pngBase64, 'base64'))),
+      'workbook exports must preserve the original private photo bytes')
+    assert.ok(desktop.service.requests.some((request) => request.method === 'POST' && request.path === `/v1/workbooks/projects/${project.id}` && request.bearer))
   } catch (error) { throw desktop.redact(error) } finally {
     await desktop.cleanup()
   }

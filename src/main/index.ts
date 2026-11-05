@@ -74,7 +74,7 @@ app.whenReady().then(async () => {
 
     await maybeSeedFromMasterInventory(db)
 
-    registerDataHandlers(db, sessions)
+    registerDataHandlers(sessions)
 
     createWindow()
   } catch (error) {

@@ -1,6 +1,6 @@
 # 15: Assign vehicles to projects with mileage and Project Days
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Ready for local implementation — Tickets 11 (decisions) and 14 (vehicle register) are complete. Prioritised after checked Ticket 07 completion, before Ticket 08; implementation has not started.
 **Type:** Implementation.
 **Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
 **Coverage:** User stories 3, 4, 5, 6, 7, 8, 9, 10, 11, 12; Interview Q10, Q11, Q24.
@@ -25,5 +25,5 @@ Exercise assignment-to-transfer-to-return through vehicle/project views, includi
 
 ## Blocked by
 
-- 11 — Confirm movement dates, mileage and assignment-person rules.
-- 14 — Register vehicles and open their detail records.
+- 11 — Confirm movement dates, mileage and assignment-person rules (decision complete on 5 November 2026).
+- 14 — Register vehicles and open their detail records (complete locally).

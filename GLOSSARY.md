@@ -29,9 +29,10 @@ _Avoid_: Valuable category, because the designation belongs to the unit rather t
 
 **Assignment**: The placement of one Item Unit or Vehicle at a Project.
 
-**Project Stay**: The period between arrival at a Project and departure from it, or the current date while the assignment continues.
+**Project Stay**: The period between arrival at a Project and departure from it, or the current date while the assignment continues. Repeated visits remain separate stays, with total days shown at each Project. Past Event Dates are allowed; a backdated move overlapping recorded stays requires an audited correction before the conflicting move is saved, without silent adjustment or accepting the overlap as valid history. This does not imply special administrator approval.
 
 **Project Days**: The calendar-date difference across a Project Stay: Monday to Tuesday is one day and a same-day stay is zero days. Ongoing vehicle/equipment stays end on the current civil date in `Europe/Stockholm` globally, regardless of device timezone/locale; stored Event Dates and audit/Entry Time timestamps are not reinterpreted.
+For a legacy assignment without a reliable start date, show “Start date unknown” and unknown days. Never invent its date or count its duration as zero. Project totals sum known stays and are labelled incomplete when affected by an unknown stay; separate repeated visits remain visible.
 _Avoid_: Payback when referring to usage days; financial recovery is outside the agreed scope.
 
 **Handover**: The recorded passing of equipment or a vehicle into or out of a Project, with its actual event date and the applicable condition or mileage details.
@@ -42,11 +43,13 @@ _Avoid_: Payback when referring to usage days; financial recovery is outside the
 
 **Event Date**: The actual date of a handover or movement, which may precede the date staff record it.
 
+**Event Order**: The explicit sequence of vehicle/equipment moves on the same Event Date, separate from Entry Time. It does not derive or require an actual handover time of day from the entry timestamp; same-day stays remain zero days.
+
 **Entry Time**: The time the record was entered, kept separately from its Event Date.
 
-**Assigned By**: The person responsible for an assignment, distinct from a vehicle's driver; the entry actor may differ when a past event is recorded later.
+**Assigned By**: The person responsible for a vehicle/equipment assignment, chosen from an existing staff account or entered as a person's name. This is not a driver. The authenticated entry actor remains separate and may differ when a past event is recorded later; choosing the responsible person neither creates an account nor impersonates its authorization.
 
-**Displayed Mileage**: The odometer reading shown by the vehicle at a handover or return.
+**Displayed Mileage**: The odometer reading shown by the vehicle at a handover or return, recorded in kilometres (km) for every vehicle. No per-vehicle unit choice or assumed miles conversion is introduced; a lower reading is allowed with a required reason and audit history, preserving the actual entered kilometre value. The reason-and-audit rule covers correction, meter change and rollover. No automatic rollover/distance arithmetic, rescaling, rounding or financial payback calculation is required.
 _Avoid_: Estimated mileage when describing a captured reading.
 
 ### Condition and review

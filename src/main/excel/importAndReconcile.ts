@@ -4,6 +4,8 @@ import { listItemUnits } from '../db/repositories/itemUnits'
 import { createTransfer } from '../db/repositories/transfers'
 import { parseImportedSheet } from './parseImportedSheet'
 
+export class WorkbookProjectMismatchError extends Error {}
+
 interface ProjectRow { id: number; name: string }
 
 // Normalize a string for fuzzy project/serial matching: fold Unicode accents
@@ -130,9 +132,10 @@ export async function importAndReconcile(
   // (wrong serial, wrong quantity, typo'd category, foreign serials) can't alter
   // inventory. Structural changes stay explicit: the handover's Action column,
   // or the Item Units / Projects pages.
-  reconcileOnly = false
+  reconcileOnly = false,
+  fileContent?: Buffer
 ): Promise<ImportSummary | null> {
-  const imported = parseImportedSheet(filePath)
+  const imported = parseImportedSheet(filePath, fileContent)
   if (!imported) return null
 
   const { marker, itemBlocks } = imported
@@ -168,7 +171,7 @@ export async function importAndReconcile(
       const exp = (await tx.queryOne('SELECT name FROM projects WHERE id = ?', [expectedProjectId])) as
         | { name: string }
         | null
-      throw new Error(
+      throw new WorkbookProjectMismatchError(
         `This sheet is for "${projectName}", but the handover is for "${exp?.name ?? 'a different project'}". ` +
           `Import the sheet that matches the project you're handing over.`
       )
