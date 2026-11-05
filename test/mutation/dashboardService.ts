@@ -23,9 +23,9 @@ const environmentTest = 'test/integration/environmentSelection.ts'
 const empty = 'return { projects: [], rows: [] }'
 const mutations = [
   { id: 'service-authentication-bypassed', file: server, test: httpTest, pattern: 'require a verified staff identity',
-    before: 'if (!(await verifySession(token, options.auth)))', after: 'if (false)', failure: 'an anonymous caller must be rejected by the service itself' },
+    before: 'if (!entryActor)', after: 'if (false)', failure: 'an anonymous caller must be rejected by the service itself' },
   { id: 'service-trusts-any-bearer-token', file: server, test: httpTest, pattern: 'verifies real sessions',
-    before: 'if (!(await verifySession(token, options.auth)))', after: 'if (!token)', failure: 'caller identity claims must be verified by the real Auth provider' },
+    before: 'if (!entryActor)', after: 'if (!token)', failure: 'caller identity claims must be verified by the real Auth provider' },
   { id: 'service-query-error-has-success-status', file: server, test: httpTest, pattern: 'verifies real sessions',
     before: 'response.writeHead(503)', after: 'response.writeHead(200)', failure: 'a service query failure must return an unsuccessful HTTP status' },
   { id: 'failed-http-response-becomes-empty-inventory', file: client, test: nativeTest, pattern: 'failed service read',

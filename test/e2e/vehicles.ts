@@ -56,8 +56,8 @@ test('native Vehicles register saves and selects the right record across a full 
     await expect(page.getByRole('heading', { name: 'AB 12 345', exact: true }), 'selecting a vehicle must open that saved vehicle').toBeVisible()
     await expect(page.getByText('Diginext', { exact: true })).toBeVisible()
     await expect(page.getByText('Van', { exact: true }), 'vehicle details must retain the saved type').toBeVisible()
-    await expect(page.getByText('Project assignment and history are not available yet.', { exact: true })).toBeVisible()
-    for (const text of ['Mileage will appear with vehicle project handovers.', 'Maintenance records are not available yet.',
+    await expect(page.getByRole('button', { name: 'Assign to project', exact: true })).toBeVisible()
+    for (const text of ['Maintenance records are not available yet.',
       'Insurance records are not available yet.', 'Inspection deadlines are not available yet.']) {
       await expect(page.getByText(text, { exact: true }), 'future vehicle sections must explain that records are unavailable').toBeVisible()
     }

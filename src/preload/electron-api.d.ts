@@ -22,7 +22,7 @@ import type {
   ProjectStatus,
   Transfer,
   Vehicle,
-  VehicleInput
+  VehicleInput, VehicleHistory, VehicleMoveInput, VehicleCorrectionInput
 } from '../shared/ipc'
 
 interface Api {
@@ -49,6 +49,10 @@ interface Api {
     setStatus: (id: number, status: ProjectStatus) => Promise<Project>
   }
   vehicles: {
+    correct: (id: number, input: VehicleCorrectionInput) => Promise<VehicleHistory>
+    history: (id: number) => Promise<VehicleHistory>
+    move: (id: number, input: VehicleMoveInput) => Promise<VehicleHistory>
+    byProject: (id: number) => Promise<VehicleHistory[]>
     list: () => Promise<Vehicle[]>
     create: (input: VehicleInput) => Promise<Vehicle>
     get: (id: number) => Promise<Vehicle>

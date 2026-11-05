@@ -34,7 +34,7 @@ const mutations: Mutation[] = [
   { id: 'main-uses-privileged-key', file: 'src/main/auth/verifySession.ts', test: native, pattern: 'native account boundary',
     before: 'const key = process.env.VITE_SUPABASE_ANON_KEY', after: 'const key = process.env.SUPABASE_SERVICE_ROLE_KEY', failure: 'main verification must use only the public Auth key' },
   ...[{ id: 'service-auth-bypassed', after: 'if (false)' }, { id: 'service-trusts-any-bearer', after: 'if (!token)' }].map(({ id, after }) => ({
-    id, file: 'src/service/server.ts', test: http, pattern: 'HTTP rejects unsigned', before: 'if (!(await verifySession(token, options.auth)))', after, failure: 'account HTTP must reject unverified callers'
+    id, file: 'src/service/server.ts', test: http, pattern: 'HTTP rejects unsigned', before: 'if (!entryActor)', after, failure: 'account HTTP must reject unverified callers'
   })),
   { id: 'expired-session-accepted', file: 'src/main/auth/verifySession.ts', test: http, pattern: 'HTTP rejects unsigned',
     before: 'expiresAt = claims.exp * 1000', after: 'expiresAt = Number.POSITIVE_INFINITY', failure: 'account HTTP must reject expired sessions' },

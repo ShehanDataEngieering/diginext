@@ -1,7 +1,8 @@
 import { createServer } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
-import { verifySession, type SupabaseSessionConfig } from '../main/auth/verifySession'
+import { getVerifiedEmail, type SupabaseSessionConfig } from '../main/auth/verifySession'
 import { resolveInventoryOperation } from './inventoryOperations'
+import { resolveVehicleStayOperation } from './vehicleStayOperations'
 import { resolveVehicleOperation } from './vehicleOperations'
 import { resolveWorkbookOperation } from './workbookOperations'
 import { resolveHandoverOperation } from './handoverOperations'
@@ -15,6 +16,7 @@ import { PhotoReferenceUnavailableError } from '../main/db/repositories/photoObj
 interface InventoryServiceOptions {
   db: DatabaseAdapter
   auth: SupabaseSessionConfig
+  now?: () => number
   storage?: PhotoStorageConfig
   accounts?: UserManagementConfig
 }
@@ -26,18 +28,25 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = resolveUserOperation(request, options.accounts) ?? await resolvePhotoOperation(request, photos) ?? await resolveWorkbookOperation(request, photos) ?? await resolveHandoverOperation(request) ?? await resolveVehicleOperation(request) ?? await resolveInventoryOperation(request)
+      const operation = resolveUserOperation(request, options.accounts)
+        ?? await resolvePhotoOperation(request, photos)
+        ?? await resolveWorkbookOperation(request, photos)
+        ?? await resolveHandoverOperation(request)
+        ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
+        ?? await resolveVehicleOperation(request)
+        ?? await resolveInventoryOperation(request)
       if (!operation) {
         response.writeHead(404).end(JSON.stringify({ error: 'Operation not found.' }))
         return
       }
       const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? ''
-      if (!(await verifySession(token, options.auth))) {
+      const entryActor = await getVerifiedEmail(token, options.auth)
+      if (!entryActor) {
         response.setHeader('WWW-Authenticate', 'Bearer')
         response.writeHead(401).end(JSON.stringify({ error: 'Sign in again to load inventory.' }))
         return
       }
-      const result = await operation.execute(options.db)
+      const result = await operation.execute(options.db, entryActor)
       const payload = JSON.stringify(result)
       if (payload === undefined) throw new Error('Inventory operation returned no result.')
       response.writeHead(operation.successStatus).end(payload)

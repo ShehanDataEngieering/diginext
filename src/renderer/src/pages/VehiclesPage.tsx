@@ -1,3 +1,4 @@
+import { VehicleStays } from '@/components/VehicleStays'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Car, Plus } from 'lucide-react'
 import type { Vehicle, VehicleInput } from '@shared/ipc'
@@ -34,10 +35,9 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
         {[['Registration number', vehicle.registrationNumber], ['Vehicle type', vehicle.vehicleType], ['Owner', vehicle.owner]].map(([label, value]) =>
           <div key={label}><dt className="text-xs text-[#6E6E73]">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value}</dd></div>)}
       </dl>
+      <VehicleStays id={vehicle.id} />
       <div className="grid gap-3 md:grid-cols-2">
         {[
-          ['Project history', 'Project assignment and history are not available yet.'],
-          ['Displayed mileage', 'Mileage will appear with vehicle project handovers.'],
           ['Maintenance bills', 'Maintenance records are not available yet.'],
           ['Insurance', 'Insurance records are not available yet.'],
           ['Inspection deadline', 'Inspection deadlines are not available yet.']

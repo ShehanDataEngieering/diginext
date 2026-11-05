@@ -6,11 +6,12 @@ export interface UserManagementConfig { url: string; key: string; fetch?: typeof
 
 /** Privileged Auth I/O belongs exclusively to the trusted runtime. */
 export function createUserManagement(config: UserManagementConfig) {
-  async function provider(path: string, method = 'GET', body?: unknown): Promise<unknown> {
+  async function provider(path: string, method = 'GET', body?: unknown, missingAsNull = false): Promise<unknown> {
     const response = await (config.fetch ?? globalThis.fetch)(`${config.url}/auth/v1/admin/users${path}`, {
       method, headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(10_000)
     })
+    if (missingAsNull && [404, 422].includes(response.status)) return null
     if (!response.ok) {
       // Inspect only the provider's machine code; never forward its body/password/config.
       const failure: unknown = await response.json().catch(() => null)
@@ -61,7 +62,11 @@ export function createUserManagement(config: UserManagementConfig) {
     await provider(`/${encodeURIComponent(id)}`, 'DELETE')
     return null
   }
-  return { listUsers, createUser, deleteUser,
+  async function getUser(id: string): Promise<AppUser | null> {
+    const value = await provider(`/${encodeURIComponent(id)}`, 'GET', undefined, true)
+    return value === null ? null : publicUser(value)
+  }
+  return { listUsers, createUser, deleteUser, getUser,
     setUserPassword: async (id: string, password: string) => { passwordInput(password); return updateUser(id, { password }) },
     setUserDisabled: (id: string, disabled: boolean) => updateUser(id, { ban_duration: disabled ? '876000h' : 'none' }) }
 }
