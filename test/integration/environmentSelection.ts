@@ -97,6 +97,22 @@ test('an omitted development seed cannot inherit a production inventory path', (
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
 
+test('selected service settings cannot inherit an unrelated production service origin', () => {
+  const f = fixture()
+  try {
+    for (const mode of ['development', 'production']) {
+      const environment: NodeJS.ProcessEnv = { DIGINEXT_SERVICE_URL: 'https://production-service.invalid' }
+      loader.loadRuntimeEnvironment({ mode, packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+      assert.equal(environment.DIGINEXT_SERVICE_URL, mode === 'development' ? 'http://127.0.0.1:3210' : '',
+        'a selected environment must not inherit an unrelated production service origin')
+    }
+    writeSettings(join(f.directory, '.env.development.local'), { ...f.dev, DIGINEXT_SERVICE_URL: 'http://127.0.0.1:4321' })
+    const environment: NodeJS.ProcessEnv = {}
+    loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+    assert.equal(environment.DIGINEXT_SERVICE_URL, 'http://127.0.0.1:4321')
+  } finally { rmSync(f.directory, { recursive: true, force: true }) }
+})
+
 test('production uses its own project file or packaged resources, never development', () => {
   const f = fixture()
   try {

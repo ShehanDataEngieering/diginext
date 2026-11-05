@@ -9,6 +9,7 @@ import { createTestDatabase } from './database'
 import { loadTestEnvironment } from './environment'
 import { createTestAccount } from './authAccount'
 import { sourceIdentity } from './sourceIdentity'
+import { startTestService } from './service'
 import type { DatabaseAdapter } from '../../src/main/db/adapter'
 
 const bundles = new Map<string, string>()
@@ -44,7 +45,7 @@ function displayEnvironment(): NodeJS.ProcessEnv {
   return result
 }
 
-export async function launchTestDesktop(options: { prepareDatabase?: (db: DatabaseAdapter) => Promise<void> } = {}) {
+export async function launchTestDesktop(options: { prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; serviceAuthKey?: string; serviceUrl?: string } = {}) {
   const values = loadTestEnvironment()
   const environment = displayEnvironment()
   const database = await createTestDatabase()
@@ -55,6 +56,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
   mkdirSync(documents)
   let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
   let electron: Awaited<ReturnType<typeof _electron.launch>> | undefined
+  let service: Awaited<ReturnType<typeof startTestService>> | undefined
   const diagnostics: string[] = []
   const protectedSecrets = new Set<string>()
   const redact = (error: unknown): Error => {
@@ -70,7 +72,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
   const cleanup = async (): Promise<void> => {
     try { await electron?.close() } finally {
       try {
-        await account?.cleanup()
+        try { await service?.cleanup() } finally { await account?.cleanup() }
       } finally {
         try { await database.cleanup() } finally { rmSync(directory, { recursive: true, force: true }) }
       }
@@ -78,6 +80,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
   }
   try {
     await options.prepareDatabase?.(database.db)
+    service = await startTestService(database.db, { authKey: options.serviceAuthKey })
     account = await createTestAccount()
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.
     cpSync(testBundle(environment, values), join(directory, 'out'), { recursive: true })
@@ -85,7 +88,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
     symlinkSync(resolve('node_modules'), join(directory, 'node_modules'), 'junction')
     writeFileSync(join(directory, '.env.test.local'), Object.entries({ ...values,
       DIGINEXT_TEST_SCHEMA: database.schema, DIGINEXT_TEST_PROFILE_DIRECTORY: profile,
-      DIGINEXT_TEST_DOCUMENTS_DIRECTORY: documents
+      DIGINEXT_TEST_DOCUMENTS_DIRECTORY: documents, DIGINEXT_SERVICE_URL: options.serviceUrl ?? service.url
     }).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join('\n'), { mode: 0o600 })
     // Do not inherit Chromium remote URLs, Node options or production credentials.
     const childEnvironment: Record<string, string> = {}
@@ -106,7 +109,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
       get electron() { return current.electron },
       get page() { return current.page },
       restart: async () => { await current.electron.close(); current = await start(); return current.page },
-      email: account.email, password: account.password, profile, database, cleanup, redact, protectSecret: (secret: string) => { protectedSecrets.add(secret) }
+      email: account.email, password: account.password, profile, database, service, cleanup, redact, protectSecret: (secret: string) => { protectedSecrets.add(secret) }
     }
   } catch (error) { await cleanup(); throw redact(error) }
 }

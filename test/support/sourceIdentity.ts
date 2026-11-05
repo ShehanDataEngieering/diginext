@@ -15,7 +15,7 @@ export function sourceIdentity() {
     }
   }
   for (const directory of ['src', 'test', 'scripts']) walk(directory)
-  for (const path of ['package.json', 'package-lock.json', 'electron.vite.config.ts', 'electron-builder.yml', 'tsconfig.json', 'tsconfig.node.json', 'tsconfig.web.json', 'tsconfig.test.json']) {
+  for (const path of ['package.json', 'package-lock.json', 'electron.vite.config.ts', 'service.vite.config.ts', 'electron-builder.yml', 'tsconfig.json', 'tsconfig.node.json', 'tsconfig.web.json', 'tsconfig.test.json']) {
     if (existsSync(path)) files.push(path)
   }
   const inputs = Object.fromEntries(files.sort().map((path) => [path.split(sep).join('/'), createHash('sha256').update(readFileSync(path)).digest('hex')]))

@@ -13,11 +13,11 @@ const testedInputs = sourceIdentity()
 const directory = mkdtempSync(join(tmpdir(), 'diginext-auth-mutations-'))
 const testFiles = ['test/e2e/desktopAuthorization.ts', 'test/e2e/sessionExpiryDuringVerification.ts', 'test/e2e/settingsSignOut.ts']
 const mutations: { id: string; file: string; pattern: string; before: string; after: string; testFile?: string }[] = [
-  { id: 'protected-operation-without-session', file: 'src/main/ipc/dataHandlers.ts', pattern: 'native session lifecycle', before: 'await sessions.requireSession(event)', after: '// Removed protected operation guard' },
+  { id: 'protected-operation-without-session', file: 'src/main/ipc/dataHandlers.ts', pattern: 'native session lifecycle', before: 'const accessToken = await sessions.requireSession(event)', after: 'const accessToken = "" // Removed protected operation guard' },
   { id: 'untrusted-sender-accepted', file: 'src/main/auth/desktopSessions.ts', pattern: 'registered app document', before: `if (!expected || event.sender.isDestroyed() || !frame ||
         frame.processId !== event.sender.mainFrame.processId || frame.routingId !== event.sender.mainFrame.routingId ||
         documentUrl(frame.url) !== expected || documentUrl(event.sender.getURL()) !== expected)`, after: 'if (false)' },
-  { id: 'forged-token-accepted', file: 'src/main/auth/verifySession.ts', pattern: 'forged identity token', before: 'return (await getVerifiedEmail(token)) !== null', after: 'return true' },
+  { id: 'forged-token-accepted', file: 'src/main/auth/verifySession.ts', pattern: 'forged identity token', before: 'return (await getVerifiedEmail(token, config)) !== null', after: 'return true' },
   { id: 'expired-token-accepted', file: 'src/main/auth/verifySession.ts', pattern: 'after its token expires', before: 'expiresAt = claims.exp * 1000', after: 'expiresAt = Number.POSITIVE_INFINITY' },
   { id: 'expiry-during-verification-ignored', file: 'src/main/auth/verifySession.ts', testFile: testFiles[1], pattern: 'expiring while verification', before: `const user = (await response.json()) as { email?: string }
     if (expiresAt <= Date.now()) return null`, after: 'const user = (await response.json()) as { email?: string }' },
@@ -67,7 +67,7 @@ try {
   for (const mutation of mutations) {
     const workspace = join(directory, mutation.id)
     mkdirSync(workspace)
-    for (const path of ['src', 'test', 'scripts', 'package.json', 'package-lock.json', 'electron.vite.config.ts', 'tsconfig.json', 'tsconfig.node.json', 'tsconfig.web.json', 'tsconfig.test.json']) cpSync(resolve(path), join(workspace, path), { recursive: true })
+    for (const path of ['src', 'test', 'scripts', 'package.json', 'package-lock.json', 'electron.vite.config.ts', 'service.vite.config.ts', 'tsconfig.json', 'tsconfig.node.json', 'tsconfig.web.json', 'tsconfig.test.json']) cpSync(resolve(path), join(workspace, path), { recursive: true })
     symlinkSync(resolve('node_modules'), join(workspace, 'node_modules'), 'junction')
     const original = readFileSync(mutation.file, 'utf8')
     if (original.split(mutation.before).length !== 2) throw new Error(`Mutation anchor must occur once: ${mutation.id}`)

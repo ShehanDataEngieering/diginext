@@ -2,7 +2,9 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
     "electron.vite.config.*",
+    "service.vite.config.*",
     "src/main/**/*",
+    "src/service/**/*",
     "src/preload/**/*",
     "src/shared/**/*"
   ],

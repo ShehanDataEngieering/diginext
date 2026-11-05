@@ -37,7 +37,7 @@ import {
   moveUnits,
   updateItemUnit
 } from '../db/repositories/itemUnits'
-import { getDashboardRollup } from '../db/repositories/dashboard'
+import { fetchDashboard } from '../service/inventoryClient'
 import { listTransfers, getTransfersByProject } from '../db/repositories/transfers'
 import { listHandovers, getHandoversByProject, createHandover, getHandoverById } from '../db/repositories/handovers'
 import {
@@ -67,10 +67,10 @@ function toUserMessage(error: unknown, context: 'delete-item'): string {
 }
 
 export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessions): void {
-  const handleProtected = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]): void => {
+  const handleProtected = (channel: string, listener: (context: { accessToken: string }, ...args: any[]) => unknown): void => {
     ipcMain.handle(channel, async (event, ...args) => {
-      await sessions.requireSession(event)
-      return listener(event, ...args)
+      const accessToken = await sessions.requireSession(event)
+      return listener({ accessToken }, ...args)
     })
   }
   ipcMain.handle(IPC_CHANNELS.authVerifySession, (event, token: string) => sessions.verify(event, token))
@@ -141,7 +141,7 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
   })
   handleProtected(IPC_CHANNELS.itemUnitsMove, (_event, input: MoveUnitsInput) => moveUnits(db, input))
 
-  handleProtected(IPC_CHANNELS.dashboardRollup, () => getDashboardRollup(db))
+  handleProtected(IPC_CHANNELS.dashboardRollup, ({ accessToken }) => fetchDashboard(accessToken))
 
   handleProtected(IPC_CHANNELS.photosImport, async (_event, sourcePath: string): Promise<PhotoImportResult> => {
     const reference = await importPhoto(sourcePath)
