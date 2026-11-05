@@ -1,15 +1,20 @@
 import { randomUUID } from 'node:crypto'
-import { createUser } from '../../src/main/auth/userManagement'
+import { createUserManagement } from '../../src/service/userManagement'
+import { ownedIdentity } from './ownedIdentity'
 import { loadTestEnvironment } from './environment'
 import { recordFixture } from './fixtures'
 
 /** Confirmed, synthetic accounts never trigger a real recipient email. */
 export async function createTestAccount() {
   const values = loadTestEnvironment()
-  const email = `diginext-test-${randomUUID()}@example.com`
+  const intent = await ownedIdentity()
+  const email = intent.email
   const password = `Test-${randomUUID()}-aA1!`
-  const user = await createUser(email, password)
+  let user: { id: string }
+  try { user = await createUserManagement({ url: values.SUPABASE_URL, key: values.SUPABASE_SERVICE_ROLE_KEY }).createUser(email, password) }
+  catch { await intent.cleanup(); throw new Error('Owned Auth fixture creation failed.') }
   const ownership = recordFixture({ kind: 'auth', id: user.id, email, projectRef: values.DIGINEXT_TEST_PROJECT_REF })
+  intent.forget()
   let owned = true
   return { email, password, id: user.id, manifestPath: ownership.path, cleanup: async (): Promise<void> => {
     if (!owned) return

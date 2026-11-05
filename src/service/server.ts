@@ -6,6 +6,8 @@ import { resolveVehicleStayOperation } from './vehicleStayOperations'
 import { resolveVehicleOperation } from './vehicleOperations'
 import { resolveWorkbookOperation } from './workbookOperations'
 import { resolveHandoverOperation } from './handoverOperations'
+import { resolveUserOperation } from './userOperations'
+import type { UserManagementConfig } from './userManagement'
 import { RequestError } from './request'
 import { createPhotoStore, type PhotoStorageConfig } from './photoStore'
 import { resolvePhotoOperation } from './photoOperations'
@@ -16,6 +18,7 @@ interface InventoryServiceOptions {
   auth: SupabaseSessionConfig
   now?: () => number
   storage?: PhotoStorageConfig
+  accounts?: UserManagementConfig
 }
 
 /** One authentication and response boundary around complete inventory operations. */
@@ -25,10 +28,11 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = await resolvePhotoOperation(request, photos)
+      const operation = resolveUserOperation(request, options.accounts)
+        ?? await resolvePhotoOperation(request, photos)
         ?? await resolveWorkbookOperation(request, photos)
         ?? await resolveHandoverOperation(request)
-        ?? await resolveVehicleStayOperation(request, options.storage, options.now)
+        ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
         ?? await resolveVehicleOperation(request)
         ?? await resolveInventoryOperation(request)
       if (!operation) {

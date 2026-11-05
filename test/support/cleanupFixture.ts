@@ -1,6 +1,7 @@
 import { readFileSync, unlinkSync } from 'node:fs'
 import { PostgresAdapter } from '../../src/main/db/postgresAdapter'
 import { loadTestEnvironment } from './environment'
+import { cleanupAuthIntent } from './ownedIdentity'
 import { removeTestPhoto } from './photo'
 
 async function main(): Promise<void> {
@@ -21,6 +22,8 @@ async function main(): Promise<void> {
         if (!existing.ok || ((await existing.json()) as { email: string }).email !== fixture.email) throw new Error('Auth fixture ownership cannot be verified.')
         if (!(await fetch(url, { method: 'DELETE', headers })).ok) throw new Error('Auth fixture cleanup failed.')
       }
+    } else if (fixture.kind === 'auth-intent' && fixture.id === fixture.email && /^diginext-test-[a-f0-9-]{36}@example\.com$/.test(fixture.email ?? '')) {
+      await cleanupAuthIntent(fixture.email!)
     } else if (fixture.kind === 'photo' && /^photo-\d+-(?:[a-f0-9]{8}|[a-f0-9]{32})\.(png|jpe?g|gif|webp|bmp)$/.test(fixture.id)) {
       await removeTestPhoto(fixture.id)
     } else { throw new Error('Unrecognized owned fixture; refusing cleanup.') }

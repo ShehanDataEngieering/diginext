@@ -4,7 +4,7 @@ import type { DatabaseAdapter } from '../main/db/adapter'
 import type { Vehicle, VehicleHistory, VehicleMovement, VehicleMoveInput, VehicleStay, VehicleCorrection, VehicleCorrectionInput } from '../shared/ipc'
 import { getVehicle, toVehicle } from '../main/db/repositories/vehicles'
 import { readJson, readQueryId, RequestError } from './request'
-import type { PhotoStorageConfig } from './photoStore'
+import { createUserManagement, type UserManagementConfig } from './userManagement'
 import type { ServiceOperation } from './operation'
 
 function today(now: () => number): string {
@@ -146,20 +146,15 @@ async function saveCorrection(db: DatabaseAdapter, id: number, input: VehicleCor
   })
 }
 
-async function responsiblePerson(person: VehicleMoveInput['assignedBy'], provider?: PhotoStorageConfig): Promise<VehicleMoveInput['assignedBy']> {
+async function responsiblePerson(person: VehicleMoveInput['assignedBy'], provider?: UserManagementConfig): Promise<VehicleMoveInput['assignedBy']> {
   if (person.kind === 'name') return person
   if (!provider) throw new Error('Staff provider unavailable.')
-  const response = await fetch(`${provider.url}/auth/v1/admin/users/${person.accountId}`, {
-    headers: { apikey: provider.key, Authorization: `Bearer ${provider.key}` }, signal: AbortSignal.timeout(10_000)
-  })
-  if ([404, 422].includes(response.status)) throw new RequestError('Choose an existing staff account or enter a name.')
-  if (!response.ok) throw new Error('Staff provider unavailable.')
-  const user = await response.json() as { id?: string; email?: string }
-  if (user.id !== person.accountId || !user.email) throw new RequestError('Choose an existing staff account or enter a name.')
+  const user = await createUserManagement(provider).getUser(person.accountId)
+  if (!user || user.id !== person.accountId || !user.email) throw new RequestError('Choose an existing staff account or enter a name.')
   return { kind: 'account', accountId: person.accountId, name: user.email }
 }
 
-export async function resolveVehicleStayOperation(request: IncomingMessage, provider?: PhotoStorageConfig, now: () => number = Date.now): Promise<ServiceOperation | null> {
+export async function resolveVehicleStayOperation(request: IncomingMessage, provider?: UserManagementConfig, now: () => number = Date.now): Promise<ServiceOperation | null> {
   const path = request.url?.split('?')[0] ?? '/'
   const detail = /^\/v1\/vehicles\/([1-9]\d*)\/(history|movements|corrections)$/.exec(path)
   if (detail) {

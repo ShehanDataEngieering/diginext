@@ -89,7 +89,8 @@ const coverageLimitations = [
   "Main rejection of malformed/mismatched service WorkbookFile replies is not exercised.",
   "OS EBUSY fresh-file fallback is not exercised."
 ]
-const declaredMutations: Mutation[] = [
+const declaredMutations: Mutation[] =
+[
   {
     "id": "main-import-session-bypassed",
     "file": "src/main/ipc/dataHandlers.ts",
@@ -102,8 +103,8 @@ const declaredMutations: Mutation[] = [
     ],
     "failure": "excel.importProject must reject at the intended expired main session boundary with the exact public error",
     "regression": "Only new import IPC bypasses main verification; unrelated sign-in/catalogue setup stays protected.",
-    "originalSha256": "d999e52f501a37ba3af20839ae6f9853bbe9aef4c7c6a1e3043b26c7e37e886f",
-    "preparedMutatedSha256": "855c0707e8bdcf4fe545839ff876611c3a953b8fe50421a9c423f36ef8951257"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "b76e5ec83d118a36d60cf903c90f1a435fec124e855882aeea43a2d4a9adc152"
   },
   {
     "id": "service-import-trusts-any-bearer",
@@ -117,8 +118,8 @@ const declaredMutations: Mutation[] = [
     ],
     "failure": "workbook and handover service must reject unverified identities: invalid",
     "regression": "Only new import accepts an invalid bearer without verification; real seed routes remain authenticated.",
-    "originalSha256": "d5fbc9a0c4c730a856d3babf88890dbdec698388bc85ce6a005f5ece65dd5124",
-    "preparedMutatedSha256": "42b56273c72f6c43f6089138f813ecf9cc613195108827ba69790cdddcc7f631"
+    "originalSha256": "c36bfdec2b18dd0587e2256a46cb9291ca4bb6d53ca6d2f2cdf0e4e1b81f858f",
+    "preparedMutatedSha256": "be34434f83fd65b4fe13e53bc35afe7e88f4327771e2921c65cba4ecf8736d2d"
   },
   {
     "id": "import-execution-omitted",
@@ -147,8 +148,8 @@ const declaredMutations: Mutation[] = [
     ],
     "failure": "the real native import must send reconcile-only options and expose the independently specified literal summary",
     "regression": "Native handover import drops its positive selected-project constraint on the wire.",
-    "originalSha256": "d999e52f501a37ba3af20839ae6f9853bbe9aef4c7c6a1e3043b26c7e37e886f",
-    "preparedMutatedSha256": "eb714f88eb82cc29b2769ff22c9178a98da5ef77a2d6909acf87ac50bef99738"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "c668f7c912b3c2e17d2920db9c25d297de22d39e4a04a84493275f6144956b5c"
   },
   {
     "id": "main-reconcile-only-option-lost",
@@ -162,8 +163,8 @@ const declaredMutations: Mutation[] = [
     ],
     "failure": "Needs your attention: 3",
     "regression": "Native handover import mistakenly enables structural reconciliation; expected three safety warnings disappear.",
-    "originalSha256": "d999e52f501a37ba3af20839ae6f9853bbe9aef4c7c6a1e3043b26c7e37e886f",
-    "preparedMutatedSha256": "2c61ecb5bd092a652fbac468eb3bec43a134bc9acd6f68f2a2b401a0dd6eb2d7"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "3a8c701fa5f5413656c5937865fe890ef7efe39dc34218cc6cae57eefc924290"
   },
   {
     "id": "reconcile-only-foreign-unit-accepted",
@@ -395,8 +396,8 @@ const declaredMutations: Mutation[] = [
     ],
     "failure": "a successful filled export must write a real file under fixed Documents",
     "regression": "Service returns actual workbook but main reports a path without writing the owned file.",
-    "originalSha256": "d999e52f501a37ba3af20839ae6f9853bbe9aef4c7c6a1e3043b26c7e37e886f",
-    "preparedMutatedSha256": "687056a36b80e0a3b3294c7193bd77b9c2de3623b61c27eeffcef6a01cfe03ac"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "f14889f0e421708a9cca4595f43eb7aa80e62465583a2ede928fdd6d68ec57ba"
   },
   {
     "id": "workbook-private-original-photo-read-omitted",
@@ -455,8 +456,8 @@ const declaredMutations: Mutation[] = [
     ],
     "failure": "a real handover workbook write failure must not report successful export",
     "regression": "Real EISDIR write failure produces a fictional successful path/toast.",
-    "originalSha256": "d999e52f501a37ba3af20839ae6f9853bbe9aef4c7c6a1e3043b26c7e37e886f",
-    "preparedMutatedSha256": "31a614257ccd50d8a5bd8bae9b71a7457d239bd1992dd8fab8659cbe0695c99b"
+    "originalSha256": "0bc229558160dbf88ecda4492f9c0fcbbe0643700c6eef7c039aad2c0ac32ba2",
+    "preparedMutatedSha256": "6dc0ef54ad10afac9477f71065351fe4654928b4cd88c2df6ba09e6f41143369"
   },
   {
     "id": "closeout-failure-shows-success-toast",

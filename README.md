@@ -18,7 +18,7 @@ Renderer code calls `window.api` through preload; it does not access Node, files
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
 
-The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs, vehicle register, workbook imports/exports and handovers now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Main retains local workbook file I/O and the fixed Documents export folder. Account management and startup database configuration remain local until their migration tickets.
+The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs, vehicle register, workbook imports/exports and handovers now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Main retains local workbook file I/O and the fixed Documents export folder. Account management also uses this service. Startup database configuration and full-environment packaging remain until Ticket 09.
 
 ## Local development
 
@@ -37,7 +37,7 @@ The original `.env` is preserved as a legacy production copy and is no longer th
 | `DIGINEXT_DEV_PROJECT_REF` | Development project identity, used to check database and API isolation. |
 | `POSTGRES_CONNECTION_STRING` | Trusted-runtime PostgreSQL connection; retained by main for workflows still being migrated. |
 | `SUPABASE_URL` | Supabase project URL for Auth and trusted-service Storage. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Private service Storage key, still retained by main for unmigrated Auth management. The existing name accepts a new secret key or legacy service-role key. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Private service Storage/Auth admin key; desktop startup configuration still requires it until Ticket 09. The existing name accepts a new secret key or legacy service-role key. |
 | `VITE_SUPABASE_URL` | Renderer Supabase project URL. |
 | `VITE_SUPABASE_ANON_KEY` | Public renderer client key; the existing name accepts a publishable key or legacy anon key. |
 | `DIGINEXT_SERVICE_URL` | Public service origin used by main. Development defaults to `http://127.0.0.1:3210`; production requires an explicit HTTPS origin. |
@@ -79,6 +79,8 @@ The additional native authorization suite and scoped mutations are `test:desktop
 `test:service:vehicle-stays`, `test:desktop:vehicle-stays` and `test:mutation:vehicle-stays` cover vehicle movements, Stockholm calendar days, exact displayed km, responsible-person snapshots, audited correction/void, unknown starts, incomplete totals, retries, conflicts and concurrent saves. Mutations require `DIGINEXT_TEST_HEAVY_LOCK` pointing to the shared lane lease; the runner acquires it separately for each test child. Select the approved disposable configuration explicitly, and put the native tools on PATH. See [Ticket 15 evidence](docs/implementation/ticket-15-evidence.md) for commands, scope and integration notes.
 
 `test:service:workbooks`, `test:desktop:workbooks` and `test:mutation:workbooks` cover authenticated workbook import, reconciliation, project append/blank exports, closeout and reopened handover reports. The native journeys use real file input/output, retained-form retry and current original photo bytes. Use the guarded disposable configuration and an isolated display; builds and profiles must stay separate from an open inspection app. See [Ticket 07 evidence and its recorded limitations](docs/implementation/ticket-07-evidence.md). Historical evidence snapshots remain Ticket 13.
+
+`test:service:users`, `test:desktop:users` and `test:mutation:users` cover Settings account lifecycle, independent HTTP authentication, existing last-account protection and safe provider failures. Use the guarded disposable configuration and isolated display. The mutation parent acquires the shared heavy lease around each child; do not wrap the parent in another lock. See [Ticket 08 evidence](docs/implementation/ticket-08-evidence.md).
 
 The workbook mutation entry point runs from its released immutable export, with explicit `DIGINEXT_WORKBOOK_FREEZE`, `DIGINEXT_WORKBOOK_INPUT_MAP_SHA256` and a new absolute `DIGINEXT_WORKBOOK_MUTATION_REPORT`, alongside the approved test configuration and fixture directory. It refuses the working root, verifies the full input map, runs the unmodified 13-case baseline once, and locks each heavy child separately under the shared local worktree protocol. Do not put an outer lock around that mutation command.
 

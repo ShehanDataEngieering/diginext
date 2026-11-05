@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { operationErrorMessage } from '@/lib/errors'
 import { Ban, CircleCheck, KeyRound, Trash2, UserPlus, Users } from 'lucide-react'
 import type { AppUser } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
@@ -15,9 +16,8 @@ import {
 } from '@/components/ui/dialog'
 
 /**
- * User management. Every call passes the caller's access token, which the main
- * process re-verifies before touching the Supabase Admin API — this UI is
- * convenience, not the security boundary.
+ * Account management uses protected IPC and independently authenticated service operations.
+ * The legacy token parameter never grants authority to an unbound desktop caller.
  */
 export function UserManagementSection({
   token,
@@ -29,6 +29,7 @@ export function UserManagementSection({
   const [users, setUsers] = useState<AppUser[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const [newEmail, setNewEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -43,9 +44,9 @@ export function UserManagementSection({
     setLoading(true)
     try {
       setUsers(await window.api.users.list(token))
-      setError(null)
+      setLoadError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setLoadError(operationErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -71,7 +72,7 @@ export function UserManagementSection({
       setNewPassword('')
       await load()
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = operationErrorMessage(err)
       setError(message)
       toast.error('Could not create user', { description: message })
     } finally {
@@ -87,7 +88,7 @@ export function UserManagementSection({
       toast.success('User removed', { description: user.email })
       await load()
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = operationErrorMessage(err)
       setError(message)
       toast.error('Could not remove user', { description: message })
     }
@@ -105,7 +106,7 @@ export function UserManagementSection({
       toast.success(`User ${next ? 'disabled' : 'enabled'}`, { description: user.email })
       await load()
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = operationErrorMessage(err)
       setError(message)
       toast.error(`Could not ${verb.toLowerCase()} user`, { description: message })
     }
@@ -121,7 +122,7 @@ export function UserManagementSection({
       setPwValue('')
     } catch (err) {
       toast.error('Could not update password', {
-        description: err instanceof Error ? err.message : String(err)
+        description: operationErrorMessage(err)
       })
     } finally {
       setPwSaving(false)
@@ -171,12 +172,17 @@ export function UserManagementSection({
         </Button>
       </form>
 
-      {error && <div className="border-b border-[#E5E5E5] px-4 py-2 text-sm text-red-600">{error}</div>}
+      {error && <div role="alert" className="border-b border-[#E5E5E5] px-4 py-2 text-sm text-red-600">{error}</div>}
 
       {/* User list */}
       <div className="px-4 py-3">
         {loading ? (
           <p className="text-sm text-[#6E6E73]">Loading users…</p>
+        ) : loadError ? (
+          <div role="alert" className="text-sm text-red-600">
+            <p>{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => load()}>Retry users</Button>
+          </div>
         ) : users.length === 0 ? (
           <p className="text-sm text-[#6E6E73]">No users found.</p>
         ) : (
