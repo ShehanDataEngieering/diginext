@@ -12,21 +12,24 @@ export async function signInDesktop(desktop: TestDesktop): Promise<void> {
 }
 
 /** Hold delivery of real Auth HTTP responses, without replacing application decisions. */
-export async function delayProviderVerification(desktop: TestDesktop) {
-  await desktop.electron.evaluate(() => {
+export async function delayProviderVerification(desktop: TestDesktop, options: { firstOnly?: boolean } = {}) {
+  await desktop.electron.evaluate((_electron, firstOnly) => {
     const original = globalThis.fetch
     let release!: () => void
     const held = new Promise<void>((resolve) => { release = resolve })
+    let captured = false
     Reflect.set(globalThis, '__diginextAuthResponse', { original, release, received: false })
     globalThis.fetch = async (input, init) => {
+      const shouldDelay = String(input).endsWith('/auth/v1/user') && (!firstOnly || !captured)
+      if (shouldDelay) captured = true
       const response = await original(input, init)
-      if (String(input).endsWith('/auth/v1/user')) {
+      if (shouldDelay) {
         Reflect.get(globalThis, '__diginextAuthResponse').received = true
         await held
       }
       return response
     }
-  })
+  }, options.firstOnly === true)
   return {
     waitUntilReceived: () => expect.poll(() => desktop.electron.evaluate(() => Reflect.get(globalThis, '__diginextAuthResponse').received), { timeout: 30_000 }).toBe(true),
     release: () => desktop.electron.evaluate(() => Reflect.get(globalThis, '__diginextAuthResponse').release()),

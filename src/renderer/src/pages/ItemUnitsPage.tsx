@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ArrowRightLeft, Boxes, Pencil, Plus, Trash2, Search } from 'lucide-react'
 import type {
   Item,
+  ItemUnitFilter,
   ItemUnitInput,
   ItemUnitWithDetails,
   Project,
@@ -96,6 +97,9 @@ export function ItemUnitsPage({
   const [items, setItems] = useState<Item[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [pendingLoads, setPendingLoads] = useState(0)
+  const latestLoad = useRef(0)
+  const currentFilter = useRef<ItemUnitFilter>({})
   const [dialogUnit, setDialogUnit] = useState<ItemUnitWithDetails | 'new' | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm())
   const [saving, setSaving] = useState(false)
@@ -111,27 +115,36 @@ export function ItemUnitsPage({
   const [serialSearch, setSerialSearch] = useState('')
 
   async function reload(): Promise<void> {
+    const request = ++latestLoad.current
+    setPendingLoads((count) => count + 1)
     try {
-      const filter: { itemId?: number; projectId?: number | null; serialId?: string; status?: UnitStatus } = {}
-      if (itemFilter !== ALL) filter.itemId = Number(itemFilter)
-      if (projectFilter !== ALL) filter.projectId = projectFilter === UNASSIGNED ? null : Number(projectFilter)
-      if (statusFilter !== ALL) filter.status = statusFilter
-      if (serialSearch) filter.serialId = serialSearch
+      const filter = currentFilter.current
       const [unitRows, itemRows, projectRows] = await Promise.all([
         window.api.itemUnits.list(filter),
         window.api.items.list(),
         window.api.projects.list()
       ])
+      if (request !== latestLoad.current) return
       setUnits(unitRows)
       setItems(itemRows)
       setProjects(projectRows)
+      setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (request === latestLoad.current) setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setPendingLoads((count) => count - 1)
     }
   }
 
   useEffect(() => {
+    const filter: ItemUnitFilter = {}
+    if (itemFilter !== ALL) filter.itemId = Number(itemFilter)
+    if (projectFilter !== ALL) filter.projectId = projectFilter === UNASSIGNED ? null : Number(projectFilter)
+    if (statusFilter !== ALL) filter.status = statusFilter
+    if (serialSearch.trim()) filter.serialSearch = serialSearch
+    currentFilter.current = filter
     reload()
+    return () => { latestLoad.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemFilter, projectFilter, statusFilter, serialSearch])
 
@@ -305,10 +318,11 @@ export function ItemUnitsPage({
         </div>
       </div>
 
+      {pendingLoads > 0 && <p role="status" className="text-xs text-[#6E6E73]">Updating units…</p>}
       {error && <p className="text-destructive text-sm">{error}</p>}
 
       <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
-        <table className="w-full border-collapse text-sm">
+        <table aria-label="Item units" aria-busy={pendingLoads > 0} className="w-full border-collapse text-sm">
           <thead className="bg-[#F5F5F7]">
             <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
               <th className="w-16 px-3 py-2 text-left">Photo</th>
@@ -388,7 +402,7 @@ export function ItemUnitsPage({
                 </td>
               </tr>
             ))}
-            {units?.length === 0 && (
+            {units?.length === 0 && pendingLoads === 0 && (
               <tr>
                 <td colSpan={8} className="px-3 py-12 text-center">
                   <Boxes size={40} strokeWidth={1.5} className="mx-auto mb-2 text-[#AEAEB2]" />
