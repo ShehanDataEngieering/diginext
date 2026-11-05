@@ -1,11 +1,33 @@
 import type { DatabaseAdapter } from '../../src/main/db/adapter'
 import { createInventoryServer } from '../../src/service/server'
 import { loadTestEnvironment } from './environment'
+import { recordFixture } from './fixtures'
+import { removeTestPhoto } from './photo'
 
 /** Real application HTTP server, scoped to the caller's owned disposable database. */
-export async function startTestService(db: DatabaseAdapter, options: { authKey?: string } = {}) {
+export async function startTestService(db: DatabaseAdapter, options: { authKey?: string; storageFetch?: typeof globalThis.fetch } = {}) {
   const values = loadTestEnvironment()
-  const server = createInventoryServer({ db, auth: { url: values.SUPABASE_URL, key: options.authKey ?? values.VITE_SUPABASE_ANON_KEY } })
+  const storageOrigin = new URL(values.SUPABASE_URL).origin
+  const ownedPhotos = new Map<string, ReturnType<typeof recordFixture>>()
+  const storageFetch: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input))
+    // Observe the real provider request. Register the unique intended key before
+    // sending bytes, so interrupted UI saves still have explicit recovery records.
+    const match = /^\/storage\/v1\/object\/photos\/(photo-\d+-[a-f0-9]{32}\.(png|jpe?g|gif|webp|bmp))$/.exec(url.pathname)
+    const reference = url.origin === storageOrigin && init?.method === 'POST' ? match?.[1] : undefined
+    if (reference && !ownedPhotos.has(reference)) {
+      ownedPhotos.set(reference, recordFixture({ kind: 'photo', id: reference, projectRef: values.DIGINEXT_TEST_PROJECT_REF }))
+    }
+    const response = await (options.storageFetch ?? globalThis.fetch)(input, init)
+    if (reference && response.status === 409) {
+      // An explicit collision is not an object created by this run.
+      ownedPhotos.get(reference)?.forget()
+      ownedPhotos.delete(reference)
+    }
+    return response
+  }
+  const server = createInventoryServer({ db, auth: { url: values.SUPABASE_URL, key: options.authKey ?? values.VITE_SUPABASE_ANON_KEY },
+    storage: { url: values.SUPABASE_URL, key: values.SUPABASE_SERVICE_ROLE_KEY, fetch: storageFetch } })
   const requests: { method: string; path: string; bearer: boolean; privilegedHeader: boolean }[] = []
   server.on('request', (request) => {
     requests.push({ method: request.method ?? '', path: request.url ?? '', bearer: /^Bearer \S+$/.test(request.headers.authorization ?? ''),
@@ -27,5 +49,9 @@ export async function startTestService(db: DatabaseAdapter, options: { authKey?:
       server.close((error) => { clearTimeout(force); error ? reject(error) : resolve() })
       server.closeIdleConnections()
     })
+    for (const [reference, ownership] of ownedPhotos) {
+      await removeTestPhoto(reference)
+      ownership.forget()
+    }
   } }
 }

@@ -9,16 +9,11 @@ import { readItemInput, readProjectInput, readProjectStatus } from './catalogueR
 import { readMoveInput, readUnitFilter, readUnitInput } from './unitRequest'
 import { removeItemUnit, saveItemUnit } from './itemUnitOperations'
 import { readQueryId, RequestError } from './request'
+import type { ServiceOperation } from './operation'
 
 type OperationKind = 'dashboard.read' | 'items.list' | 'items.create' | 'items.update' | 'items.delete' |
   'projects.list' | 'projects.create' | 'projects.update' | 'projects.status' |
   'units.list' | 'units.create' | 'units.update' | 'units.delete' | 'units.move' | 'transfers.list'
-
-export interface InventoryOperation {
-  readonly kind: OperationKind
-  readonly successStatus: 200 | 201
-  execute(db: DatabaseAdapter): Promise<unknown>
-}
 
 function inventoryFailure(kind: OperationKind, error: unknown): unknown {
   if (!(error instanceof Error) || error instanceof RequestError) return error
@@ -53,14 +48,14 @@ function inventoryFailure(kind: OperationKind, error: unknown): unknown {
   return error
 }
 
-function operation(kind: OperationKind, successStatus: 200 | 201, run: (db: DatabaseAdapter) => Promise<unknown>): InventoryOperation {
+function operation(kind: OperationKind, successStatus: 200 | 201, run: (db: DatabaseAdapter) => Promise<unknown>): ServiceOperation {
   return { kind, successStatus, execute: async (db) => {
     try { return await run(db) } catch (error) { throw inventoryFailure(kind, error) }
   } }
 }
 
 /** Parse bounded requests without persistence; execution is available only after authentication. */
-export async function resolveInventoryOperation(request: IncomingMessage): Promise<InventoryOperation | null> {
+export async function resolveInventoryOperation(request: IncomingMessage): Promise<ServiceOperation | null> {
   const raw = request.url ?? '/'
   const separator = raw.indexOf('?')
   const path = separator < 0 ? raw : raw.slice(0, separator)

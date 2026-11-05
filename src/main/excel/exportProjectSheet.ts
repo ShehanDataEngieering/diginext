@@ -19,7 +19,7 @@
 import ExcelJS from 'exceljs'
 import { utils, type WorkBook } from 'xlsx'
 import { DIGINEXT_LOGO_BASE64 } from './diginextLogo'
-import { readPhotoBuffer } from '../photos/photoStore'
+import type { WorkbookPhotoReader } from '../photos/photoBuffer'
 import type { Item, ItemUnitWithDetails, PhotoLogEntry, Project } from '../../shared/ipc'
 
 // Fallback sheet name — the reference templates name each visible sheet after
@@ -145,6 +145,7 @@ interface ItemSpan {
  * assigned to `project.id` are included here.
  */
 export async function buildProjectInventoryWorkbook(
+  readPhoto: WorkbookPhotoReader,
   project: Project,
   items: Item[],
   units: ItemUnitWithDetails[],
@@ -232,10 +233,10 @@ export async function buildProjectInventoryWorkbook(
   // sheets (they'd only show the current — soon to be re-verified — photos).
   if (!blank) {
     // Add images sheet with embedded unit-evidence photos
-    await buildImagesSheet(workbook, units, project.id, sheetTabName(project))
+    await buildImagesSheet(workbook, units, project.id, sheetTabName(project), readPhoto)
 
     // Add a separate sheet with the project's toolbox photos (photo log)
-    await buildToolboxPhotosSheet(workbook, photoLog, project.id, sheetTabName(project))
+    await buildToolboxPhotosSheet(workbook, photoLog, project.id, sheetTabName(project), readPhoto)
   }
 
   appendMetaSheet(workbook, {
@@ -563,7 +564,8 @@ async function buildImagesSheet(
   workbook: ExcelJS.Workbook,
   units: ItemUnitWithDetails[],
   projectId: number,
-  dateSheetName: string
+  dateSheetName: string,
+  readPhoto: WorkbookPhotoReader
 ): Promise<void> {
   const unitsWithPhotos = units.filter(
     (u) => u.assignedProjectId === projectId && u.photoEvidenceRef !== null && u.photoEvidenceRef !== ''
@@ -606,7 +608,7 @@ async function buildImagesSheet(
 
     // Embed the actual photo in column A
     if (unit.photoEvidenceRef) {
-      const photo = await readPhotoBuffer(unit.photoEvidenceRef)
+      const photo = await readPhoto(unit.photoEvidenceRef)
       if (photo) {
         const imageId = workbook.addImage({
           buffer: photo.buffer,
@@ -641,7 +643,8 @@ async function buildToolboxPhotosSheet(
   workbook: ExcelJS.Workbook,
   photoLog: PhotoLogEntry[],
   projectId: number,
-  dateSheetName: string
+  dateSheetName: string,
+  readPhoto: WorkbookPhotoReader
 ): Promise<void> {
   const entries = photoLog.filter((e) => e.projectId === projectId)
   if (entries.length === 0) return
@@ -673,7 +676,7 @@ async function buildToolboxPhotosSheet(
     row.getCell(2).value = entry.label
     row.getCell(2).alignment = { vertical: 'middle', wrapText: true }
 
-    const photo = await readPhotoBuffer(entry.photoEvidenceRef)
+    const photo = await readPhoto(entry.photoEvidenceRef)
     if (photo) {
       const imageId = workbook.addImage({
           buffer: photo.buffer,

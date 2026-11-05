@@ -5,7 +5,7 @@
 // validation so site leads can fill them in if the sheet is returned.
 import ExcelJS from 'exceljs'
 import { DIGINEXT_LOGO_BASE64 } from './diginextLogo'
-import { readPhotoBuffer } from '../photos/photoStore'
+import type { WorkbookPhotoReader } from '../photos/photoBuffer'
 import type { Handover, HandoverItem, PhotoLogEntry } from '../../shared/ipc'
 
 // ---- Brand palette — identical to exportProjectSheet.ts -------------------
@@ -85,14 +85,15 @@ export interface HandoverUnitData {
 // ---------------------------------------------------------------------------
 
 export async function buildHandoverWorkbook(
+  readPhoto: WorkbookPhotoReader,
   handover: Handover,
   unitDataMap: Map<number, HandoverUnitData>,
   projectPhotoLog: PhotoLogEntry[] = []
 ): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook()
   buildHandoverSheet(workbook, handover, unitDataMap)
-  await buildHandoverPhotosSheet(workbook, handover, unitDataMap)
-  await buildToolboxSheet(workbook, projectPhotoLog)
+  await buildHandoverPhotosSheet(workbook, handover, unitDataMap, readPhoto)
+  await buildToolboxSheet(workbook, projectPhotoLog, readPhoto)
   return workbook
 }
 
@@ -393,7 +394,8 @@ function fillRange(
 async function buildHandoverPhotosSheet(
   workbook: ExcelJS.Workbook,
   handover: Handover,
-  unitDataMap: Map<number, HandoverUnitData>
+  unitDataMap: Map<number, HandoverUnitData>,
+  readPhoto: WorkbookPhotoReader
 ): Promise<void> {
   const withPhotos = handover.items.filter((i) => unitDataMap.get(i.itemUnitId)?.photoRef)
   if (withPhotos.length === 0) return
@@ -434,7 +436,7 @@ async function buildHandoverPhotosSheet(
 
     const ref = unitDataMap.get(item.itemUnitId)?.photoRef
     if (ref) {
-      const photo = await readPhotoBuffer(ref)
+      const photo = await readPhoto(ref)
       if (photo) {
         const imgId = workbook.addImage({
           buffer: photo.buffer, extension: photo.extension
@@ -466,7 +468,8 @@ async function buildHandoverPhotosSheet(
 
 async function buildToolboxSheet(
   workbook: ExcelJS.Workbook,
-  entries: PhotoLogEntry[]
+  entries: PhotoLogEntry[],
+  readPhoto: WorkbookPhotoReader
 ): Promise<void> {
   if (entries.length === 0) return
 
@@ -493,7 +496,7 @@ async function buildToolboxSheet(
     row.getCell(2).value     = entry.label
     row.getCell(2).alignment = { vertical: 'middle', wrapText: true }
 
-    const photo = await readPhotoBuffer(entry.photoEvidenceRef)
+    const photo = await readPhoto(entry.photoEvidenceRef)
     if (photo) {
       const imgId = workbook.addImage({
         buffer: photo.buffer, extension: photo.extension

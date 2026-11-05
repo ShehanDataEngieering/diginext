@@ -12,10 +12,12 @@ async function legacyInventory() {
   await applySchema(fixture.db)
   await fixture.db.query('INSERT INTO schema_migrations (version, name) VALUES (?, ?)', [1, 'initial schema'])
   const item = await createItem(fixture.db, { category: 'Test', name: 'Legacy harness', initialStock: 0 })
-  const unit = await createItemUnit(fixture.db, {
-    itemId: item.id, serialId: 'LEGACY-001', assignedProjectId: null, auditDate: '2026-10-01',
-    remarks: 'Preserve this history', status: 'Available', photoEvidenceRef: 'legacy-evidence.png'
-  })
+  // Seed the released format directly: current writers require newer schema.
+  const inserted = await fixture.db.query(`INSERT INTO item_units
+    (item_id, serial_id, audit_date, remarks, status, photo_evidence_ref) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
+    [item.id, 'LEGACY-001', '2026-10-01', 'Preserve this history', 'Available', 'legacy-evidence.png'])
+  const unit = { id: Number(inserted.rows[0].id) }
+  await fixture.db.query('INSERT INTO item_unit_photos (item_unit_id, photo_ref, sort_order) VALUES (?, ?, ?)', [unit.id, 'legacy-evidence.png', 0])
   return { ...fixture, unit }
 }
 
@@ -69,7 +71,7 @@ test('two startup operations reconcile the same inventory exactly once', async (
     const { upgradePostgresDatabase } = await import('../../src/main/db/migrations/runPostgres')
     const outcomes = await Promise.allSettled([upgradePostgresDatabase(fixture.db), upgradePostgresDatabase(fixture.db)])
     assert.deepEqual(outcomes.map((result) => result.status), ['fulfilled', 'fulfilled'], 'concurrent startups must both finish successfully')
-    assert.deepEqual((await fixture.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [1, 2])
+    assert.deepEqual((await fixture.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [1, 2, 3])
     assert.deepEqual((await getItemUnitById(fixture.db, fixture.unit.id))?.photoRefs, ['legacy-evidence.png'])
   } finally { await fixture.cleanup() }
 })
@@ -85,7 +87,7 @@ test('a clean inventory initializes without inventing a legacy version and survi
     const item = await createItem(db, { category: 'Test', name: 'New inventory', initialStock: 0 })
     const unit = await createItemUnit(db, { itemId: item.id, serialId: 'CLEAN-001', assignedProjectId: null,
       auditDate: null, remarks: 'New data', status: 'Available', photoEvidenceRef: null })
-    assert.deepEqual((await db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [2])
+    assert.deepEqual((await db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [2, 3])
     await closeDb()
     const restarted = await initDb()
     assert.equal((await getItemUnitById(restarted, unit.id))?.remarks, 'New data')

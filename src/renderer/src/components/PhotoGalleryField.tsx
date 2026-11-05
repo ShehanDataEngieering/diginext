@@ -5,9 +5,12 @@
 // in preload) and imported into the managed photo store, appending its
 // reference to the list. Removing a photo just drops it from the list — the
 // update/delete IPC handlers clean up the orphaned storage objects on save.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ImagePlus, Loader2, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { operationErrorMessage } from '@/lib/errors'
+import { useManagedPhoto } from '@/lib/useManagedPhoto'
+import { PhotoReadError } from './PhotoReadError'
 
 function GalleryImage({
   reference,
@@ -20,20 +23,10 @@ function GalleryImage({
   onRemove: () => void
   onMakeCover: () => void
 }): React.JSX.Element {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    setUrl(null)
-    window.api.photos.read(reference).then((u) => {
-      if (!cancelled) setUrl(u)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [reference])
+  const { url, error, retry } = useManagedPhoto(reference)
 
   return (
-    <div className="group relative size-20 shrink-0 overflow-hidden rounded border">
+    <><div className="group relative size-20 shrink-0 overflow-hidden rounded border">
       {url ? (
         <img src={url} alt="" className="size-full object-cover" />
       ) : (
@@ -65,6 +58,7 @@ function GalleryImage({
         <X className="size-3.5" />
       </button>
     </div>
+    {error && <PhotoReadError error={error} retry={retry} />}</>
   )
 }
 
@@ -100,7 +94,7 @@ export function PhotoGalleryField({
     } catch (err) {
       // Keep whatever imported successfully before the failure.
       if (added.length > 0) onChange([...refs, ...added])
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -184,7 +178,7 @@ export function PhotoGalleryField({
           }}
         />
       </div>
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
       <span className="sr-only">{label}</span>
     </div>
   )

@@ -4,9 +4,11 @@
 // URL via `photos:read`; renders nothing distinctive for units that don't
 // have a *manageable* photo (no ref, or an old free-text reference from the
 // spreadsheet days that isn't a file we own).
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useManagedPhoto } from '@/lib/useManagedPhoto'
+import { PhotoReadError } from './PhotoReadError'
 
 export function PhotoThumbnail({
   reference,
@@ -17,21 +19,10 @@ export function PhotoThumbnail({
   // serial/ID or item name, so the enlarged view is self-explanatory.
   label: string
 }): React.JSX.Element {
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
+  const { url: dataUrl, error, retry } = useManagedPhoto(reference)
   const [open, setOpen] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    setDataUrl(null)
-    if (!reference) return
-    window.api.photos.read(reference).then((url) => {
-      if (!cancelled) setDataUrl(url)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [reference])
-
+  if (error) return <PhotoReadError error={error} retry={retry} />
   if (!dataUrl) {
     return (
       <div className="text-muted-foreground/50 flex size-10 items-center justify-center rounded border border-dashed">

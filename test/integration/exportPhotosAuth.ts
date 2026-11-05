@@ -1,18 +1,22 @@
 /**
- * Integration test for the non-database surfaces:
- *   • Photo store  — upload → read (buffer + data URL) → delete, against the
- *                    real Supabase Storage `photos` bucket (self-cleaning).
+ * Integration test for authenticated photo HTTP operations and workbook output:
+ *   • Photos — upload → read (buffer + data URL) → delete, through the real
+ *              service and private Storage, with owned DB/Auth/Storage fixtures.
  *   • Excel export — workbook generation + real photo embedding, verified by
  *                    re-reading the produced .xlsx, and round-tripped through
  *                    the importer's parser so export↔import stay compatible.
  *   • Auth         — the reject paths of verifySession (empty / invalid token).
- *                    The accept path needs a real signed-in token, so it can't
- *                    run headlessly; see the audit notes in the chat summary.
+ *                    Photo operations additionally require a real owned staff token.
  *
  * Run: npx tsx test/integration/exportPhotosAuth.ts   (from the project root)
  */
 import { loadTestEnvironment } from '../support/environment'
 import { recordFixture } from '../support/fixtures'
+import { createTestDatabase } from '../support/database'
+import { createTestAccount, signInTestAccount } from '../support/authAccount'
+import { startTestService } from '../support/service'
+import { removeTestPhoto } from '../support/photo'
+import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
 import { writeFileSync, unlinkSync, mkdtempSync, rmSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
@@ -24,7 +28,8 @@ import {
   readExportMarker
 } from '../../src/main/excel/exportProjectSheet'
 import { parseImportedSheet } from '../../src/main/excel/parseImportedSheet'
-import { importPhoto, readPhotoBuffer, readPhotoDataUrl, deleteManagedPhoto } from '../../src/main/photos/photoStore'
+import { readPhotoUpload } from '../../src/main/photos/photoStore'
+import { uploadPhoto, fetchPhoto, fetchPhotoBuffer, cleanupPhoto } from '../../src/main/service/photoClient'
 import { verifySession } from '../../src/main/auth/verifySession'
 import type { Item, ItemUnitWithDetails, Project } from '../../src/shared/ipc'
 
@@ -39,8 +44,8 @@ function eq(label: string, actual: unknown, expected: unknown): void {
   check(label, actual === expected, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
 }
 
-// A real 1×1 PNG.
-const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+// Two valid RGBA pixels.
+const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII='
 
 const project: Project = {
   id: 4242, name: 'Export Test Site', location: 'Nowhere',
@@ -68,6 +73,9 @@ async function countImages(file: string): Promise<number> {
 
 async function main(): Promise<void> {
   const environment = loadTestEnvironment()
+  const database = await createTestDatabase()
+  let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
+  let service: Awaited<ReturnType<typeof startTestService>> | undefined
   const tmp = mkdtempSync(join(tmpdir(), 'diginext-export-'))
   const pngPath = join(tmp, 'pixel.png')
   writeFileSync(pngPath, Buffer.from(PNG_BASE64, 'base64'))
@@ -78,18 +86,25 @@ async function main(): Promise<void> {
   let ownership: ReturnType<typeof recordFixture> | undefined
 
   try {
+    await upgradePostgresDatabase(database.db)
+    account = await createTestAccount()
+    const { token } = await signInTestAccount(account.email, account.password)
+    service = await startTestService(database.db)
+    process.env.DIGINEXT_SERVICE_URL = service.url
+    process.env.DIGINEXT_ENV = 'test'
+    const readPhoto = (reference: string) => fetchPhotoBuffer(token, reference)
     // =====================================================================
-    console.log('Photo store — upload / read / delete round-trip (Supabase Storage)')
+    console.log('Authenticated photos — upload / read / delete round-trip (private Storage)')
     // =====================================================================
-    photoRef = await importPhoto(pngPath)
+    photoRef = (await uploadPhoto(token, readPhotoUpload(pngPath))).reference
     ownership = recordFixture({ kind: 'photo', id: photoRef, projectRef: environment.DIGINEXT_TEST_PROJECT_REF })
     check('importPhoto returns a reference', !!photoRef, `ref=${photoRef}`)
 
-    const buf = await readPhotoBuffer(photoRef)
+    const buf = await readPhoto(photoRef)
     check('readPhotoBuffer returns the image', buf !== null && buf.buffer.length > 0)
     eq('readPhotoBuffer reports png extension', buf?.extension, 'png')
 
-    const dataUrl = await readPhotoDataUrl(photoRef)
+    const dataUrl = await fetchPhoto(token, photoRef)
     check('readPhotoDataUrl returns a PNG data URL', !!dataUrl && dataUrl.startsWith('data:image/png;base64,'),
       `got ${dataUrl?.slice(0, 32)}…`)
 
@@ -99,14 +114,14 @@ async function main(): Promise<void> {
     eq('exportFileName follows convention', exportFileName(project), 'Inventory - Export Test Site.xlsx')
 
     // Baseline: export with NO unit photo (still embeds the logo).
-    const wbNoPhoto = await buildProjectInventoryWorkbook(project, items, [unit({ photoEvidenceRef: null })], [])
+    const wbNoPhoto = await buildProjectInventoryWorkbook(readPhoto, project, items, [unit({ photoEvidenceRef: null })], [])
     await wbNoPhoto.xlsx.writeFile(noPhotoXlsx)
     const baseImages = await countImages(noPhotoXlsx)
     check('baseline workbook has the logo image', baseImages >= 1, `images=${baseImages}`)
 
     // Same export but the unit now carries the uploaded photo reference.
     const wbWithPhoto = await buildProjectInventoryWorkbook(
-      project, items, [unit({ photoEvidenceRef: photoRef })], []
+      readPhoto, project, items, [unit({ photoEvidenceRef: photoRef })], []
     )
     await wbWithPhoto.xlsx.writeFile(withPhotoXlsx)
     const withImages = await countImages(withPhotoXlsx)
@@ -130,8 +145,8 @@ async function main(): Promise<void> {
     // =====================================================================
     console.log('\nPhoto store — delete cleans up')
     // =====================================================================
-    await deleteManagedPhoto(photoRef)
-    // Verify absence through Storage itself: readPhotoBuffer also returns null on outages.
+    await cleanupPhoto(token, photoRef)
+    // Verify actual provider absence as well as the application operation.
     const headers = { apikey: environment.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${environment.SUPABASE_SERVICE_ROLE_KEY}` }
     const missing = await fetch(`${environment.SUPABASE_URL}/storage/v1/object/photos/${photoRef}`, { headers })
     const notFound = missing.status === 404 || (missing.status === 400 &&
@@ -151,15 +166,18 @@ async function main(): Promise<void> {
   } finally {
     try {
       if (photoRef) {
-        const response = await fetch(`${environment.SUPABASE_URL}/storage/v1/object/photos/${photoRef}`, {
-          method: 'DELETE', headers: { apikey: environment.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${environment.SUPABASE_SERVICE_ROLE_KEY}` }
-        })
-        if (!response.ok) throw new Error('Owned photo cleanup was not acknowledged; recovery manifest retained.')
+        await removeTestPhoto(photoRef)
         ownership?.forget()
       }
     } finally {
-      for (const f of [pngPath, noPhotoXlsx, withPhotoXlsx]) { try { unlinkSync(f) } catch { /* ignore */ } }
-      rmSync(tmp, { recursive: true, force: true })
+      try { await service?.cleanup() } finally {
+        try { await account?.cleanup() } finally {
+          try { await database.cleanup() } finally {
+            for (const f of [pngPath, noPhotoXlsx, withPhotoXlsx]) { try { unlinkSync(f) } catch { /* ignore */ } }
+            rmSync(tmp, { recursive: true, force: true })
+          }
+        }
+      }
     }
   }
 
@@ -173,7 +191,9 @@ async function main(): Promise<void> {
   console.log('Export / photo / auth surfaces verified.')
 }
 
-main().catch((err) => {
-  console.error('\nTest run crashed:', err)
+main().catch((error) => {
+  console.error(error instanceof Error && error.message.startsWith('[disposable-test]')
+    ? '[disposable-test] Disposable environment preflight rejected the test configuration.'
+    : 'Guarded photo/export checks failed; owned fixture recovery records are retained when cleanup cannot complete.')
   process.exit(1)
 })

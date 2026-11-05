@@ -198,7 +198,7 @@ test('signed-in staff attach a real photo and export and reimport their project 
   try {
     await signInDesktop(desktop)
     const source = join(desktop.profile, 'authorized-photo.png')
-    writeFileSync(source, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'))
+    writeFileSync(source, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=', 'base64'))
     const imported = await desktop.page.evaluate((path) => window.api.photos.import(path), source)
     photo = { reference: imported.reference, ownership: recordFixture({ kind: 'photo', id: imported.reference, projectRef: environment.DIGINEXT_TEST_PROJECT_REF }) }
     const dataUrl = await desktop.page.evaluate((reference) => window.api.photos.read(reference), photo.reference)

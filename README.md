@@ -18,7 +18,7 @@ Renderer code calls `window.api` through preload; it does not access Node, files
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
 
-The dashboard, catalogue, units, projects, assignments and transfer history now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Photos, workbooks, handovers and accounts retain main-process implementations during their separate migration tickets.
+The dashboard, catalogue, units, projects, assignments, transfer history, photos and photo logs now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Workbook/handover and account operations retain main-process implementations during their separate migration tickets. Workbook photo reads already use the authenticated service.
 
 ## Local development
 
@@ -35,9 +35,9 @@ The original `.env` is preserved as a legacy production copy and is no longer th
 | --- | --- |
 | `DATABASE_TYPE` | Set to `postgres`; it must be explicit because the adapter's legacy default is unsupported. |
 | `DIGINEXT_DEV_PROJECT_REF` | Development project identity, used to check database and API isolation. |
-| `POSTGRES_CONNECTION_STRING` | Main-process PostgreSQL connection. |
-| `SUPABASE_URL` | Supabase project URL for main-process Auth/Storage calls. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Privileged main-process Auth/Storage key; the existing variable name accepts the new secret key or a legacy service-role key. |
+| `POSTGRES_CONNECTION_STRING` | Trusted-runtime PostgreSQL connection; retained by main for workflows still being migrated. |
+| `SUPABASE_URL` | Supabase project URL for Auth and trusted-service Storage. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Private service Storage key, still retained by main for unmigrated Auth management. The existing name accepts a new secret key or legacy service-role key. |
 | `VITE_SUPABASE_URL` | Renderer Supabase project URL. |
 | `VITE_SUPABASE_ANON_KEY` | Public renderer client key; the existing name accepts a publishable key or legacy anon key. |
 | `DIGINEXT_SERVICE_URL` | Public service origin used by main. Development defaults to `http://127.0.0.1:3210`; production requires an explicit HTTPS origin. |
@@ -71,6 +71,8 @@ The additional native authorization suite and scoped mutations are `test:desktop
 `test:service` checks direct authenticated HTTP and guarded executable startup. `test:desktop:service` covers the real dashboard service journey and failure/retry paths; `test:mutation:service` first runs its unmodified checks, then targeted regressions. These commands require the guarded disposable configuration; native/mutation commands also need a display. All test service listeners bind ephemeral loopback ports and use owned fixtures. Search checks are `test:desktop:search` and `test:mutation:search`.
 
 `test:service:inventory` checks direct inventory HTTP authorization and persisted state. `test:desktop:inventory-service` runs native create/edit/delete, manual-unit, assignment/return, closeout and save-recovery journeys. `test:mutation:inventory-service` runs those baselines, executable startup and managed photo compatibility before its targeted regressions. Use the same guarded configuration and an isolated display.
+
+`test:service:photos`, `test:desktop:photos` and `test:mutation:photos` cover private image content, photo logs, gallery order/cover, reference-aware cleanup, concurrent saves, workbook media and provider failures. The mutation command checks its native/HTTP baseline before its twenty-nine targeted regressions. Images stay as original bytes, with an 8 MiB upload limit and supported-format signature checks. Use the guarded configuration and an isolated native display.
 
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 

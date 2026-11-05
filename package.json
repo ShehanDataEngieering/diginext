@@ -40,7 +40,10 @@
     "test:mutation:service": "node --import tsx test/mutation/dashboardService.ts",
     "test:service:inventory": "node --import tsx --test test/integration/inventoryService.ts",
     "test:desktop:inventory-service": "node --import tsx --test test/e2e/inventoryService.ts",
-    "test:mutation:inventory-service": "node --import tsx test/mutation/inventoryService.ts"
+    "test:mutation:inventory-service": "node --import tsx test/mutation/inventoryService.ts",
+    "test:service:photos": "node --import tsx --test test/integration/photoService.ts",
+    "test:desktop:photos": "node --import tsx --test test/e2e/photoService.ts",
+    "test:mutation:photos": "node --import tsx test/mutation/photoService.ts"
   },
   "author": "",
   "license": "UNLICENSED",

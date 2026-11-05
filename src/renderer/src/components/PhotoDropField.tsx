@@ -2,9 +2,12 @@
 // form. `webUtils.getPathForFile` (bridged in preload) resolves the dropped
 // or selected File to an absolute path for the main process to copy into the
 // managed photo store.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { operationErrorMessage } from '@/lib/errors'
+import { useManagedPhoto } from '@/lib/useManagedPhoto'
+import { PhotoReadError } from './PhotoReadError'
 
 export function PhotoDropField({
   reference,
@@ -19,23 +22,11 @@ export function PhotoDropField({
   onChange: (reference: string | null) => void
   label: string
 }): React.JSX.Element {
-  const [preview, setPreview] = useState<string | null>(null)
+  const { url: preview, error: readError, retry } = useManagedPhoto(reference)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setPreview(null)
-    if (!reference) return
-    window.api.photos.read(reference).then((url) => {
-      if (!cancelled) setPreview(url)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [reference])
 
   async function handleFiles(files: FileList | null): Promise<void> {
     const file = files?.[0]
@@ -47,7 +38,7 @@ export function PhotoDropField({
       const result = await window.api.photos.import(sourcePath)
       onChange(result.reference)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -119,7 +110,8 @@ export function PhotoDropField({
           }}
         />
       </div>
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
+      {readError && <PhotoReadError error={readError} retry={retry} />}
     </div>
   )
 }

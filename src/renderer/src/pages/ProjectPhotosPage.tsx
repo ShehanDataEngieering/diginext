@@ -3,6 +3,8 @@ import { ArrowLeft, ImageIcon, ImageOff, Plus } from 'lucide-react'
 import type { PhotoLogEntry, Project } from '@shared/ipc'
 import { PhotoDropField } from '@/components/PhotoDropField'
 import { PhotoLogCard } from '@/components/PhotoLogCard'
+import { PhotoReadError } from '@/components/PhotoReadError'
+import { useManagedPhoto } from '@/lib/useManagedPhoto'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -18,21 +20,10 @@ import { Label } from '@/components/ui/label'
 
 type AddMode = 'upload' | 'existing'
 
-// A small, non-interactive thumbnail for the "from photo log" picker (the row
-// itself handles selection, so we don't want a nested click target here).
 function PickerThumb({ reference, alt }: { reference: string; alt: string }): React.JSX.Element {
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    window.api.photos.read(reference).then((url) => {
-      if (!cancelled) setDataUrl(url)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [reference])
-
-  if (!dataUrl) {
+  const { url, error, retry } = useManagedPhoto(reference)
+  if (error) return <PhotoReadError error={error} retry={retry} />
+  if (!url) {
     return (
       <div className="flex size-12 shrink-0 items-center justify-center rounded border border-dashed text-[#AEAEB2]">
         <ImageOff className="size-4" />
@@ -40,7 +31,7 @@ function PickerThumb({ reference, alt }: { reference: string; alt: string }): Re
     )
   }
   return (
-    <img src={dataUrl} alt={alt} className="size-12 shrink-0 rounded border object-cover" />
+    <img src={url} alt={alt} className="size-12 shrink-0 rounded border object-cover" />
   )
 }
 
@@ -290,29 +281,32 @@ export function ProjectPhotosPage({
                   {otherPhotos.map((entry) => {
                     const checked = selectedExisting.has(entry.id)
                     return (
-                      <label
+                      <div
                         key={entry.id}
                         className={cn(
                           'flex cursor-pointer items-center gap-2.5 rounded-md p-1.5 transition-colors duration-150',
                           checked ? 'bg-[#F0F6FF]' : 'hover:bg-[#F5F5F7]'
                         )}
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleExisting(entry.id)}
-                          className="shrink-0"
-                        />
+                        <label className="flex min-w-0 items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            aria-label={entry.label}
+                            checked={checked}
+                            onChange={() => toggleExisting(entry.id)}
+                            className="shrink-0"
+                          />
+                          <span className="truncate text-[13px] font-medium text-[#1D1D1F]" title={entry.label}>
+                            {entry.label}
+                          </span>
+                        </label>
                         <PickerThumb reference={entry.photoEvidenceRef} alt={entry.label} />
                         <div className="min-w-0">
-                          <p className="truncate text-[13px] font-medium text-[#1D1D1F]" title={entry.label}>
-                            {entry.label}
-                          </p>
                           <p className="truncate text-[11px] text-[#AEAEB2]">
                             {entry.projectName ?? 'No project'}
                           </p>
                         </div>
-                      </label>
+                      </div>
                     )
                   })}
                 </div>

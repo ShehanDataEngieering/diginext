@@ -83,5 +83,19 @@ export const migrations: Migration[] = [
     // schema.ts is the frozen released PostgreSQL bootstrap. Future changes
     // append migrations here; do not change the historical SQLite entry above.
     up: applySchema
+  },
+  {
+    version: 3,
+    name: 'reserve photo deletion before private object cleanup',
+    up: async (db) => {
+      await db.exec(`
+        CREATE TABLE photo_object_deletions (
+          reference TEXT PRIMARY KEY,
+          requested_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        ALTER TABLE photo_object_deletions ENABLE ROW LEVEL SECURITY;
+        REVOKE ALL ON photo_object_deletions FROM PUBLIC, anon, authenticated;
+      `)
+    }
   }
 ]
