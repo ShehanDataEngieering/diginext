@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { after } from 'node:test'
 import { _electron } from 'playwright'
 import { createTestDatabase } from './database'
+import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
 import { loadTestEnvironment } from './environment'
 import { createTestAccount } from './authAccount'
 import { sourceIdentity } from './sourceIdentity'
@@ -45,7 +46,7 @@ function displayEnvironment(): NodeJS.ProcessEnv {
   return result
 }
 
-export async function launchTestDesktop(options: { prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; accountsFetch?: typeof globalThis.fetch; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
+export async function launchTestDesktop(options: { packaged?: boolean; prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; accountsFetch?: typeof globalThis.fetch; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
   const values = loadTestEnvironment()
   const environment = displayEnvironment()
   const database = await createTestDatabase()
@@ -79,15 +80,24 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
     }
   }
   try {
+    await upgradePostgresDatabase(database.db)
     await options.prepareDatabase?.(database.db)
     service = await startTestService(database.db, { authKey: options.serviceAuthKey, storageFetch: options.storageFetch, accountsFetch: options.accountsFetch })
     account = await createTestAccount()
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.
-    cpSync(testBundle(environment, values), join(directory, 'out'), { recursive: true })
-    writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: 'diginext-disposable-test', main: './out/main/index.js' }))
+    let executablePath = require('electron') as string
+    let packageDirectory: string | undefined
+    if (options.packaged) {
+      const buildConfig = join(directory, 'controller-test.config')
+      writeFileSync(buildConfig, Object.entries({ ...values, DIGINEXT_SERVICE_URL: service.url }).map(([k,v]) => `${k}=${JSON.stringify(v)}`).join('\n'), { mode: 0o600 })
+      execFileSync(resolve('node_modules/.bin/electron-vite'), ['build', '--mode', 'test', '--outDir', join(directory, 'out')], {
+        cwd: process.cwd(), env: { ...environment, DIGINEXT_TEST_CONFIG: buildConfig }, stdio: 'pipe', timeout: 90_000
+      })
+    } else cpSync(testBundle(environment, values), join(directory, 'out'), { recursive: true })
+    writeFileSync(join(directory, 'package.json'), JSON.stringify({ ...JSON.parse(require('node:fs').readFileSync(resolve('package.json'), 'utf8')), name: 'diginext-disposable-test', main: './out/main/index.js' }))
     symlinkSync(resolve('node_modules'), join(directory, 'node_modules'), 'junction')
-    writeFileSync(join(directory, '.env.test.local'), Object.entries({ ...values,
-      DIGINEXT_TEST_SCHEMA: database.schema, DIGINEXT_TEST_PROFILE_DIRECTORY: profile,
+    writeFileSync(join(directory, '.env.test.local'), Object.entries({
+      SUPABASE_URL: values.SUPABASE_URL, VITE_SUPABASE_URL: values.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: values.VITE_SUPABASE_ANON_KEY, DIGINEXT_TEST_PROFILE_DIRECTORY: profile,
       DIGINEXT_TEST_DOCUMENTS_DIRECTORY: documents, DIGINEXT_SERVICE_URL: options.serviceUrl ?? service.url
     }).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join('\n'), { mode: 0o600 })
     // Do not inherit Chromium remote URLs, Node options or production credentials.
@@ -95,8 +105,19 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
     for (const name of ['PATH', 'HOME', 'USER', 'LANG', 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS']) {
       if (environment[name]) childEnvironment[name] = environment[name]!
     }
+    if (options.packaged) {
+      // Synthetic trap beside the app; never copy a production or TEST private file into a release.
+      writeFileSync(join(directory, '.env.production.local'), 'POSTGRES_CONNECTION_STRING=postgresql://private-package-canary/forbidden\nSUPABASE_SERVICE_ROLE_KEY=private-package-canary-service-key\n')
+      execFileSync(resolve('node_modules/.bin/electron-builder'), ['--projectDir', directory, '--config', resolve('electron-builder.yml'), '--linux', '--dir',
+        '--config.electronDist=' + require('node:path').dirname(require('electron')),
+        '--config.npmRebuild=false', '--config.directories.output=' + join(directory, 'release')], { cwd: process.cwd(), env: environment, stdio: 'pipe', timeout: 120_000 })
+      packageDirectory = join(directory, 'release', 'linux-unpacked')
+      executablePath = join(packageDirectory, 'diginext-disposable-test')
+      childEnvironment.DIGINEXT_TEST_PROFILE_DIRECTORY = profile
+      childEnvironment.DIGINEXT_TEST_DOCUMENTS_DIRECTORY = documents
+    }
     const start = async () => {
-      const application = await _electron.launch({ executablePath: require('electron'), args: [directory, '--ozone-platform=x11'], env: childEnvironment, timeout: 30_000 })
+      const application = await _electron.launch({ executablePath, args: [...(options.packaged ? [] : [directory]), '--ozone-platform=x11'], env: childEnvironment, timeout: 30_000 })
       electron = application
       application.process().stderr?.on('data', (data) => diagnostics.push(String(data)))
       application.process().on('exit', (code, signal) => diagnostics.push(`Electron exit: ${code}, ${signal}`))
@@ -109,7 +130,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
       get electron() { return current.electron },
       get page() { return current.page },
       restart: async () => { await current.electron.close(); current = await start(); return current.page },
-      email: account.email, password: account.password, profile, database, service, cleanup, redact, protectSecret: (secret: string) => { protectedSecrets.add(secret) }
+      email: account.email, password: account.password, profile, documents, packageDirectory, database, service, cleanup, redact, protectSecret: (secret: string) => { protectedSecrets.add(secret) }
     }
   } catch (error) { await cleanup(); throw redact(error) }
 }

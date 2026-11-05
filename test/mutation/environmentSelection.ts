@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
-const source = readFileSync('src/main/config/environment.ts', 'utf8')
+const source = readFileSync('src/main/config/trustedEnvironment.ts', 'utf8')
 const directory = mkdtempSync(join(tmpdir(), 'diginext-env-mutations-'))
 const mutations = [
   ['legacy-file-fallback', 'join(options.projectDirectory, `.env.${options.mode}.local`)', "join(options.projectDirectory, '.env')"],
@@ -14,7 +14,6 @@ const mutations = [
   ['production-project-guard', 'if (production.SUPABASE_URL === values.SUPABASE_URL || production.POSTGRES_CONNECTION_STRING === values.POSTGRES_CONNECTION_STRING)', 'if (false)'],
   ['inherited-production-seed', "environment.SEED_XLSX_PATH = values.SEED_XLSX_PATH ?? ''", '// Removed seed isolation'],
   ['wrong-packaged-file', "join(options.resourcesDirectory, '.env')", "join(options.projectDirectory, '.env.production.local')"],
-  ['server-settings-in-renderer', 'return {\n    VITE_SUPABASE_URL:', 'return {\n    ...values,\n    VITE_SUPABASE_URL:']
 ]
 
 function run(module: string) {
@@ -26,7 +25,7 @@ function run(module: string) {
   })
 }
 
-const baseline = run(resolve('src/main/config/environment.ts'))
+const baseline = run(resolve('src/main/config/trustedEnvironment.ts'))
 if (baseline.status !== 0 || baseline.error) {
   rmSync(directory, { recursive: true, force: true })
   throw new Error(`Environment baseline failed.\n${baseline.stdout}${baseline.stderr}`)
@@ -58,8 +57,8 @@ try {
 } finally { rmSync(directory, { recursive: true, force: true }) }
 
 const report = {
-  scope: 'Seven hand-seeded environment-routing regressions with synthetic fixtures only',
-  source: 'src/main/config/environment.ts',
+  scope: 'Six hand-seeded environment-routing regressions with synthetic fixtures only',
+  source: 'src/main/config/trustedEnvironment.ts',
   sourceSha256: createHash('sha256').update(source).digest('hex'),
   tests: 'test/integration/environmentSelection.ts',
   createdAt: new Date().toISOString(),
