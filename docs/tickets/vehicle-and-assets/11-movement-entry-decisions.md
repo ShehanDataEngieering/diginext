@@ -1,6 +1,6 @@
 # 11: Confirm movement dates, mileage and assignment-person rules
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Open — partial calendar decision confirmed on 5 November 2026; remaining movement decisions unanswered.
 **Type:** Client/setup decision.
 **Proposed triage:** needs-info; blocking edges determine whether work may start.
 **Coverage:** User stories 9, 10, 11, 12; Interview Q10, Q24.
@@ -8,6 +8,14 @@
 ## What to build
 
 Record the remaining movement-entry decisions so historical stays and handovers can be implemented consistently.
+
+## Confirmed partial decision — 5 November 2026
+
+The human answered: **“Europe/Stockholm for everyone”** when asked which timezone should define today for ongoing vehicle/equipment Project Days.
+
+Use the current civil date in `Europe/Stockholm` globally for those counts, independent of the device's timezone or locale. This decision does not reinterpret stored Event Dates or audit/Entry Time timestamps, and it does not select a reminder timezone or overdue anchor.
+
+This ticket remains **open**. Still unanswered: backdated timeline validation, overlap/same-day ordering, repeated visits and corrections; odometer units and correction/decreasing-reading/rollover handling; Assigned By as a name versus account; and presentation of unknown legacy dates. Ticket 15 remains blocked until its actual movement blockers close. No additional movement rules are inferred from the timezone answer.
 
 ## Acceptance criteria
 

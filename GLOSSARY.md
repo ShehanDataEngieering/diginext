@@ -31,7 +31,7 @@ _Avoid_: Valuable category, because the designation belongs to the unit rather t
 
 **Project Stay**: The period between arrival at a Project and departure from it, or the current date while the assignment continues.
 
-**Project Days**: The calendar-date difference across a Project Stay: Monday to Tuesday is one day and a same-day stay is zero days.
+**Project Days**: The calendar-date difference across a Project Stay: Monday to Tuesday is one day and a same-day stay is zero days. Ongoing vehicle/equipment stays end on the current civil date in `Europe/Stockholm` globally, regardless of device timezone/locale; stored Event Dates and audit/Entry Time timestamps are not reinterpreted.
 _Avoid_: Payback when referring to usage days; financial recovery is outside the agreed scope.
 
 **Handover**: The recorded passing of equipment or a vehicle into or out of a Project, with its actual event date and the applicable condition or mileage details.
