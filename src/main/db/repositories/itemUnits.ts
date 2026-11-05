@@ -128,6 +128,15 @@ export async function listItemUnits(db: DatabaseAdapter, filter?: ItemUnitFilter
     clauses.push('u.status = ?')
     params.push(filter.status)
   }
+  if (filter?.serialId !== undefined) {
+    const serialId = filter.serialId.trim()
+    clauses.push(serialId ? 'u.serial_id = ?' : 'FALSE')
+    if (serialId) params.push(serialId)
+  }
+  if (filter?.serialSearch?.trim()) {
+    clauses.push('strpos(lower(u.serial_id), lower(?)) > 0')
+    params.push(filter.serialSearch.trim())
+  }
 
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : ''
   const { rows } = await db.query(

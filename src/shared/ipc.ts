@@ -194,6 +194,10 @@ export interface ItemUnitFilter {
   itemId?: number
   projectId?: number | null // null = filter to unassigned/available units
   status?: UnitStatus
+  // Human search: trim outer whitespace, ignore case, match literal substrings.
+  serialSearch?: string
+  // Identity lookup: trim input edges, preserve case/punctuation; blank matches nothing.
+  serialId?: string
 }
 
 // One row of the live "Main Inventory" rollup: an item type plus how many of
