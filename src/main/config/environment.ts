@@ -59,9 +59,6 @@ export function loadRuntimeEnvironment(options: EnvironmentOptions): void {
         !existsSync(values.DIGINEXT_TEST_DOCUMENTS_DIRECTORY)) {
       throw new Error('[disposable-test] Test schema, private profile and documents directories are required.')
     }
-    const database = new URL(values.POSTGRES_CONNECTION_STRING)
-    database.searchParams.set('options', `-c search_path=${values.DIGINEXT_TEST_SCHEMA}`)
-    values.POSTGRES_CONNECTION_STRING = database.toString()
   }
   const environment = options.environment ?? process.env
   Object.assign(environment, values)

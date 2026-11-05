@@ -43,17 +43,23 @@ class TransactionAdapter implements DatabaseAdapter {
 
 export class PostgresAdapter implements DatabaseAdapter {
   private pool: Pool
+  private readonly schema?: string
 
-  constructor(connectionString: string) {
+  constructor(connectionString: string, options: { schema?: string; maxConnections?: number } = {}) {
+    if (options.schema !== undefined && !/^[a-z_][a-z0-9_]*$/.test(options.schema)) {
+      throw new Error('Database schema must be a single identifier.')
+    }
+    this.schema = options.schema
     this.pool = new Pool({
       connectionString,
-      max: 10,
+      max: options.maxConnections ?? 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10000
     })
   }
 
   async query(sql: string, params: unknown[] = []): Promise<QueryResult> {
+    if (this.schema) return this.transaction((tx) => tx.query(sql, params))
     const client = await this.pool.connect()
     try {
       const result = await client.query(convertPlaceholders(sql), params)
@@ -66,6 +72,7 @@ export class PostgresAdapter implements DatabaseAdapter {
   }
 
   async queryOne(sql: string, params: unknown[] = []): Promise<Record<string, unknown> | null> {
+    if (this.schema) return this.transaction((tx) => tx.queryOne(sql, params))
     const client = await this.pool.connect()
     try {
       const result = await client.query(convertPlaceholders(sql), params)
@@ -76,6 +83,7 @@ export class PostgresAdapter implements DatabaseAdapter {
   }
 
   async exec(sql: string): Promise<void> {
+    if (this.schema) return this.transaction((tx) => tx.exec(sql))
     const client = await this.pool.connect()
     try {
       await client.query(sql)
@@ -86,11 +94,12 @@ export class PostgresAdapter implements DatabaseAdapter {
 
   async transaction<T>(fn: (adapter: DatabaseAdapter) => Promise<T>): Promise<T> {
     const client = await this.pool.connect()
-    // All queries inside `fn` go through a client-bound adapter — never through
-    // `this` — so the transaction is fully isolated from concurrent pool traffic.
-    const tx = new TransactionAdapter(client)
     try {
       await client.query('BEGIN')
+      // A startup search_path creates a separate Supavisor pool for every test schema.
+      // Transaction-local scope reuses connections and cannot leak to another client.
+      if (this.schema) await client.query("SELECT pg_catalog.set_config('search_path', $1, true)", [this.schema])
+      const tx = new TransactionAdapter(client)
       const result = await fn(tx)
       await client.query('COMMIT')
       return result

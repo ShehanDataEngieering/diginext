@@ -3,6 +3,7 @@
 // sides can't drift out of sync.
 export const IPC_CHANNELS = {
   authVerifySession: 'auth:verify-session',
+  authClearSession: 'auth:clear-session',
   authIsAdmin: 'auth:is-admin',
 
   usersList: 'users:list',

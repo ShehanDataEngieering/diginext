@@ -1,12 +1,35 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { after } from 'node:test'
 import { _electron } from 'playwright'
 import { createTestDatabase } from './database'
 import { loadTestEnvironment } from './environment'
 import { createTestAccount } from './authAccount'
+import { sourceIdentity } from './sourceIdentity'
 import type { DatabaseAdapter } from '../../src/main/db/adapter'
+
+const bundles = new Map<string, string>()
+after(() => { for (const directory of bundles.values()) rmSync(directory, { recursive: true, force: true }) })
+
+function testBundle(environment: NodeJS.ProcessEnv, values: Record<string, string>): string {
+  // Reuse compilation, never profiles or persistence. Mutants have different source identities.
+  const identity = createHash('sha256').update(JSON.stringify([
+    sourceIdentity().inputTreeSha256, values.VITE_SUPABASE_URL, values.VITE_SUPABASE_ANON_KEY
+  ])).digest('hex')
+  const cached = bundles.get(identity)
+  if (cached) return join(cached, 'out')
+  const directory = mkdtempSync(join(tmpdir(), 'diginext-desktop-bundle-'))
+  try {
+    execFileSync(resolve('node_modules/.bin/electron-vite'), ['build', '--mode', 'test', '--outDir', join(directory, 'out')], {
+      cwd: process.cwd(), env: environment, stdio: 'pipe', timeout: 90_000
+    })
+    bundles.set(identity, directory)
+    return join(directory, 'out')
+  } catch (error) { rmSync(directory, { recursive: true, force: true }); throw error }
+}
 
 function displayEnvironment(): NodeJS.ProcessEnv {
   if (process.platform !== 'linux' || process.env.DISPLAY) return { ...process.env }
@@ -33,10 +56,16 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
   let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
   let electron: Awaited<ReturnType<typeof _electron.launch>> | undefined
   const diagnostics: string[] = []
+  const protectedSecrets = new Set<string>()
   const redact = (error: unknown): Error => {
     let message = (error instanceof Error ? error.message : String(error)) + '\n' + diagnostics.slice(-8).join('\n')
-    for (const secret of [account?.password ?? '', ...Object.values(values).filter((v) => v.length > 15)]) if (secret) message = message.replaceAll(secret, '[redacted]')
-    return new Error(message)
+    for (const secret of [...protectedSecrets, account?.password ?? '', ...Object.values(values).filter((v) => v.length > 15)]) if (secret) message = message.replaceAll(secret, '[redacted]')
+    const sanitized = new Error(message)
+    if (error instanceof Error && error.name === 'AssertionError') {
+      sanitized.name = 'AssertionError'
+      Object.assign(sanitized, { code: 'ERR_ASSERTION' })
+    }
+    return sanitized
   }
   const cleanup = async (): Promise<void> => {
     try { await electron?.close() } finally {
@@ -51,9 +80,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
     await options.prepareDatabase?.(database.db)
     account = await createTestAccount()
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.
-    execFileSync(resolve('node_modules/.bin/electron-vite'), ['build', '--mode', 'test', '--outDir', join(directory, 'out')], {
-      cwd: process.cwd(), env: environment, stdio: 'pipe', timeout: 90_000
-    })
+    cpSync(testBundle(environment, values), join(directory, 'out'), { recursive: true })
     writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: 'diginext-disposable-test', main: './out/main/index.js' }))
     symlinkSync(resolve('node_modules'), join(directory, 'node_modules'), 'junction')
     writeFileSync(join(directory, '.env.test.local'), Object.entries({ ...values,
@@ -79,7 +106,7 @@ export async function launchTestDesktop(options: { prepareDatabase?: (db: Databa
       get electron() { return current.electron },
       get page() { return current.page },
       restart: async () => { await current.electron.close(); current = await start(); return current.page },
-      email: account.email, password: account.password, profile, database, cleanup, redact
+      email: account.email, password: account.password, profile, database, cleanup, redact, protectSecret: (secret: string) => { protectedSecrets.add(secret) }
     }
   } catch (error) { await cleanup(); throw redact(error) }
 }

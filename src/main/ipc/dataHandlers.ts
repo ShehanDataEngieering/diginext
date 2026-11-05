@@ -2,11 +2,14 @@ import { app, dialog, ipcMain } from 'electron'
 import { existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import ExcelJS from 'exceljs'
+import type { DesktopSessions } from '../auth/desktopSessions'
+import { listUsers, createUser, deleteUser, setUserPassword, setUserDisabled } from '../auth/userManagement'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import type {
   DatabaseAdapter
 } from '../db/adapter'
 import type {
+  CreateUserInput,
   ExportProjectResult,
   HandoverInput,
   ItemInput,
@@ -63,22 +66,41 @@ function toUserMessage(error: unknown, context: 'delete-item'): string {
   return message
 }
 
-export function registerDataHandlers(db: DatabaseAdapter): void {
-  ipcMain.handle(IPC_CHANNELS.projectsList, () => listProjects(db))
-  ipcMain.handle(IPC_CHANNELS.projectsCreate, (_event, input: ProjectInput) => createProject(db, input))
-  ipcMain.handle(IPC_CHANNELS.projectsUpdate, (_event, id: number, input: ProjectInput) =>
+export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessions): void {
+  const handleProtected = (channel: string, listener: Parameters<typeof ipcMain.handle>[1]): void => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      await sessions.requireSession(event)
+      return listener(event, ...args)
+    })
+  }
+  ipcMain.handle(IPC_CHANNELS.authVerifySession, (event, token: string) => sessions.verify(event, token))
+  ipcMain.handle(IPC_CHANNELS.authClearSession, (event) => sessions.clear(event))
+
+  // Legacy token parameters stay compatible; authorization uses the verified window binding.
+  handleProtected(IPC_CHANNELS.usersList, (_event, _token: string) => listUsers())
+  handleProtected(IPC_CHANNELS.usersCreate, (_event, _token: string, input: CreateUserInput) => createUser(input.email, input.password))
+  handleProtected(IPC_CHANNELS.usersDelete, (_event, _token: string, id: string) => deleteUser(id))
+  handleProtected(IPC_CHANNELS.usersSetPassword, (_event, _token: string, id: string, password: string) => setUserPassword(id, password))
+  handleProtected(IPC_CHANNELS.usersSetDisabled, (_event, _token: string, id: string, disabled: boolean) => setUserDisabled(id, disabled))
+  handleProtected(IPC_CHANNELS.dbBackupNow, () => null)
+  handleProtected(IPC_CHANNELS.dbListBackups, () => [])
+  handleProtected(IPC_CHANNELS.dbRestoreBackup, () => { throw new Error('Backup restore not supported for Supabase — use Supabase dashboard') })
+
+  handleProtected(IPC_CHANNELS.projectsList, () => listProjects(db))
+  handleProtected(IPC_CHANNELS.projectsCreate, (_event, input: ProjectInput) => createProject(db, input))
+  handleProtected(IPC_CHANNELS.projectsUpdate, (_event, id: number, input: ProjectInput) =>
     updateProject(db, id, input)
   )
-  ipcMain.handle(IPC_CHANNELS.projectsSetStatus, (_event, id: number, status: ProjectStatus) =>
+  handleProtected(IPC_CHANNELS.projectsSetStatus, (_event, id: number, status: ProjectStatus) =>
     setProjectStatus(db, id, status)
   )
 
-  ipcMain.handle(IPC_CHANNELS.itemsList, () => listItems(db))
-  ipcMain.handle(IPC_CHANNELS.itemsCreate, (_event, input: ItemInput) => createItem(db, input))
-  ipcMain.handle(IPC_CHANNELS.itemsUpdate, (_event, id: number, input: ItemInput) =>
+  handleProtected(IPC_CHANNELS.itemsList, () => listItems(db))
+  handleProtected(IPC_CHANNELS.itemsCreate, (_event, input: ItemInput) => createItem(db, input))
+  handleProtected(IPC_CHANNELS.itemsUpdate, (_event, id: number, input: ItemInput) =>
     updateItem(db, id, input)
   )
-  ipcMain.handle(IPC_CHANNELS.itemsDelete, (_event, id: number) => {
+  handleProtected(IPC_CHANNELS.itemsDelete, (_event, id: number) => {
     try {
       return deleteItem(db, id)
     } catch (error) {
@@ -86,13 +108,13 @@ export function registerDataHandlers(db: DatabaseAdapter): void {
     }
   })
 
-  ipcMain.handle(IPC_CHANNELS.itemUnitsList, (_event, filter?: ItemUnitFilter) =>
+  handleProtected(IPC_CHANNELS.itemUnitsList, (_event, filter?: ItemUnitFilter) =>
     listItemUnits(db, filter)
   )
-  ipcMain.handle(IPC_CHANNELS.itemUnitsCreate, (_event, input: ItemUnitInput) =>
+  handleProtected(IPC_CHANNELS.itemUnitsCreate, (_event, input: ItemUnitInput) =>
     createItemUnit(db, input)
   )
-  ipcMain.handle(IPC_CHANNELS.itemUnitsUpdate, async (_event, id: number, input: ItemUnitInput) => {
+  handleProtected(IPC_CHANNELS.itemUnitsUpdate, async (_event, id: number, input: ItemUnitInput) => {
     const previous = await getItemUnitById(db, id)
     const updated = await updateItemUnit(db, id, input)
     // Delete the storage objects for photos that were removed from the gallery
@@ -106,7 +128,7 @@ export function registerDataHandlers(db: DatabaseAdapter): void {
     }
     return updated
   })
-  ipcMain.handle(IPC_CHANNELS.itemUnitsDelete, async (_event, id: number) => {
+  handleProtected(IPC_CHANNELS.itemUnitsDelete, async (_event, id: number) => {
     const existing = await getItemUnitById(db, id)
     await deleteItemUnit(db, id)
     if (existing) {
@@ -117,19 +139,19 @@ export function registerDataHandlers(db: DatabaseAdapter): void {
       for (const ref of refs) await deleteManagedPhoto(ref)
     }
   })
-  ipcMain.handle(IPC_CHANNELS.itemUnitsMove, (_event, input: MoveUnitsInput) => moveUnits(db, input))
+  handleProtected(IPC_CHANNELS.itemUnitsMove, (_event, input: MoveUnitsInput) => moveUnits(db, input))
 
-  ipcMain.handle(IPC_CHANNELS.dashboardRollup, () => getDashboardRollup(db))
+  handleProtected(IPC_CHANNELS.dashboardRollup, () => getDashboardRollup(db))
 
-  ipcMain.handle(IPC_CHANNELS.photosImport, async (_event, sourcePath: string): Promise<PhotoImportResult> => {
+  handleProtected(IPC_CHANNELS.photosImport, async (_event, sourcePath: string): Promise<PhotoImportResult> => {
     const reference = await importPhoto(sourcePath)
     return { reference }
   })
-  ipcMain.handle(IPC_CHANNELS.photosRead, async (_event, reference: string): Promise<string | null> => {
+  handleProtected(IPC_CHANNELS.photosRead, async (_event, reference: string): Promise<string | null> => {
     return readPhotoDataUrl(reference)
   })
 
-  ipcMain.handle(
+  handleProtected(
     IPC_CHANNELS.excelExportProject,
     async (_event, projectId: number, blank = false): Promise<ExportProjectResult> => {
       const project = await getProjectById(db, projectId)
@@ -178,14 +200,14 @@ export function registerDataHandlers(db: DatabaseAdapter): void {
     }
   )
 
-  ipcMain.handle(
+  handleProtected(
     IPC_CHANNELS.excelImportProject,
     (_event, filePath: string, expectedProjectId?: number, reconcileOnly?: boolean) => {
       return importAndReconcile(db, filePath, expectedProjectId, reconcileOnly)
     }
   )
 
-  ipcMain.handle(
+  handleProtected(
     IPC_CHANNELS.excelExportHandover,
     async (_event, handoverId: number): Promise<ExportProjectResult> => {
       const handover = await getHandoverById(db, handoverId)
@@ -226,7 +248,7 @@ export function registerDataHandlers(db: DatabaseAdapter): void {
     }
   )
 
-  ipcMain.handle(IPC_CHANNELS.dialogOpenFile, async (): Promise<string | null> => {
+  handleProtected(IPC_CHANNELS.dialogOpenFile, async (): Promise<string | null> => {
     const { canceled, filePaths } = await dialog.showOpenDialog({
       title: 'Select inventory sheet',
       filters: [{ name: 'Excel files', extensions: ['xlsx', 'xls'] }],
@@ -235,29 +257,29 @@ export function registerDataHandlers(db: DatabaseAdapter): void {
     return canceled || filePaths.length === 0 ? null : filePaths[0]
   })
 
-  ipcMain.handle(IPC_CHANNELS.transfersList, () => listTransfers(db))
-  ipcMain.handle(IPC_CHANNELS.transfersByProject, (_event, projectId: number) =>
+  handleProtected(IPC_CHANNELS.transfersList, () => listTransfers(db))
+  handleProtected(IPC_CHANNELS.transfersByProject, (_event, projectId: number) =>
     getTransfersByProject(db, projectId)
   )
 
-  ipcMain.handle(IPC_CHANNELS.handoversList, () => listHandovers(db))
-  ipcMain.handle(IPC_CHANNELS.handoversByProject, (_event, projectId: number) =>
+  handleProtected(IPC_CHANNELS.handoversList, () => listHandovers(db))
+  handleProtected(IPC_CHANNELS.handoversByProject, (_event, projectId: number) =>
     getHandoversByProject(db, projectId)
   )
-  ipcMain.handle(IPC_CHANNELS.handoversCreate, (_event, input: HandoverInput) =>
+  handleProtected(IPC_CHANNELS.handoversCreate, (_event, input: HandoverInput) =>
     createHandover(db, input)
   )
 
-  ipcMain.handle(IPC_CHANNELS.photoLogList, () => listPhotoLog(db))
-  ipcMain.handle(IPC_CHANNELS.photoLogCreate, (_event, input: PhotoLogEntryInput) =>
+  handleProtected(IPC_CHANNELS.photoLogList, () => listPhotoLog(db))
+  handleProtected(IPC_CHANNELS.photoLogCreate, (_event, input: PhotoLogEntryInput) =>
     createPhotoLogEntry(db, input)
   )
-  ipcMain.handle(IPC_CHANNELS.photoLogDelete, async (_event, id: number) => {
+  handleProtected(IPC_CHANNELS.photoLogDelete, async (_event, id: number) => {
     const existing = await getPhotoLogEntryById(db, id)
     await deletePhotoLogEntry(db, id)
     if (existing) await deleteManagedPhoto(existing.photoEvidenceRef)
   })
-  ipcMain.handle(
+  handleProtected(
     IPC_CHANNELS.photoLogSetProject,
     (_event, id: number, projectId: number | null) => setPhotoLogProject(db, id, projectId)
   )

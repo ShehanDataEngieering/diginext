@@ -1,4 +1,3 @@
-import { ElectronAPI } from '@electron-toolkit/preload'
 import type {
   AppUser,
   BackupInfo,
@@ -27,6 +26,7 @@ import type {
 interface Api {
   auth: {
     verifySession: (token: string) => Promise<boolean>
+    clearSession: () => Promise<void>
   }
   users: {
     list: (token: string) => Promise<AppUser[]>
@@ -98,7 +98,6 @@ interface Api {
 
 declare global {
   interface Window {
-    electron: ElectronAPI
     api: Api
   }
 }

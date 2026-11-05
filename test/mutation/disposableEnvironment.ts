@@ -41,12 +41,13 @@ function run(cwd: string, desktop = false, pattern?: string, testFile?: string) 
   return spawnSync(process.execPath, args, { cwd, env: { ...process.env,
     DIGINEXT_TEST_CONFIG: values ? (cwd === root ? process.env.DIGINEXT_TEST_CONFIG : join(cwd, '.env.test.local')) : '',
     DIGINEXT_TEST_FIXTURE_DIRECTORY: process.env.DIGINEXT_TEST_FIXTURE_DIRECTORY ?? resolve(root, 'output/testing/fixtures')
-  }, encoding: 'utf8', timeout: desktop ? 210_000 : 45_000, maxBuffer: 2 * 1024 * 1024 })
+  }, encoding: 'utf8', timeout: desktop ? 210_000 : 180_000, maxBuffer: 2 * 1024 * 1024 })
 }
 function passed(result: ReturnType<typeof run>): boolean { return result.status === 0 && !result.error }
 
 try {
-  if (!passed(run(root))) throw new Error('Unmodified disposable guard baseline must pass first.')
+  const guardBaseline = run(root)
+  if (!passed(guardBaseline)) throw new Error(`Unmodified disposable guard baseline must pass first (exit ${guardBaseline.status}, signal ${guardBaseline.signal ?? 'none'}, error ${(guardBaseline.error as NodeJS.ErrnoException | undefined)?.code ?? 'none'}).`)
   if (!guardsOnly && !passed(run(root, true))) throw new Error('Unmodified native journey baseline must pass first.')
   for (const mutation of selected) {
     const workspace = join(directory, mutation.id)

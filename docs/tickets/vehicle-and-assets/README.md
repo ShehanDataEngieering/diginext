@@ -1,6 +1,6 @@
 # Vehicle and asset ticket breakdown
 
-**Status:** Local implementation in progress, 4 November 2026. No GitHub issues or labels have been created.
+**Status:** Local implementation in progress, 5 November 2026. No GitHub issues or labels have been created.
 
 Prepared from the [feature specification](../../specs/vehicle-and-asset-management.md), [domain glossary](../../../GLOSSARY.md), [testing strategy](../../specs/testing-strategy.md) and [code-review context](../../review-context.md). Implementation is authorised locally. Deployment and tracker publication are outside this request.
 
@@ -8,7 +8,7 @@ Prepared from the [feature specification](../../specs/vehicle-and-asset-manageme
 
 **Proposed labels:** the standard Matt Pocock vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. The 27 implementation tickets use `ready-for-agent`; the 6 unanswered decision tickets use `needs-info`. An eligibility label never overrides open blockers. Tracker setup is not yet written or applied; confirm this target/vocabulary or run `/setup-matt-pocock-skills` before publication.
 
-Use native GitHub blocking edges if available, with explicit blocking references as the fallback. There is no existing parent/source issue to close or modify. The local source files are uncommitted, so issue bodies must carry their own acceptance criteria rather than depend on a nonexistent public spec link.
+Use native GitHub blocking edges if available, with explicit blocking references as the fallback. There is no existing parent/source issue to close or modify. Source files are committed on the local integration branch; issue bodies must still carry their own acceptance criteria until publication supplies actual public links. These local ticket numbers are not GitHub issue numbers.
 
 ## Proposed numbered breakdown
 
@@ -138,4 +138,4 @@ Please check the granularity, the blocking edges and whether any tickets should 
 
 ## Local progress
 
-Ticket 01 is complete; see its implementation commit, native validation, mutation scope and two-axis review in the [ticket evidence](../../implementation/ticket-01-evidence.md). Ticket 02 is also complete; see [its ledger/restart evidence](../../implementation/ticket-02-evidence.md). The next unblocked coding ticket is 03. All six decision tickets remain open.
+Tickets 01–03 are complete locally. See [disposable native journeys](../../implementation/ticket-01-evidence.md), [ledger/restart evidence](../../implementation/ticket-02-evidence.md), and [desktop authorization evidence](../../implementation/ticket-03-evidence.md) for implementation hashes, validation, scoped mutations and two-axis reviews. The coding frontier is 04 and 10; both depend on completed Ticket 03. All six decision tickets remain open.
