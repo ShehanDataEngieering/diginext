@@ -18,6 +18,8 @@ Ticket 05 adds catalogue CRUD, project creation/edit/status, unit list/create/ed
 
 Ticket 06 adds authenticated original-byte upload/read/delete and photo-log list/create/project-tag/delete operations. The main file input uses preload path extraction and reads local bytes; no filesystem path or privileged Storage credential crosses the photo HTTP interface. Its workbook builders receive a verified-session photo reader. Private object I/O is separate from image policy, with current-reference protection before physical cleanup.
 
+Ticket 14 adds `GET /v1/vehicles`, `POST /v1/vehicles` and `GET /v1/vehicles/:id` through the same independently authenticated service and protected desktop IPC. A separate private table stores required free-text registration number, vehicle type and owner; migration 4 enables RLS and revokes public/client table and identity-sequence grants. Main validates saved vehicle DTOs and rejects a detail response for a different ID. List/detail errors remain visible and retryable; a rejected save retains the form. Vehicle project stays, mileage, maintenance and deadlines are later slices.
+
 Workbook/handover application operations (07) and staff management (08) retain their main-process operations and configuration until each moves. The phone website and reminder worker can use the same service without Electron imports. The service factory itself imports no Electron code.
 
 Ticket 09 will remove private desktop runtime/package settings only after those migrations and access-boundary checks pass. The current installer credential exposure remains a release blocker; this first service read does not make existing installers public-only or verify live production grants/RLS.

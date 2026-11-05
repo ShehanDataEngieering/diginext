@@ -4,7 +4,7 @@ An Electron desktop app for tracking shared equipment across construction and fi
 
 The desktop includes Items, Item Units, Projects, a live dashboard, photo logs, transfers, handovers, Excel import/reconciliation and exports, Supabase email/password sign-in, sidebar sign-out, and Settings with user management. Local SQLite backups are no longer part of the runtime; backup IPC currently returns empty results or a not-supported error.
 
-Vehicle tracking, a mobile scanning website, valuable-equipment checks and email reminders are specified in [docs/specs](docs/specs/README.md), not implemented. Use [GLOSSARY.md](GLOSSARY.md) for domain terms. Open security and correctness findings are recorded in [docs/review-context.md](docs/review-context.md).
+Vehicles appears above Settings. Staff can register a vehicle's registration number, type and owner, then select its saved detail record. Project assignment/history, mileage, maintenance, insurance and inspections remain unavailable until their later slices. The mobile scanning website, valuable-equipment checks and email reminders are also still specified in [docs/specs](docs/specs/README.md). Use [GLOSSARY.md](GLOSSARY.md) for domain terms. Open security and correctness findings are recorded in [docs/review-context.md](docs/review-context.md).
 
 ## Stack and boundaries
 
@@ -18,7 +18,7 @@ Renderer code calls `window.api` through preload; it does not access Node, files
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
 
-The dashboard, catalogue, units, projects, assignments, transfer history, photos and photo logs now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Workbook/handover and account operations retain main-process implementations during their separate migration tickets. Workbook photo reads already use the authenticated service.
+The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs and the vehicle register now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Workbook/handover and account operations retain main-process implementations during their separate migration tickets. Workbook photo reads already use the authenticated service.
 
 ## Local development
 
@@ -73,6 +73,8 @@ The additional native authorization suite and scoped mutations are `test:desktop
 `test:service:inventory` checks direct inventory HTTP authorization and persisted state. `test:desktop:inventory-service` runs native create/edit/delete, manual-unit, assignment/return, closeout and save-recovery journeys. `test:mutation:inventory-service` runs those baselines, executable startup and managed photo compatibility before its targeted regressions. Use the same guarded configuration and an isolated display.
 
 `test:service:photos`, `test:desktop:photos` and `test:mutation:photos` cover private image content, photo logs, gallery order/cover, reference-aware cleanup, concurrent saves, workbook media and provider failures. The mutation command checks its native/HTTP baseline before its twenty-nine targeted regressions. Images stay as original bytes, with an 8 MiB upload limit and supported-format signature checks. Use the guarded configuration and an isolated native display.
+
+`test:service:vehicles`, `test:desktop:vehicles` and `test:mutation:vehicles` cover the three-field vehicle register, selected details, persistence, authentication and failed-save/read recovery. Use the same guarded disposable configuration; native and mutation checks need an isolated display. These checks do not qualify future vehicle assignments, costs or deadlines. See [Ticket 14 evidence](docs/implementation/ticket-14-evidence.md).
 
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 

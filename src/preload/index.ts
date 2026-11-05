@@ -22,7 +22,9 @@ import {
   Project,
   ProjectInput,
   ProjectStatus,
-  Transfer
+  Transfer,
+  Vehicle,
+  VehicleInput
 } from '../shared/ipc'
 
 // Extended by later milestones with typed IPC calls (item/project CRUD, Excel
@@ -65,6 +67,11 @@ const api = {
     // is the only supported lifecycle transition besides editing.
     setStatus: (id: number, status: ProjectStatus): Promise<Project> =>
       ipcRenderer.invoke(IPC_CHANNELS.projectsSetStatus, id, status)
+  },
+  vehicles: {
+    list: (): Promise<Vehicle[]> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesList),
+    create: (input: VehicleInput): Promise<Vehicle> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesCreate, input),
+    get: (id: number): Promise<Vehicle> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesGet, id)
   },
   items: {
     list: (): Promise<Item[]> => ipcRenderer.invoke(IPC_CHANNELS.itemsList),
