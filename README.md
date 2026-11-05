@@ -9,7 +9,7 @@ Vehicle tracking, a mobile scanning website, valuable-equipment checks and email
 ## Stack and boundaries
 
 - Electron, React 19 and TypeScript, bundled with electron-vite.
-- PostgreSQL through `pg`, accessed asynchronously in the main process.
+- PostgreSQL through `pg`, accessed asynchronously in the trusted service and in main for workflows still being migrated.
 - Supabase Auth and private Storage.
 - Tailwind CSS and shadcn/ui.
 - ExcelJS for styled exports; SheetJS for parsing and sample generation.
@@ -17,6 +17,8 @@ Vehicle tracking, a mobile scanning website, valuable-equipment checks and email
 Renderer code calls `window.api` through preload; it does not access Node, files or the database directly. Shared domain and IPC contracts live in `src/shared/ipc.ts`. Keep all four IPC surfaces in sync when adding a call. Historical migrations are append-only; PostgreSQL startup now applies pending upgrades transactionally through a version ledger. See [migration behaviour and validation](docs/implementation/ticket-02-evidence.md). See [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for contribution constraints.
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
+
+The dashboard rollup now reads through an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary and the remaining workflow migration. Unit drill-down and other desktop actions retain their main-process implementation for now.
 
 ## Local development
 
@@ -38,11 +40,12 @@ The original `.env` is preserved as a legacy production copy and is no longer th
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged main-process Auth/Storage key; the existing variable name accepts the new secret key or a legacy service-role key. |
 | `VITE_SUPABASE_URL` | Renderer Supabase project URL. |
 | `VITE_SUPABASE_ANON_KEY` | Public renderer client key; the existing name accepts a publishable key or legacy anon key. |
+| `DIGINEXT_SERVICE_URL` | Public service origin used by main. Development defaults to `http://127.0.0.1:3210`; production requires an explicit HTTPS origin. |
 | `SEED_XLSX_PATH` | Optional initial inventory workbook; leave unset unless intentionally seeding an empty development database. |
 
 Never commit real configuration. Only the selected public URL/key are defined in the renderer; server settings are not exported there. App startup applies schema setup and can seed an empty database. Use a disposable development project for experimentation and tests.
 
-Run `npm run dev` to start Electron. On the Omarchy setup, the existing X11 launch is `npm run dev -- -- --ozone-platform=x11`.
+Run `npm run service:dev` for the development backend, then `npm run dev` in a second terminal to start Electron. On the Omarchy setup, the existing X11 launch is `npm run dev -- -- --ozone-platform=x11`. The service development command loads only the development file. Hosted startup uses process settings; no service is deployed by these local scripts.
 
 ## Checks
 
@@ -51,6 +54,7 @@ These checks do not need a database or live Supabase calls:
 ```bash
 npm run typecheck
 npm run build
+npm run service:build
 npm run test:parse
 npm run test:sample
 npm run test:mutation:sample
@@ -63,6 +67,8 @@ The sample check runs the real generator and import parser in a temporary direct
 Service-backed tests now require an explicitly selected, guarded disposable configuration. Native Playwright/Electron journeys cover signed-in inventory and rejected saves, using separate profiles and owned PostgreSQL/Auth fixtures. See [disposable test setup, commands and recovery](docs/implementation/disposable-testing.md). Planned feature work follows [end-to-end testing, TDD and mutation testing](docs/specs/testing-strategy.md).
 
 The additional native authorization suite and scoped mutations are `test:desktop:authorization` and `test:mutation:authorization`; both require the disposable configuration and a native display, preferably `xvfb-run -a` on Linux. The mutation command first runs the unmodified authorization suite.
+
+`test:service` checks direct authenticated HTTP and guarded executable startup. `test:desktop:service` covers the real dashboard service journey and failure/retry paths; `test:mutation:service` first runs its unmodified checks, then targeted regressions. These commands require the guarded disposable configuration; native/mutation commands also need a display. All test service listeners bind ephemeral loopback ports and use owned fixtures. Search checks are `test:desktop:search` and `test:mutation:search`.
 
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 

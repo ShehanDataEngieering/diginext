@@ -133,6 +133,7 @@ export function DashboardPage({
   const [units, setUnits] = useState<ItemUnitWithDetails[]>([])
   const [expandedItemId, setExpandedItemId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES)
   const [sortDesc, setSortDesc] = useState(false)
@@ -142,6 +143,7 @@ export function DashboardPage({
   const [saving, setSaving] = useState(false)
 
   async function reload(): Promise<void> {
+    setLoading(true)
     try {
       const [rollupResult, unitRows] = await Promise.all([
         window.api.dashboard.rollup(),
@@ -149,9 +151,11 @@ export function DashboardPage({
       ])
       setRollup(rollupResult)
       setUnits(unitRows)
+      setError(null)
     } catch (err) {
+      setRollup(null)
       setError(err instanceof Error ? err.message : String(err))
-    }
+    } finally { setLoading(false) }
   }
 
   // Groups the flat unit list by item type so each row's drill-down can show
@@ -251,7 +255,12 @@ export function DashboardPage({
   }
 
   if (!rollup) {
-    return <div className="p-4 text-sm text-[#6E6E73]">Loading…</div>
+    return error ? (
+      <div role="alert" className="space-y-3 p-4 text-sm">
+        <p className="text-destructive">{error}</p>
+        <Button onClick={() => reload()} disabled={loading}>{loading ? 'Retrying…' : 'Retry'}</Button>
+      </div>
+    ) : <div role="status" className="p-4 text-sm text-[#6E6E73]">Loading…</div>
   }
 
   const projectColumnWidth = rollup.projects.length > 0 ? Math.max(80, Math.floor(360 / rollup.projects.length)) : 0
@@ -318,7 +327,7 @@ export function DashboardPage({
         </Button>
       </div>
 
-      {error && <p className="px-3.5 pt-2 text-[12px] text-destructive">{error}</p>}
+      {error && <p role="alert" className="px-3.5 pt-2 text-[12px] text-destructive">{error}</p>}
 
       {/* Table */}
       <div className="flex-1 overflow-y-auto">

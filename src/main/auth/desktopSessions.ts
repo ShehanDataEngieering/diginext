@@ -56,7 +56,7 @@ export class DesktopSessions {
     this.invalidate(event.sender)
   }
 
-  async requireSession(event: IpcMainInvokeEvent): Promise<void> {
+  async requireSession(event: IpcMainInvokeEvent): Promise<string> {
     this.requireTrustedSender(event)
     const token = this.tokens.get(event.sender)
     const revision = this.revisions.get(event.sender)
@@ -66,5 +66,6 @@ export class DesktopSessions {
     }
     this.requireTrustedSender(event)
     if (this.revisions.get(event.sender) !== revision || this.tokens.get(event.sender) !== token) throw new Error(NOT_AUTHORIZED)
+    return token
   }
 }

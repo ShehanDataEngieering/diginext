@@ -12,7 +12,9 @@ export function adminEmails(): string[] {
   return admins.length > 0 ? admins : envEmails('ALLOWED_EMAILS')
 }
 
-function getSupabaseConfig(): { url: string; key: string } {
+export interface SupabaseSessionConfig { url: string; key: string }
+
+function getSupabaseConfig(): SupabaseSessionConfig {
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) {
@@ -26,7 +28,7 @@ function getSupabaseConfig(): { url: string; key: string } {
  * asking Supabase to validate it (the token is never trusted client-side).
  * Returns null for a missing, expired, or invalid token.
  */
-export async function getVerifiedEmail(token: string): Promise<string | null> {
+export async function getVerifiedEmail(token: string, config?: SupabaseSessionConfig): Promise<string | null> {
   if (typeof token !== 'string' || !token) return null
   // These unverified claims can only reject; Supabase still verifies every accepted token.
   let expiresAt: number
@@ -36,7 +38,7 @@ export async function getVerifiedEmail(token: string): Promise<string | null> {
     expiresAt = claims.exp * 1000
     if (expiresAt <= Date.now()) return null
   } catch { return null }
-  const { url, key } = getSupabaseConfig()
+  const { url, key } = config ?? getSupabaseConfig()
   try {
     const response = await fetch(`${url}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${token}`, apikey: key }
@@ -56,8 +58,8 @@ export async function getVerifiedEmail(token: string): Promise<string | null> {
  * must be disabled in the Supabase project). Returns false only for a
  * missing/invalid token.
  */
-export async function verifySession(token: string): Promise<boolean> {
-  return (await getVerifiedEmail(token)) !== null
+export async function verifySession(token: string, config?: SupabaseSessionConfig): Promise<boolean> {
+  return (await getVerifiedEmail(token, config)) !== null
 }
 
 /** True only if the token belongs to a user whose email is in ADMIN_EMAILS. */

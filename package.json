@@ -6,6 +6,9 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
+    "service:dev": "tsx src/service/index.ts --development",
+    "service:build": "vite build --config service.vite.config.ts",
+    "service:start": "node service-dist/index.cjs",
     "build": "electron-vite build",
     "preview": "npm run build && electron-vite preview",
     "build:win": "electron-vite build && electron-builder --win",
@@ -31,7 +34,10 @@
     "test:connections": "node --import tsx --test test/integration/disposableConnections.ts",
     "test:mutation:connections": "node --import tsx test/mutation/disposableConnections.ts",
     "test:desktop:search": "node --import tsx --test test/e2e/serialSearch.ts",
-    "test:mutation:search": "node --import tsx test/mutation/serialSearch.ts"
+    "test:mutation:search": "node --import tsx test/mutation/serialSearch.ts",
+    "test:service": "node --import tsx --test test/integration/dashboardService.ts test/integration/serviceStartup.ts",
+    "test:desktop:service": "node --import tsx --test test/e2e/dashboardService.ts",
+    "test:mutation:service": "node --import tsx test/mutation/dashboardService.ts"
   },
   "author": "",
   "license": "UNLICENSED",

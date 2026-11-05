@@ -65,6 +65,7 @@ export function loadRuntimeEnvironment(options: EnvironmentOptions): void {
   environment.SEED_XLSX_PATH = values.SEED_XLSX_PATH ?? ''
   environment.ADMIN_EMAILS = values.ADMIN_EMAILS ?? ''
   environment.ALLOWED_EMAILS = values.ALLOWED_EMAILS ?? ''
+  environment.DIGINEXT_SERVICE_URL = values.DIGINEXT_SERVICE_URL ?? (options.mode === 'development' ? 'http://127.0.0.1:3210' : '')
   environment.DIGINEXT_ENV = options.mode
 }
 
