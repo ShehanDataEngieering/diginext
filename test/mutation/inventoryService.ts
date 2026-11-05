@@ -22,11 +22,11 @@ const startupTest = 'test/integration/serviceStartup.ts'
 const photoTest = 'test/e2e/desktopAuthorization.ts'
 const mutations = [
   { id: 'inventory-operations-skip-service-authentication', file: server, test: httpTest, pattern: 'reject unsigned callers',
-    before: 'if (!(await verifySession(token, options.auth)))', after: 'if (false)',
+    before: 'if (!entryActor)', after: 'if (false)',
     failure: 'service must reject unsigned catalogue and assignment actions' },
   { id: 'write-runs-before-rejecting-unsigned-caller', file: server, test: httpTest, pattern: 'reject unsigned callers',
-    before: 'if (!(await verifySession(token, options.auth)))',
-    after: "if (operation.kind === 'items.create') await operation.execute(options.db)\n      if (!(await verifySession(token, options.auth)))",
+    before: 'if (!entryActor)',
+    after: "if (operation.kind === 'items.create') await operation.execute(options.db, entryActor ?? '')\n      if (!entryActor)",
     failure: 'unsigned requests must not change catalogue persistence' },
   { id: 'catalogue-write-bypasses-trusted-service', file: 'src/main/ipc/dataHandlers.ts', test: nativeTest, pattern: 'catalogue creation saves',
     before: '({ accessToken }, input: ItemInput) => createServiceItem(accessToken, input)',

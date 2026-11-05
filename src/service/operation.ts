@@ -4,5 +4,5 @@ import type { DatabaseAdapter } from '../main/db/adapter'
 export interface ServiceOperation {
   readonly kind: string
   readonly successStatus: 200 | 201
-  execute(db: DatabaseAdapter): Promise<unknown>
+  execute(db: DatabaseAdapter, entryActor: string): Promise<unknown>
 }

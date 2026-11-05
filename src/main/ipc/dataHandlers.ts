@@ -16,7 +16,7 @@ import type {
   PhotoLogEntryInput,
   ProjectInput,
   ProjectStatus,
-  VehicleInput
+  VehicleInput, VehicleMoveInput, VehicleCorrectionInput
 } from '../../shared/ipc'
 import {
   fetchDashboard,
@@ -35,6 +35,7 @@ import {
   moveItemUnits as moveServiceUnits,
   listTransfers as listServiceTransfers
 } from '../service/inventoryClient'
+import { vehicleHistory, moveVehicle, correctVehicle, projectVehicles } from '../service/vehicleStayClient'
 import { listVehicles, createVehicle, getVehicle } from '../service/vehicleClient'
 import { listHandovers as listServiceHandovers, createHandover as createServiceHandover } from '../service/handoverClient'
 import { exportFileName } from '../excel/exportProjectSheet'
@@ -80,6 +81,10 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
     setServiceProjectStatus(accessToken, id, status)
   )
 
+  handleProtected(IPC_CHANNELS.vehiclesHistory, ({ accessToken }, id: number) => vehicleHistory(accessToken, id))
+  handleProtected(IPC_CHANNELS.vehiclesCorrect, ({ accessToken }, id: number, input: VehicleCorrectionInput) => correctVehicle(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.vehiclesMove, ({ accessToken }, id: number, input: VehicleMoveInput) => moveVehicle(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.vehiclesByProject, ({ accessToken }, id: number) => projectVehicles(accessToken, id))
   handleProtected(IPC_CHANNELS.vehiclesList, ({ accessToken }) => listVehicles(accessToken))
   handleProtected(IPC_CHANNELS.vehiclesCreate, ({ accessToken }, input: VehicleInput) => createVehicle(accessToken, input))
   handleProtected(IPC_CHANNELS.vehiclesGet, ({ accessToken }, id: number) => getVehicle(accessToken, id))

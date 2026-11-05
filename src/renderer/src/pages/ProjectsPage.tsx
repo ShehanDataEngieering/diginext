@@ -1,3 +1,4 @@
+import { ProjectVehicles } from '@/components/VehicleStays'
 import { useEffect, useState } from 'react'
 import { operationErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
@@ -53,6 +54,7 @@ export function ProjectsPage({
   onStartHandover?: (projectId: number) => void
   onViewProjectPhotos?: (projectId: number) => void
 } = {}): React.JSX.Element {
+  const [vehicleProject, setVehicleProject] = useState<number | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dialogProject, setDialogProject] = useState<Project | 'new' | null>(null)
@@ -477,7 +479,7 @@ export function ProjectsPage({
                   idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'
                 }`}
               >
-                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{project.name}</td>
+                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{project.name}<Button variant="ghost" aria-label={`Vehicles at ${project.name}`} onClick={() => setVehicleProject(project.id)}>Vehicles</Button></td>
                 <td className="px-3 py-2 text-[#6E6E73]">{project.location ?? '—'}</td>
                 <td className="px-3 py-2 text-[#6E6E73]">{project.updatedBy ?? '—'}</td>
                 <td className="px-3 py-2 text-[#6E6E73]">{project.lastUpdatedDate ?? '—'}</td>
@@ -571,6 +573,8 @@ export function ProjectsPage({
           </tbody>
         </table>
       </div>
+
+      {vehicleProject !== null && <ProjectVehicles key={vehicleProject} id={vehicleProject} />}
 
       <Sheet open={dialogProject !== null} onOpenChange={(open) => !open && setDialogProject(null)}>
         <SheetContent>
