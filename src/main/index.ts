@@ -3,16 +3,17 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { pathToFileURL } from 'node:url'
 import { DesktopSessions } from './auth/desktopSessions'
-import { closeDb, initDb } from './db/connection'
-import { maybeSeedFromMasterInventory } from './db/maybeSeed'
 import { registerDataHandlers } from './ipc/dataHandlers'
 import { loadRuntimeEnvironment } from './config/environment'
+
+declare const __DIGINEXT_PUBLIC_CONFIG__: Record<string, string>
 
 loadRuntimeEnvironment({
   mode: import.meta.env.MODE,
   packaged: app.isPackaged,
   projectDirectory: app.getAppPath(),
-  resourcesDirectory: process.resourcesPath
+  resourcesDirectory: process.resourcesPath,
+  publicConfiguration: __DIGINEXT_PUBLIC_CONFIG__
 })
 
 if (import.meta.env.MODE === 'test') {
@@ -70,10 +71,6 @@ app.whenReady().then(async () => {
   })
 
   try {
-    const db = await initDb()
-
-    await maybeSeedFromMasterInventory(db)
-
     registerDataHandlers(sessions)
 
     createWindow()
@@ -92,8 +89,4 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
-})
-
-app.on('before-quit', () => {
-  closeDb()
 })

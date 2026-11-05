@@ -2,13 +2,14 @@ import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { readRendererEnvironment } from './src/main/config/environment'
+import { readDesktopEnvironment } from './src/main/config/environment'
 
 export default defineConfig(({ mode }) => {
-  const environment = readRendererEnvironment(mode, process.cwd())
+  const environment = readDesktopEnvironment(mode, process.cwd())
   return {
     main: {
       envDir: false,
+      define: { __DIGINEXT_PUBLIC_CONFIG__: JSON.stringify(environment) },
       plugins: [externalizeDepsPlugin()]
     },
     preload: {

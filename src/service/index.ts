@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
+import { maybeSeedFromMasterInventory } from '../main/db/maybeSeed'
 import { closeDb, initDb } from '../main/db/connection'
-import { loadRuntimeEnvironment } from '../main/config/environment'
+import { loadTrustedRuntimeEnvironment } from '../main/config/trustedEnvironment'
 import { readDisposableEnvironment } from '../main/config/disposableEnvironment'
 import { createInventoryServer } from './server'
 
@@ -10,7 +11,7 @@ async function start(): Promise<void> {
   const disposable = process.argv.includes('--disposable')
   if (development && disposable) throw new Error('Select one service mode.')
   if (development) {
-    loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: process.cwd(), resourcesDirectory: process.cwd() })
+    loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: process.cwd(), resourcesDirectory: process.cwd() })
   } else if (disposable) {
     // Guard before constructing a pool, applying migrations or starting a listener.
     const values = readDisposableEnvironment(process.env.DIGINEXT_TEST_CONFIG)
@@ -36,6 +37,7 @@ async function start(): Promise<void> {
   if (!Number.isInteger(port) || port < (disposable ? 0 : 1) || port > 65535) throw new Error('Invalid service port.')
   const host = development || disposable ? '127.0.0.1' : '0.0.0.0'
   const db = await initDb()
+  await maybeSeedFromMasterInventory(db)
   const server = createInventoryServer({ db, auth: { url: url.origin, key }, storage: { url: url.origin, key: storageKey }, accounts: { url: url.origin, key: storageKey } })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)

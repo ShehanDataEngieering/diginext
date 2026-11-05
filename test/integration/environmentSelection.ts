@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 
-const loader: typeof import('../../src/main/config/environment') = require(
-  process.env.DIGINEXT_ENVIRONMENT_MODULE ?? resolve('src/main/config/environment.ts')
+const loader: typeof import('../../src/main/config/trustedEnvironment') = require(
+  process.env.DIGINEXT_ENVIRONMENT_MODULE ?? resolve('src/main/config/trustedEnvironment.ts')
 )
+const renderer = require('../../src/main/config/environment') as typeof import('../../src/main/config/environment')
 
 function settings(ref: string): Record<string, string> {
   return {
@@ -16,6 +17,7 @@ function settings(ref: string): Record<string, string> {
     SUPABASE_URL: `https://${ref}.supabase.co`,
     VITE_SUPABASE_URL: `https://${ref}.supabase.co`,
     VITE_SUPABASE_ANON_KEY: `${ref}-public-test-key`,
+    DIGINEXT_SERVICE_URL: 'https://service.example.invalid',
     SUPABASE_SERVICE_ROLE_KEY: `${ref}-server-test-key`,
     SEED_XLSX_PATH: ''
   }
@@ -42,7 +44,7 @@ test('development uses its own file despite inherited and legacy production sett
   const f = fixture()
   try {
     const environment: NodeJS.ProcessEnv = { ...f.prod, SEED_XLSX_PATH: '/production-inventory.xlsx' }
-    loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+    loader.loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
     assert.equal(environment.POSTGRES_CONNECTION_STRING, f.dev.POSTGRES_CONNECTION_STRING)
     assert.equal(environment.SUPABASE_URL, f.dev.SUPABASE_URL)
     assert.equal(environment.VITE_SUPABASE_ANON_KEY, f.dev.VITE_SUPABASE_ANON_KEY)
@@ -56,7 +58,7 @@ test('incomplete development settings fail before inheriting production credenti
   try {
     writeSettings(join(f.directory, '.env.development.local'), { ...f.dev, VITE_SUPABASE_ANON_KEY: '' })
     const environment = { ...f.prod }
-    assert.throws(() => loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment }))
+    assert.throws(() => loader.loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment }))
     assert.equal(environment.POSTGRES_CONNECTION_STRING, f.prod.POSTGRES_CONNECTION_STRING)
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
@@ -72,7 +74,7 @@ test('development refuses mixed database and API project identities', () => {
     ]
     for (const overrides of cases) {
       writeSettings(join(f.directory, '.env.development.local'), { ...f.dev, ...overrides })
-      assert.throws(() => loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment: {} }))
+      assert.throws(() => loader.loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment: {} }))
     }
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
@@ -81,7 +83,7 @@ test('copying the production project into the development file is refused', () =
   const f = fixture()
   try {
     writeSettings(join(f.directory, '.env.development.local'), f.prod)
-    assert.throws(() => loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment: {} }))
+    assert.throws(() => loader.loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment: {} }))
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
 
@@ -92,7 +94,7 @@ test('an omitted development seed cannot inherit a production inventory path', (
     delete dev.SEED_XLSX_PATH
     writeSettings(join(f.directory, '.env.development.local'), dev)
     const environment = { SEED_XLSX_PATH: '/production-inventory.xlsx' }
-    loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+    loader.loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
     assert.equal(environment.SEED_XLSX_PATH, '')
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
@@ -101,14 +103,17 @@ test('selected service settings cannot inherit an unrelated production service o
   const f = fixture()
   try {
     for (const mode of ['development', 'production']) {
+      const selected = mode === 'development' ? f.dev : f.prod
+      delete selected.DIGINEXT_SERVICE_URL
+      writeSettings(join(f.directory, `.env.${mode}.local`), selected)
       const environment: NodeJS.ProcessEnv = { DIGINEXT_SERVICE_URL: 'https://production-service.invalid' }
-      loader.loadRuntimeEnvironment({ mode, packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+      loader.loadTrustedRuntimeEnvironment({ mode, packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
       assert.equal(environment.DIGINEXT_SERVICE_URL, mode === 'development' ? 'http://127.0.0.1:3210' : '',
         'a selected environment must not inherit an unrelated production service origin')
     }
     writeSettings(join(f.directory, '.env.development.local'), { ...f.dev, DIGINEXT_SERVICE_URL: 'http://127.0.0.1:4321' })
     const environment: NodeJS.ProcessEnv = {}
-    loader.loadRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+    loader.loadTrustedRuntimeEnvironment({ mode: 'development', packaged: false, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
     assert.equal(environment.DIGINEXT_SERVICE_URL, 'http://127.0.0.1:4321')
   } finally { rmSync(f.directory, { recursive: true, force: true }) }
 })
@@ -118,7 +123,7 @@ test('production uses its own project file or packaged resources, never developm
   try {
     for (const packaged of [false, true]) {
       const environment = { ...f.dev }
-      loader.loadRuntimeEnvironment({ mode: 'production', packaged, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
+      loader.loadTrustedRuntimeEnvironment({ mode: 'production', packaged, projectDirectory: f.directory, resourcesDirectory: f.resources, environment })
       const expected = packaged ? settings('packaged-production-test') : f.prod
       assert.equal(environment.POSTGRES_CONNECTION_STRING, expected.POSTGRES_CONNECTION_STRING)
       assert.equal(environment.VITE_SUPABASE_ANON_KEY, expected.VITE_SUPABASE_ANON_KEY)
@@ -130,7 +135,7 @@ test('renderer configuration selects the same mode and contains only public sett
   const f = fixture()
   try {
     for (const mode of ['development', 'production']) {
-      const values = loader.readRendererEnvironment(mode, f.directory)
+      const values = renderer.readRendererEnvironment(mode, f.directory)
       const expected = mode === 'development' ? f.dev : f.prod
       assert.deepEqual(values, { VITE_SUPABASE_URL: expected.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: expected.VITE_SUPABASE_ANON_KEY })
     }
@@ -142,7 +147,7 @@ test('test renderer build follows the explicitly selected guarded file instead o
   const previous = process.env.DIGINEXT_TEST_CONFIG
   try {
     const selected = {
-      ...settings('xgkdjutxcopdxrpmzrzo'),
+      ...settings('xgkdjutxcopdxrpmzrzo'), DIGINEXT_SERVICE_URL: 'http://127.0.0.1:3210',
       DIGINEXT_TEST_PROJECT_REF: 'xgkdjutxcopdxrpmzrzo', DIGINEXT_TEST_DISPOSABLE: 'true',
       POSTGRES_CONNECTION_STRING: 'postgresql://postgres.xgkdjutxcopdxrpmzrzo:synthetic@aws-0-test.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=synthetic-certificate'
     }
@@ -150,7 +155,7 @@ test('test renderer build follows the explicitly selected guarded file instead o
     const explicitFile = join(f.directory, 'explicit-test-config')
     writeSettings(explicitFile, selected)
     process.env.DIGINEXT_TEST_CONFIG = explicitFile
-    assert.deepEqual(loader.readRendererEnvironment('test', f.directory), {
+    assert.deepEqual(renderer.readRendererEnvironment('test', f.directory), {
       VITE_SUPABASE_URL: 'https://xgkdjutxcopdxrpmzrzo.supabase.co',
       VITE_SUPABASE_ANON_KEY: 'xgkdjutxcopdxrpmzrzo-public-test-key'
     })
