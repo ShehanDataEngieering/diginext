@@ -6,9 +6,9 @@ import { loadTestEnvironment } from './environment'
 export async function startTestService(db: DatabaseAdapter, options: { authKey?: string } = {}) {
   const values = loadTestEnvironment()
   const server = createInventoryServer({ db, auth: { url: values.SUPABASE_URL, key: options.authKey ?? values.VITE_SUPABASE_ANON_KEY } })
-  const requests: { path: string; bearer: boolean; privilegedHeader: boolean }[] = []
+  const requests: { method: string; path: string; bearer: boolean; privilegedHeader: boolean }[] = []
   server.on('request', (request) => {
-    requests.push({ path: request.url ?? '', bearer: /^Bearer \S+$/.test(request.headers.authorization ?? ''),
+    requests.push({ method: request.method ?? '', path: request.url ?? '', bearer: /^Bearer \S+$/.test(request.headers.authorization ?? ''),
       privilegedHeader: Boolean(request.headers.apikey || request.headers['x-database-url'] || request.headers['x-service-role-key']) })
   })
   await new Promise<void>((resolve, reject) => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { operationErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
 import { ArrowRightLeft, Boxes, Pencil, Plus, Trash2, Search } from 'lucide-react'
 import type {
@@ -130,7 +131,7 @@ export function ItemUnitsPage({
       setProjects(projectRows)
       setError(null)
     } catch (err) {
-      if (request === latestLoad.current) setError(err instanceof Error ? err.message : String(err))
+      if (request === latestLoad.current) setError(operationErrorMessage(err))
     } finally {
       setPendingLoads((count) => count - 1)
     }
@@ -154,12 +155,14 @@ export function ItemUnitsPage({
   }, [projectSeed?.nonce])
 
   function openCreate(): void {
+    setError(null)
     const defaultItemId = itemFilter !== ALL ? Number(itemFilter) : undefined
     setForm(emptyForm(defaultItemId))
     setDialogUnit('new')
   }
 
   function openEdit(unit: ItemUnitWithDetails): void {
+    setError(null)
     setForm({
       itemId: String(unit.itemId),
       serialId: unit.serialId ?? '',
@@ -191,7 +194,7 @@ export function ItemUnitsPage({
       setDialogUnit(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -206,11 +209,12 @@ export function ItemUnitsPage({
       toast.success('Unit deleted', { description: `${unit.itemName}${unit.serialId ? ` · ${unit.serialId}` : ''}` })
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
   function openTransfer(unit: ItemUnitWithDetails): void {
+    setError(null)
     setTransferUnit(unit)
     setTransferProjectId(UNASSIGNED)
     setTransferNotes('')
@@ -223,7 +227,7 @@ export function ItemUnitsPage({
     setError(null)
     try {
       // Atomic: assignment + status (derived from the destination) + transfer-log
-      // row commit together in the main process.
+      // row commit together in the trusted service.
       await window.api.itemUnits.move({
         unitIds: [transferUnit.id],
         toProjectId,
@@ -241,7 +245,7 @@ export function ItemUnitsPage({
       setTransferUnit(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setTransferring(false)
     }
@@ -319,7 +323,7 @@ export function ItemUnitsPage({
       </div>
 
       {pendingLoads > 0 && <p role="status" className="text-xs text-[#6E6E73]">Updating units…</p>}
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && dialogUnit === null && transferUnit === null && <p role="alert" className="text-destructive text-sm">{error}</p>}
 
       <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
         <table aria-label="Item units" aria-busy={pendingLoads > 0} className="w-full border-collapse text-sm">
@@ -427,6 +431,7 @@ export function ItemUnitsPage({
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
+            {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
             <div className="flex flex-col gap-1">
               <Label>Item</Label>
               <Select value={form.itemId} onValueChange={(v) => setForm((f) => ({ ...f, itemId: v }))}>
@@ -548,6 +553,7 @@ export function ItemUnitsPage({
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
+            {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
             <div className="flex flex-col gap-1">
               <Label>Destination project</Label>
               <Select value={transferProjectId} onValueChange={setTransferProjectId}>

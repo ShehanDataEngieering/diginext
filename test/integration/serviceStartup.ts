@@ -53,7 +53,8 @@ test('built service starts on an owned schema and serves authenticated disposabl
   const database = await createTestDatabase()
   let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
   const child = spawn(process.execPath, [entry, '--disposable'], {
-    env: { PATH: process.env.PATH, DIGINEXT_TEST_CONFIG: resolve(process.env.DIGINEXT_TEST_CONFIG!), DIGINEXT_TEST_SCHEMA: database.schema, PORT: '0' },
+    env: { PATH: process.env.PATH, DIGINEXT_TEST_CONFIG: resolve(process.env.DIGINEXT_TEST_CONFIG!), DIGINEXT_TEST_SCHEMA: database.schema,
+      PORT: '0', SUPABASE_AUTH_KEY: 'synthetic-unrelated-public-key' },
     stdio: ['ignore', 'pipe', 'ignore']
   })
   const exit = once(child, 'exit')
@@ -72,7 +73,7 @@ test('built service starts on an owned schema and serves authenticated disposabl
     account = await createTestAccount()
     const { token } = await signInTestAccount(account.email, account.password)
     const response = await fetch(`${url}/v1/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
-    assert.equal(response.status, 200)
+    assert.equal(response.status, 200, 'disposable service identity must use the explicitly selected project key')
     const dashboard = await response.json()
     assert.equal(dashboard.rows[0].name, 'Built service inventory')
     assert.equal(dashboard.rows[0].totalUnits, 0)

@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { loadTestEnvironment } from '../support/environment'
 import { sourceIdentity } from '../support/sourceIdentity'
+import { copyMutationWorkspace } from '../support/mutationWorkspace'
+import { classifyMutation } from '../support/mutationResult'
 
 loadTestEnvironment()
 if (process.platform === 'linux' && !process.env.DISPLAY) throw new Error('Native search mutations require a display, preferably xvfb-run -a.')
@@ -56,18 +58,13 @@ try {
   if (baseline.status !== 0 || baseline.error) throw new Error('Unmodified native search checks must pass before mutations.')
   for (const mutation of mutations) {
     const workspace = join(directory, mutation.id)
-    mkdirSync(workspace)
-    for (const path of ['src', 'test', 'scripts', 'package.json', 'package-lock.json', 'electron.vite.config.ts', 'service.vite.config.ts', 'tsconfig.json', 'tsconfig.node.json', 'tsconfig.web.json', 'tsconfig.test.json']) cpSync(resolve(path), join(workspace, path), { recursive: true })
-    symlinkSync(resolve('node_modules'), join(workspace, 'node_modules'), 'junction')
-    const source = readFileSync(mutation.file, 'utf8')
+    copyMutationWorkspace(workspace, testedInputs.inputs)
+    const source = readFileSync(join(workspace, mutation.file), 'utf8')
     if (source.split(mutation.before).length !== 2) throw new Error(`Mutation anchor must occur once: ${mutation.id}`)
     const mutated = source.replace(mutation.before, mutation.after)
     writeFileSync(join(workspace, mutation.file), mutated)
     const result = run(workspace, mutation.pattern)
-    const output = `${result.stdout}${result.stderr}`
-    const outcome = (result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' || output.includes('testTimeoutFailure') ? 'timed-out'
-      : result.error || /ECONNRESET|ECONNREFUSED|ENOTFOUND|remaining connection slots|too many clients|53300/i.test(output) ? 'invalid'
-        : result.status === 0 ? 'survived' : result.status === 1 && /ERR_ASSERTION|expect\(locator\).*failed/s.test(output) && output.includes(mutation.failure) ? 'killed' : 'invalid'
+    const outcome = classifyMutation(result, mutation.failure)
     outcomes.push({ id: mutation.id, file: mutation.file, outcome, testSelection: mutation.pattern, failureCriterion: mutation.failure, mutatedSha256: createHash('sha256').update(mutated).digest('hex') })
     console.log(`${outcome}: ${mutation.id}`)
   }

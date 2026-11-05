@@ -18,7 +18,7 @@ Renderer code calls `window.api` through preload; it does not access Node, files
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
 
-The dashboard rollup now reads through an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary and the remaining workflow migration. Unit drill-down and other desktop actions retain their main-process implementation for now.
+The dashboard, catalogue, units, projects, assignments and transfer history now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Photos, workbooks, handovers and accounts retain main-process implementations during their separate migration tickets.
 
 ## Local development
 
@@ -69,6 +69,8 @@ Service-backed tests now require an explicitly selected, guarded disposable conf
 The additional native authorization suite and scoped mutations are `test:desktop:authorization` and `test:mutation:authorization`; both require the disposable configuration and a native display, preferably `xvfb-run -a` on Linux. The mutation command first runs the unmodified authorization suite.
 
 `test:service` checks direct authenticated HTTP and guarded executable startup. `test:desktop:service` covers the real dashboard service journey and failure/retry paths; `test:mutation:service` first runs its unmodified checks, then targeted regressions. These commands require the guarded disposable configuration; native/mutation commands also need a display. All test service listeners bind ephemeral loopback ports and use owned fixtures. Search checks are `test:desktop:search` and `test:mutation:search`.
+
+`test:service:inventory` checks direct inventory HTTP authorization and persisted state. `test:desktop:inventory-service` runs native create/edit/delete, manual-unit, assignment/return, closeout and save-recovery journeys. `test:mutation:inventory-service` runs those baselines, executable startup and managed photo compatibility before its targeted regressions. Use the same guarded configuration and an isolated display.
 
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 

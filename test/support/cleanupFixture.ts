@@ -1,6 +1,7 @@
 import { readFileSync, unlinkSync } from 'node:fs'
 import { PostgresAdapter } from '../../src/main/db/postgresAdapter'
 import { loadTestEnvironment } from './environment'
+import { removeTestPhoto } from './photo'
 
 async function main(): Promise<void> {
   const values = loadTestEnvironment()
@@ -21,8 +22,7 @@ async function main(): Promise<void> {
         if (!(await fetch(url, { method: 'DELETE', headers })).ok) throw new Error('Auth fixture cleanup failed.')
       }
     } else if (fixture.kind === 'photo' && /^photo-\d+-[a-f0-9]{8}\.(png|jpe?g|gif|webp|bmp)$/.test(fixture.id)) {
-      const response = await fetch(`${values.SUPABASE_URL}/storage/v1/object/photos/${fixture.id}`, { method: 'DELETE', headers })
-      if (!response.ok) throw new Error('Photo fixture cleanup failed.')
+      await removeTestPhoto(fixture.id)
     } else { throw new Error('Unrecognized owned fixture; refusing cleanup.') }
     unlinkSync(path)
     console.log(`Owned ${fixture.kind} fixture removed.`)

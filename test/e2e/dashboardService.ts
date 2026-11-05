@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import { expect } from 'playwright/test'
 import { launchTestDesktop } from '../support/desktop'
 import { signInDesktop } from '../support/desktopAuthorization'
+import { signInTestAccount } from '../support/authAccount'
+import { startTestService } from '../support/service'
 
 test('native dashboard reads its real inventory through the authenticated HTTP service', { timeout: 180_000 }, async () => {
   const desktop = await launchTestDesktop()
@@ -76,7 +78,7 @@ test('native disposable dashboard refuses an off-loopback service before sending
   } catch (error) { throw desktop.redact(error) } finally { await desktop.cleanup() }
 })
 
-test('native dashboard reports a stopped service while unmigrated inventory actions still work', { timeout: 180_000 }, async () => {
+test('native dashboard and catalogue report a stopped service without a database fallback', { timeout: 180_000 }, async () => {
   const desktop = await launchTestDesktop()
   try {
     await signInDesktop(desktop)
@@ -89,11 +91,19 @@ test('native dashboard reports a stopped service while unmigrated inventory acti
     assert.match(failed.error ?? '', /Inventory service is unavailable/)
     await desktop.page.reload()
     await expect(desktop.page.getByRole('alert')).toContainText('Inventory service is unavailable', { timeout: 30_000 })
-    const items = await desktop.page.evaluate(async () => {
-      await window.api.items.create({ category: 'Test', name: 'Unmigrated catalogue remains usable', initialStock: 0 })
-      return window.api.items.list()
+    const write = await desktop.page.evaluate(async () => {
+      try { await window.api.items.create({ category: 'Test', name: 'Unavailable service item', initialStock: 0 }); return 'saved' }
+      catch (error) { return error instanceof Error ? error.message : String(error) }
     })
-    assert.equal(items[0].name, 'Unmigrated catalogue remains usable')
+    assert.match(write, /Inventory service is unavailable/, 'catalogue writes must not fall back to the desktop database')
+    const recovery = await startTestService(desktop.database.db)
+    try {
+      const { token } = await signInTestAccount(desktop.email, desktop.password)
+      desktop.protectSecret(token)
+      const response = await fetch(`${recovery.url}/v1/items`, { headers: { Authorization: `Bearer ${token}` } })
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), [], 'an unavailable service must not persist a fallback catalogue write')
+    } finally { await recovery.cleanup() }
   } catch (error) { throw desktop.redact(error) } finally { await desktop.cleanup() }
 })
 
@@ -114,7 +124,11 @@ test('native dashboard explains identity rejection at the service boundary', { t
     assert.equal(result.data, null, 'service identity rejection must never be a successful load')
     assert.match(result.error ?? '', /Sign out and sign in again/)
     assert.equal(desktop.service.requests.some((request) => request.bearer), true)
-    assert.deepEqual(await desktop.page.evaluate(() => window.api.items.list()), [])
+    const catalogue = await desktop.page.evaluate(async () => {
+      try { await window.api.items.list(); return 'loaded' }
+      catch (error) { return error instanceof Error ? error.message : String(error) }
+    })
+    assert.match(catalogue, /Sign out and sign in again/, 'catalogue reads must retain independent service verification')
   } catch (error) { throw desktop.redact(error) } finally { await desktop.cleanup() }
 })
 
@@ -123,7 +137,7 @@ test('native dashboard reports a failed service read and retries without false e
   try {
     await signInDesktop(desktop)
     await desktop.page.evaluate(() => window.api.items.create({ category: 'Test', name: 'Recovered service harness', initialStock: 0 }))
-    // This column is used by the rollup, not the still-local unit drill-down.
+    // This column is used by the rollup, not the unit drill-down query.
     // Break only this run's real service query, without replacing the application action.
     await desktop.database.db.exec('ALTER TABLE projects RENAME COLUMN status TO unavailable_status')
     const failed = await desktop.page.evaluate(async () => {

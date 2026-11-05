@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { operationErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
 import {
   Archive,
@@ -81,7 +82,7 @@ export function ProjectsPage({
     try {
       setProjects(await window.api.projects.list())
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
@@ -90,11 +91,13 @@ export function ProjectsPage({
   }, [])
 
   function openCreate(): void {
+    setError(null)
     setForm(emptyForm)
     setDialogProject('new')
   }
 
   function openEdit(project: Project): void {
+    setError(null)
     setForm({
       name: project.name,
       location: project.location ?? '',
@@ -124,7 +127,7 @@ export function ProjectsPage({
       setDialogProject(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -147,7 +150,7 @@ export function ProjectsPage({
       await window.api.projects.setStatus(project.id, next)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
@@ -164,7 +167,7 @@ export function ProjectsPage({
       setNotice(`Exported "${project.name}" to ${result.filePath}`)
       toast.success(`Exported "${project.name}"`, { description: result.filePath })
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setExportingId(null)
     }
@@ -191,7 +194,7 @@ export function ProjectsPage({
         toast.success(`Imported "${summary.projectName}"`, { description: parts || 'No changes detected.' })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setImporting(false)
     }
@@ -209,6 +212,7 @@ export function ProjectsPage({
   }
 
   async function openTransferUnits(project: Project): Promise<void> {
+    setError(null)
     setTransferProject(project)
     setSelectedUnitIds(new Set())
     setBulkDestProjectId(UNASSIGNED)
@@ -216,7 +220,7 @@ export function ProjectsPage({
       const units = await window.api.itemUnits.list({ projectId: project.id })
       setTransferUnits(units)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
@@ -255,13 +259,14 @@ export function ProjectsPage({
       setTransferProject(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setBulkTransferring(false)
     }
   }
 
   async function openAssignUnits(project: Project): Promise<void> {
+    setError(null)
     setAssignProject(project)
     setSelectedAssignUnitIds(new Set())
     try {
@@ -281,7 +286,7 @@ export function ProjectsPage({
         )
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     }
   }
 
@@ -316,7 +321,7 @@ export function ProjectsPage({
       setAssignProject(null)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(operationErrorMessage(err))
     } finally {
       setAssigning(false)
     }
@@ -367,7 +372,7 @@ export function ProjectsPage({
         </div>
       </div>
 
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && dialogProject === null && transferProject === null && assignProject === null && <p role="alert" className="text-destructive text-sm">{error}</p>}
       {notice && <p className="text-sm text-emerald-600">{notice}</p>}
 
       <div
@@ -575,6 +580,7 @@ export function ProjectsPage({
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
+            {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
             <div className="flex flex-col gap-1">
               <Label htmlFor="project-name">Name</Label>
               <Input
@@ -636,6 +642,7 @@ export function ProjectsPage({
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
+            {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
             <div className="max-h-80 overflow-y-auto rounded-md border">
               <Table>
                 <TableHeader>
@@ -715,6 +722,7 @@ export function ProjectsPage({
           </SheetHeader>
 
           <SheetBody className="rounded-none border-0 p-0">
+            {error && <p role="alert" className="p-4 text-destructive text-sm">{error}</p>}
             {groupedAssignUnits.map(([itemId, group]) => (
               <div key={itemId} className="border-b last:border-b-0">
                 <div className="bg-muted/50 px-3 py-1.5 text-sm font-medium">

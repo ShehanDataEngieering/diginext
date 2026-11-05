@@ -21,24 +21,26 @@ import type {
   ProjectInput,
   ProjectStatus
 } from '../../shared/ipc'
+import { getProjectById } from '../db/repositories/projects'
+import { listItems } from '../db/repositories/items'
+import { listItemUnits } from '../db/repositories/itemUnits'
 import {
-  createProject,
-  getProjectById,
-  listProjects,
-  setProjectStatus,
-  updateProject
-} from '../db/repositories/projects'
-import { createItem, deleteItem, listItems, updateItem } from '../db/repositories/items'
-import {
-  createItemUnit,
-  deleteItemUnit,
-  getItemUnitById,
-  listItemUnits,
-  moveUnits,
-  updateItemUnit
-} from '../db/repositories/itemUnits'
-import { fetchDashboard } from '../service/inventoryClient'
-import { listTransfers, getTransfersByProject } from '../db/repositories/transfers'
+  fetchDashboard,
+  createItem as createServiceItem,
+  listItems as listServiceItems,
+  updateItem as updateServiceItem,
+  deleteItem as deleteServiceItem,
+  createProject as createServiceProject,
+  listProjects as listServiceProjects,
+  updateProject as updateServiceProject,
+  setProjectStatus as setServiceProjectStatus,
+  createItemUnit as createServiceUnit,
+  listItemUnits as listServiceUnits,
+  updateItemUnit as updateServiceUnit,
+  deleteItemUnit as deleteServiceUnit,
+  moveItemUnits as moveServiceUnits,
+  listTransfers as listServiceTransfers
+} from '../service/inventoryClient'
 import { listHandovers, getHandoversByProject, createHandover, getHandoverById } from '../db/repositories/handovers'
 import {
   listPhotoLog,
@@ -56,14 +58,6 @@ const EXPORT_DIR_NAME = 'Diginext Inventory Exports'
 
 function exportDirectory(): string {
   return join(app.getPath('documents'), EXPORT_DIR_NAME)
-}
-
-function toUserMessage(error: unknown, context: 'delete-item'): string {
-  const message = error instanceof Error ? error.message : String(error)
-  if (context === 'delete-item' && (message.includes('FOREIGN KEY constraint failed') || message.includes('violates foreign key constraint'))) {
-    return 'This item type still has units recorded against it. Remove or reassign those units first.'
-  }
-  return message
 }
 
 export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessions): void {
@@ -86,60 +80,38 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
   handleProtected(IPC_CHANNELS.dbListBackups, () => [])
   handleProtected(IPC_CHANNELS.dbRestoreBackup, () => { throw new Error('Backup restore not supported for Supabase — use Supabase dashboard') })
 
-  handleProtected(IPC_CHANNELS.projectsList, () => listProjects(db))
-  handleProtected(IPC_CHANNELS.projectsCreate, (_event, input: ProjectInput) => createProject(db, input))
-  handleProtected(IPC_CHANNELS.projectsUpdate, (_event, id: number, input: ProjectInput) =>
-    updateProject(db, id, input)
+  handleProtected(IPC_CHANNELS.projectsList, ({ accessToken }) => listServiceProjects(accessToken))
+  handleProtected(IPC_CHANNELS.projectsCreate, ({ accessToken }, input: ProjectInput) => createServiceProject(accessToken, input))
+  handleProtected(IPC_CHANNELS.projectsUpdate, ({ accessToken }, id: number, input: ProjectInput) =>
+    updateServiceProject(accessToken, id, input)
   )
-  handleProtected(IPC_CHANNELS.projectsSetStatus, (_event, id: number, status: ProjectStatus) =>
-    setProjectStatus(db, id, status)
+  handleProtected(IPC_CHANNELS.projectsSetStatus, ({ accessToken }, id: number, status: ProjectStatus) =>
+    setServiceProjectStatus(accessToken, id, status)
   )
 
-  handleProtected(IPC_CHANNELS.itemsList, () => listItems(db))
-  handleProtected(IPC_CHANNELS.itemsCreate, (_event, input: ItemInput) => createItem(db, input))
-  handleProtected(IPC_CHANNELS.itemsUpdate, (_event, id: number, input: ItemInput) =>
-    updateItem(db, id, input)
+  handleProtected(IPC_CHANNELS.itemsList, ({ accessToken }) => listServiceItems(accessToken))
+  handleProtected(IPC_CHANNELS.itemsCreate, ({ accessToken }, input: ItemInput) => createServiceItem(accessToken, input))
+  handleProtected(IPC_CHANNELS.itemsUpdate, ({ accessToken }, id: number, input: ItemInput) =>
+    updateServiceItem(accessToken, id, input)
   )
-  handleProtected(IPC_CHANNELS.itemsDelete, (_event, id: number) => {
-    try {
-      return deleteItem(db, id)
-    } catch (error) {
-      throw new Error(toUserMessage(error, 'delete-item'))
-    }
-  })
+  handleProtected(IPC_CHANNELS.itemsDelete, ({ accessToken }, id: number) => deleteServiceItem(accessToken, id))
 
-  handleProtected(IPC_CHANNELS.itemUnitsList, (_event, filter?: ItemUnitFilter) =>
-    listItemUnits(db, filter)
+  handleProtected(IPC_CHANNELS.itemUnitsList, ({ accessToken }, filter?: ItemUnitFilter) =>
+    listServiceUnits(accessToken, filter)
   )
-  handleProtected(IPC_CHANNELS.itemUnitsCreate, (_event, input: ItemUnitInput) =>
-    createItemUnit(db, input)
+  handleProtected(IPC_CHANNELS.itemUnitsCreate, ({ accessToken }, input: ItemUnitInput) =>
+    createServiceUnit(accessToken, input)
   )
-  handleProtected(IPC_CHANNELS.itemUnitsUpdate, async (_event, id: number, input: ItemUnitInput) => {
-    const previous = await getItemUnitById(db, id)
-    const updated = await updateItemUnit(db, id, input)
-    // Delete the storage objects for photos that were removed from the gallery
-    // (present before, absent after). The cover is part of photoRefs, so this
-    // covers it too.
-    if (previous) {
-      const kept = new Set(updated.photoRefs)
-      for (const ref of previous.photoRefs) {
-        if (!kept.has(ref)) await deleteManagedPhoto(ref)
-      }
-    }
-    return updated
+  handleProtected(IPC_CHANNELS.itemUnitsUpdate, async ({ accessToken }, id: number, input: ItemUnitInput) => {
+    const { unit, removedPhotoRefs } = await updateServiceUnit(accessToken, id, input)
+    for (const ref of removedPhotoRefs) await deleteManagedPhoto(ref)
+    return unit
   })
-  handleProtected(IPC_CHANNELS.itemUnitsDelete, async (_event, id: number) => {
-    const existing = await getItemUnitById(db, id)
-    await deleteItemUnit(db, id)
-    if (existing) {
-      // Clean up every gallery photo. Fall back to the cover for legacy units
-      // that have a photoEvidenceRef but no gallery rows.
-      const refs = new Set(existing.photoRefs)
-      if (existing.photoEvidenceRef) refs.add(existing.photoEvidenceRef)
-      for (const ref of refs) await deleteManagedPhoto(ref)
-    }
+  handleProtected(IPC_CHANNELS.itemUnitsDelete, async ({ accessToken }, id: number) => {
+    const { removedPhotoRefs } = await deleteServiceUnit(accessToken, id)
+    for (const ref of removedPhotoRefs) await deleteManagedPhoto(ref)
   })
-  handleProtected(IPC_CHANNELS.itemUnitsMove, (_event, input: MoveUnitsInput) => moveUnits(db, input))
+  handleProtected(IPC_CHANNELS.itemUnitsMove, ({ accessToken }, input: MoveUnitsInput) => moveServiceUnits(accessToken, input))
 
   handleProtected(IPC_CHANNELS.dashboardRollup, ({ accessToken }) => fetchDashboard(accessToken))
 
@@ -257,9 +229,9 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
     return canceled || filePaths.length === 0 ? null : filePaths[0]
   })
 
-  handleProtected(IPC_CHANNELS.transfersList, () => listTransfers(db))
-  handleProtected(IPC_CHANNELS.transfersByProject, (_event, projectId: number) =>
-    getTransfersByProject(db, projectId)
+  handleProtected(IPC_CHANNELS.transfersList, ({ accessToken }) => listServiceTransfers(accessToken))
+  handleProtected(IPC_CHANNELS.transfersByProject, ({ accessToken }, projectId: number) =>
+    listServiceTransfers(accessToken, projectId)
   )
 
   handleProtected(IPC_CHANNELS.handoversList, () => listHandovers(db))

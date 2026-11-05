@@ -37,7 +37,10 @@
     "test:mutation:search": "node --import tsx test/mutation/serialSearch.ts",
     "test:service": "node --import tsx --test test/integration/dashboardService.ts test/integration/serviceStartup.ts",
     "test:desktop:service": "node --import tsx --test test/e2e/dashboardService.ts",
-    "test:mutation:service": "node --import tsx test/mutation/dashboardService.ts"
+    "test:mutation:service": "node --import tsx test/mutation/dashboardService.ts",
+    "test:service:inventory": "node --import tsx --test test/integration/inventoryService.ts",
+    "test:desktop:inventory-service": "node --import tsx --test test/e2e/inventoryService.ts",
+    "test:mutation:inventory-service": "node --import tsx test/mutation/inventoryService.ts"
   },
   "author": "",
   "license": "UNLICENSED",
