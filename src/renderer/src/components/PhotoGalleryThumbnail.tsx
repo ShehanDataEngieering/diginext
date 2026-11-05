@@ -3,25 +3,11 @@
 // through every photo. Resolves opaque refs to data URLs via `photos:read`.
 // Renders a muted placeholder for units with no manageable photo (empty list,
 // or only an old free-text reference from the spreadsheet days).
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-
-function useDataUrl(reference: string | null): string | null {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    setUrl(null)
-    if (!reference) return
-    window.api.photos.read(reference).then((u) => {
-      if (!cancelled) setUrl(u)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [reference])
-  return url
-}
+import { useManagedPhoto } from '@/lib/useManagedPhoto'
+import { PhotoReadError } from './PhotoReadError'
 
 export function PhotoGalleryThumbnail({
   references,
@@ -35,10 +21,13 @@ export function PhotoGalleryThumbnail({
   const [index, setIndex] = useState(0)
 
   const cover = references[0] ?? null
-  const coverUrl = useDataUrl(cover)
+  const coverPhoto = useManagedPhoto(cover)
+  const coverUrl = coverPhoto.url
   const activeRef = references[index] ?? cover
-  const activeUrl = useDataUrl(open ? activeRef : null)
+  const activePhoto = useManagedPhoto(open ? activeRef : null)
+  const activeUrl = activePhoto.url
 
+  if (coverPhoto.error) return <PhotoReadError error={coverPhoto.error} retry={coverPhoto.retry} />
   if (!coverUrl) {
     return (
       <div className="text-muted-foreground/50 flex size-10 items-center justify-center rounded border border-dashed">
@@ -80,7 +69,7 @@ export function PhotoGalleryThumbnail({
             </DialogTitle>
           </DialogHeader>
           <div className="relative">
-            {activeUrl ? (
+            {activePhoto.error ? <PhotoReadError error={activePhoto.error} retry={activePhoto.retry} /> : activeUrl ? (
               <img src={activeUrl} alt={label} className="max-h-[70vh] w-full rounded object-contain" />
             ) : (
               <div className="text-muted-foreground flex h-64 items-center justify-center">Loading…</div>
@@ -133,14 +122,14 @@ function GalleryStripThumb({
   active: boolean
   onClick: () => void
 }): React.JSX.Element {
-  const url = useDataUrl(reference)
+  const { url, error } = useManagedPhoto(reference)
   return (
     <button
       type="button"
       onClick={onClick}
       className={`size-12 overflow-hidden rounded border ${active ? 'ring-primary ring-2' : ''}`}
     >
-      {url ? (
+      {error ? <span role="alert" className="text-xs text-destructive">Photo unavailable</span> : url ? (
         <img src={url} alt="" className="size-full object-cover" />
       ) : (
         <div className="bg-muted size-full" />

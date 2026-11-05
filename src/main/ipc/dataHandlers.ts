@@ -42,17 +42,13 @@ import {
   listTransfers as listServiceTransfers
 } from '../service/inventoryClient'
 import { listHandovers, getHandoversByProject, createHandover, getHandoverById } from '../db/repositories/handovers'
-import {
-  listPhotoLog,
-  createPhotoLogEntry,
-  deletePhotoLogEntry,
-  getPhotoLogEntryById,
-  setPhotoLogProject
-} from '../db/repositories/photoLog'
+import { listPhotoLog } from '../db/repositories/photoLog'
 import { buildProjectInventoryWorkbook, exportFileName } from '../excel/exportProjectSheet'
 import { buildHandoverWorkbook, handoverExportFileName, type HandoverUnitData } from '../excel/exportHandoverSheet'
 import { importAndReconcile } from '../excel/importAndReconcile'
-import { deleteManagedPhoto, importPhoto, readPhotoDataUrl } from '../photos/photoStore'
+import { readPhotoUpload } from '../photos/photoStore'
+import { cleanupPhoto, fetchPhoto, fetchPhotoBuffer, uploadPhoto, listPhotoLog as listServicePhotoLog, createPhotoLogEntry as createServicePhotoLog,
+  deletePhotoLogEntry as deleteServicePhotoLog, setPhotoLogProject as setServicePhotoLogProject } from '../service/photoClient'
 
 const EXPORT_DIR_NAME = 'Diginext Inventory Exports'
 
@@ -104,28 +100,27 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
   )
   handleProtected(IPC_CHANNELS.itemUnitsUpdate, async ({ accessToken }, id: number, input: ItemUnitInput) => {
     const { unit, removedPhotoRefs } = await updateServiceUnit(accessToken, id, input)
-    for (const ref of removedPhotoRefs) await deleteManagedPhoto(ref)
+    for (const ref of removedPhotoRefs) await cleanupPhoto(accessToken, ref)
     return unit
   })
   handleProtected(IPC_CHANNELS.itemUnitsDelete, async ({ accessToken }, id: number) => {
     const { removedPhotoRefs } = await deleteServiceUnit(accessToken, id)
-    for (const ref of removedPhotoRefs) await deleteManagedPhoto(ref)
+    for (const ref of removedPhotoRefs) await cleanupPhoto(accessToken, ref)
   })
   handleProtected(IPC_CHANNELS.itemUnitsMove, ({ accessToken }, input: MoveUnitsInput) => moveServiceUnits(accessToken, input))
 
   handleProtected(IPC_CHANNELS.dashboardRollup, ({ accessToken }) => fetchDashboard(accessToken))
 
-  handleProtected(IPC_CHANNELS.photosImport, async (_event, sourcePath: string): Promise<PhotoImportResult> => {
-    const reference = await importPhoto(sourcePath)
-    return { reference }
+  handleProtected(IPC_CHANNELS.photosImport, async ({ accessToken }, sourcePath: string): Promise<PhotoImportResult> => {
+    return uploadPhoto(accessToken, readPhotoUpload(sourcePath))
   })
-  handleProtected(IPC_CHANNELS.photosRead, async (_event, reference: string): Promise<string | null> => {
-    return readPhotoDataUrl(reference)
+  handleProtected(IPC_CHANNELS.photosRead, async ({ accessToken }, reference: string): Promise<string | null> => {
+    return fetchPhoto(accessToken, reference)
   })
 
   handleProtected(
     IPC_CHANNELS.excelExportProject,
-    async (_event, projectId: number, blank = false): Promise<ExportProjectResult> => {
+    async ({ accessToken }, projectId: number, blank = false): Promise<ExportProjectResult> => {
       const project = await getProjectById(db, projectId)
       if (!project) throw new Error(`Project ${projectId} not found`)
 
@@ -151,7 +146,7 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
           existingWorkbook = new ExcelJS.Workbook()
           await existingWorkbook.xlsx.readFile(target)
         }
-        const workbook = await buildProjectInventoryWorkbook(project, items, units, photoLog, existingWorkbook, blank)
+        const workbook = await buildProjectInventoryWorkbook((ref) => fetchPhotoBuffer(accessToken, ref), project, items, units, photoLog, existingWorkbook, blank)
         await workbook.xlsx.writeFile(target)
       }
 
@@ -181,7 +176,7 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
 
   handleProtected(
     IPC_CHANNELS.excelExportHandover,
-    async (_event, handoverId: number): Promise<ExportProjectResult> => {
+    async ({ accessToken }, handoverId: number): Promise<ExportProjectResult> => {
       const handover = await getHandoverById(db, handoverId)
       if (!handover) throw new Error(`Handover ${handoverId} not found`)
 
@@ -204,7 +199,7 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
       const dir = exportDirectory()
       mkdirSync(dir, { recursive: true })
 
-      const workbook = await buildHandoverWorkbook(handover, unitPhotoMap, photoLog)
+      const workbook = await buildHandoverWorkbook((ref) => fetchPhotoBuffer(accessToken, ref), handover, unitPhotoMap, photoLog)
       const filePath = join(dir, handoverExportFileName(handover))
       try {
         await workbook.xlsx.writeFile(filePath)
@@ -242,17 +237,13 @@ export function registerDataHandlers(db: DatabaseAdapter, sessions: DesktopSessi
     createHandover(db, input)
   )
 
-  handleProtected(IPC_CHANNELS.photoLogList, () => listPhotoLog(db))
-  handleProtected(IPC_CHANNELS.photoLogCreate, (_event, input: PhotoLogEntryInput) =>
-    createPhotoLogEntry(db, input)
+  handleProtected(IPC_CHANNELS.photoLogList, ({ accessToken }) => listServicePhotoLog(accessToken))
+  handleProtected(IPC_CHANNELS.photoLogCreate, ({ accessToken }, input: PhotoLogEntryInput) =>
+    createServicePhotoLog(accessToken, input)
   )
-  handleProtected(IPC_CHANNELS.photoLogDelete, async (_event, id: number) => {
-    const existing = await getPhotoLogEntryById(db, id)
-    await deletePhotoLogEntry(db, id)
-    if (existing) await deleteManagedPhoto(existing.photoEvidenceRef)
-  })
+  handleProtected(IPC_CHANNELS.photoLogDelete, ({ accessToken }, id: number) => deleteServicePhotoLog(accessToken, id))
   handleProtected(
     IPC_CHANNELS.photoLogSetProject,
-    (_event, id: number, projectId: number | null) => setPhotoLogProject(db, id, projectId)
+    ({ accessToken }, id: number, projectId: number | null) => setServicePhotoLogProject(accessToken, id, projectId)
   )
 }

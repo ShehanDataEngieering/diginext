@@ -1,4 +1,5 @@
 import type { DatabaseAdapter } from '../adapter'
+import { protectPhotoReferences } from './photoObjects'
 import type { PhotoLogEntry, PhotoLogEntryInput } from '../../../shared/ipc'
 
 interface PhotoLogRow {
@@ -36,14 +37,17 @@ export async function createPhotoLogEntry(
   db: DatabaseAdapter,
   input: PhotoLogEntryInput
 ): Promise<PhotoLogEntry> {
-  const result = await db.query(
-    'INSERT INTO photo_log (label, photo_evidence_ref, project_id) VALUES (?, ?, ?) RETURNING id',
-    [input.label, input.photoEvidenceRef, input.projectId]
-  )
-  const id = Number((result.rows[0] as unknown as { id: number }).id)
-  const created = await getPhotoLogEntryById(db, id)
-  if (!created) throw new Error('Failed to create photo log entry')
-  return created
+  return db.transaction(async (tx) => {
+    await protectPhotoReferences(tx, [input.photoEvidenceRef])
+    const result = await tx.query(
+      'INSERT INTO photo_log (label, photo_evidence_ref, project_id) VALUES (?, ?, ?) RETURNING id',
+      [input.label, input.photoEvidenceRef, input.projectId]
+    )
+    const id = Number((result.rows[0] as unknown as { id: number }).id)
+    const created = await getPhotoLogEntryById(tx, id)
+    if (!created) throw new Error('Failed to create photo log entry')
+    return created
+  })
 }
 
 export async function getPhotoLogEntryById(db: DatabaseAdapter, id: number): Promise<PhotoLogEntry | null> {

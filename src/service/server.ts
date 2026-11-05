@@ -3,19 +3,24 @@ import type { DatabaseAdapter } from '../main/db/adapter'
 import { verifySession, type SupabaseSessionConfig } from '../main/auth/verifySession'
 import { resolveInventoryOperation } from './inventoryOperations'
 import { RequestError } from './request'
+import { createPhotoStore, type PhotoStorageConfig } from './photoStore'
+import { resolvePhotoOperation } from './photoOperations'
+import { PhotoReferenceUnavailableError } from '../main/db/repositories/photoObjects'
 
 interface InventoryServiceOptions {
   db: DatabaseAdapter
   auth: SupabaseSessionConfig
+  storage?: PhotoStorageConfig
 }
 
 /** One authentication and response boundary around complete inventory operations. */
 export function createInventoryServer(options: InventoryServiceOptions) {
+  const photos = options.storage ? createPhotoStore(options.storage) : undefined
   return createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (request, response) => {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = await resolveInventoryOperation(request)
+      const operation = await resolvePhotoOperation(request, photos) ?? await resolveInventoryOperation(request)
       if (!operation) {
         response.writeHead(404).end(JSON.stringify({ error: 'Operation not found.' }))
         return
@@ -31,6 +36,10 @@ export function createInventoryServer(options: InventoryServiceOptions) {
       if (payload === undefined) throw new Error('Inventory operation returned no result.')
       response.writeHead(operation.successStatus).end(payload)
     } catch (error) {
+      if (error instanceof PhotoReferenceUnavailableError) {
+        response.writeHead(409).end(JSON.stringify({ error: error.message }))
+        return
+      }
       if (error instanceof RequestError) {
         response.writeHead(error.status).end(JSON.stringify({ error: error.message }))
         return

@@ -251,6 +251,18 @@ export interface PhotoImportResult {
   reference: string
 }
 
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024
+export const PHOTO_MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+  '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp'
+}
+
+// Image content sent from trusted main; local filesystem paths never cross HTTP.
+export interface PhotoUploadInput {
+  extension: string
+  dataBase64: string
+}
+
 export interface Transfer {
   id: number
   date: string

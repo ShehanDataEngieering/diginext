@@ -19,7 +19,7 @@ import { utils, writeFile } from 'xlsx'
 import { createTestDatabase } from '../support/database'
 import { join } from 'path'
 import { PostgresAdapter } from '../../src/main/db/postgresAdapter'
-import { applySchema } from '../../src/main/db/schema'
+import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
 import { createItem, deleteItem } from '../../src/main/db/repositories/items'
 import { createProject, setProjectStatus } from '../../src/main/db/repositories/projects'
 import {
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
   const { db } = database
   const directory = mkdtempSync(join(tmpdir(), 'diginext-unit-flows-'))
   try {
-    await applySchema(db)
+    await upgradePostgresDatabase(db)
 
     // -----------------------------------------------------------------------
     // Fixtures

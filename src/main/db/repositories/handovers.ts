@@ -1,4 +1,5 @@
 import type { DatabaseAdapter } from '../adapter'
+import { protectPhotoReferences } from './photoObjects'
 import { HANDOVER_ACTIONS } from '../../../shared/ipc'
 import type { Handover, HandoverInput, HandoverItem } from '../../../shared/ipc'
 
@@ -133,6 +134,13 @@ function appendCondition(remarks: string | null, condition: string | null, date:
  */
 export async function createHandover(db: DatabaseAdapter, input: HandoverInput): Promise<Handover> {
   const handoverId = await db.transaction(async (tx) => {
+    // Unit saves acquire the unit row before photo locks. Match that order
+    // before signature protection or handover-item foreign-key checks.
+    const unitIds = [...new Set(input.items.map((item) => item.itemUnitId))].sort((a, b) => a - b)
+    if (unitIds.length) {
+      await tx.query(`SELECT id FROM item_units WHERE id IN (${unitIds.map(() => '?').join(', ')}) ORDER BY id FOR UPDATE`, unitIds)
+    }
+    await protectPhotoReferences(tx, [input.signatureRef])
     const result = await tx.query(
       `INSERT INTO handovers (project_id, handover_date, handed_over_by, received_by, notes, signature_ref)
        VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,

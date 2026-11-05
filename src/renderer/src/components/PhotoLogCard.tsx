@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Camera, Download, Trash2 } from 'lucide-react'
 import type { PhotoLogEntry } from '@shared/ipc'
+import { useManagedPhoto } from '@/lib/useManagedPhoto'
+import { PhotoReadError } from './PhotoReadError'
 import {
   Dialog,
   DialogContent,
@@ -28,22 +30,12 @@ export function PhotoLogCard({
   onDelete: (id: number) => void
   showProject?: boolean
 }): React.JSX.Element {
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
+  const { url: dataUrl, error, retry } = useManagedPhoto(entry.photoEvidenceRef)
   const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    setDataUrl(null)
-    window.api.photos.read(entry.photoEvidenceRef).then((url) => {
-      if (!cancelled) setDataUrl(url)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [entry.photoEvidenceRef])
 
   return (
     <div className="flex w-full max-w-[360px] flex-col gap-2 rounded-md border border-[#E5E5E5] bg-white p-2 transition-shadow duration-150 hover:shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      {error && <PhotoReadError error={error} retry={retry} />}
       <button
         type="button"
         onClick={() => dataUrl && setOpen(true)}

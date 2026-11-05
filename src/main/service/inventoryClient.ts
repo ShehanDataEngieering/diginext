@@ -18,7 +18,7 @@ function serviceUrl(path: string): string {
 }
 
 /** Only the staff access token crosses HTTP; privileged desktop configuration stays here. */
-async function requestInventory(accessToken: string, path: string, method = 'GET', body?: unknown): Promise<unknown> {
+export async function requestInventory(accessToken: string, path: string, method = 'GET', body?: unknown): Promise<unknown> {
   const url = serviceUrl(path)
   let response: Response
   try {

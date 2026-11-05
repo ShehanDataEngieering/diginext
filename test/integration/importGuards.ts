@@ -17,7 +17,7 @@ import { createTestDatabase } from '../support/database'
 import { join } from 'path'
 import { utils, writeFile } from 'xlsx'
 import type { PostgresAdapter } from '../../src/main/db/postgresAdapter'
-import { applySchema } from '../../src/main/db/schema'
+import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
 import { createProject } from '../../src/main/db/repositories/projects'
 import { createItem } from '../../src/main/db/repositories/items'
 import { createItemUnit, getItemUnitById } from '../../src/main/db/repositories/itemUnits'
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
   const { db } = database
   workbookDirectory = mkdtempSync(join(tmpdir(), 'diginext-import-guards-'))
   try {
-    await applySchema(db)
+    await upgradePostgresDatabase(db)
 
     const alpha = await createProject(db, { name: 'Alpha', location: null, updatedBy: null, lastUpdatedDate: null })
     const beta = await createProject(db, { name: 'Beta', location: null, updatedBy: null, lastUpdatedDate: null })

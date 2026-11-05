@@ -1,4 +1,5 @@
 import type { DatabaseAdapter } from '../adapter'
+import { protectPhotoReferences } from './photoObjects'
 import type {
   ItemUnit,
   ItemUnitFilter,
@@ -172,6 +173,8 @@ export async function createItemUnit(db: DatabaseAdapter, input: ItemUnitInput):
     const gallery = input.photoRefs
     const cover = gallery !== undefined ? (gallery[0] ?? null) : input.photoEvidenceRef
 
+    await protectPhotoReferences(tx, [...(gallery ?? []), cover])
+
     const result = await tx.query(
       `INSERT INTO item_units (item_id, serial_id, assigned_project_id, audit_date, remarks, status, photo_evidence_ref, retired_from_project_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
@@ -207,7 +210,7 @@ export async function updateItemUnit(
   return db.transaction(async (tx) => {
     // Remember the current item so, if the edit reassigns the unit to a different
     // item type, both items' stock counts can be resynced.
-    const before = (await tx.queryOne('SELECT item_id FROM item_units WHERE id = ?', [id])) as
+    const before = (await tx.queryOne('SELECT item_id FROM item_units WHERE id = ? FOR UPDATE', [id])) as
       | { item_id: number }
       | null
 
@@ -234,6 +237,8 @@ export async function updateItemUnit(
     // omitted, leave the gallery untouched and keep the given cover as-is.
     const gallery = input.photoRefs
     const cover = gallery !== undefined ? (gallery[0] ?? null) : input.photoEvidenceRef
+
+    await protectPhotoReferences(tx, [...(gallery ?? []), cover])
 
     await tx.query(
       `UPDATE item_units

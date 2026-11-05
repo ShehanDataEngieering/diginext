@@ -26,16 +26,17 @@ async function start(): Promise<void> {
 
   const url = new URL(process.env.SUPABASE_URL ?? '')
   const key = process.env.SUPABASE_AUTH_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
+  const storageKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   const database = new URL(process.env.POSTGRES_CONNECTION_STRING ?? '')
   const certificate = database.searchParams.get('sslrootcert') ?? ''
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname !== '/' || !key ||
-      process.env.DATABASE_TYPE !== 'postgres' || database.searchParams.get('sslmode') !== 'verify-full' ||
+      !storageKey || process.env.DATABASE_TYPE !== 'postgres' || database.searchParams.get('sslmode') !== 'verify-full' ||
       !isAbsolute(certificate) || !existsSync(certificate)) throw new Error('Invalid service configuration.')
   const port = Number(process.env.PORT ?? (development ? 3210 : 3000))
   if (!Number.isInteger(port) || port < (disposable ? 0 : 1) || port > 65535) throw new Error('Invalid service port.')
   const host = development || disposable ? '127.0.0.1' : '0.0.0.0'
   const db = await initDb()
-  const server = createInventoryServer({ db, auth: { url: url.origin, key } })
+  const server = createInventoryServer({ db, auth: { url: url.origin, key }, storage: { url: url.origin, key: storageKey } })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(port, host, () => { server.off('error', reject); resolve() })
