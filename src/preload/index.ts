@@ -13,6 +13,8 @@ import {
   ItemInput,
   ItemUnitFilter,
   ItemUnitInput,
+  UnitHistory,
+  UnitCorrectionInput,
   ItemUnitWithDetails,
   MoveUnitsInput,
   MoveUnitsResult,
@@ -22,6 +24,7 @@ import {
   Project,
   ProjectInput,
   ProjectStatus,
+  UnitMovementBatchInput,
   Transfer,
   Vehicle,
   VehicleInput, VehicleHistory, VehicleMoveInput, VehicleCorrectionInput
@@ -65,8 +68,8 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.projectsUpdate, id, input),
     // No delete — see projects repository: archiving (status -> 'completed')
     // is the only supported lifecycle transition besides editing.
-    setStatus: (id: number, status: ProjectStatus): Promise<Project> =>
-      ipcRenderer.invoke(IPC_CHANNELS.projectsSetStatus, id, status)
+    setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput): Promise<Project> =>
+      ipcRenderer.invoke(IPC_CHANNELS.projectsSetStatus, id, status, movement)
   },
   vehicles: {
     correct: (id: number, input: VehicleCorrectionInput): Promise<VehicleHistory> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesCorrect, id, input),
@@ -85,6 +88,9 @@ const api = {
     delete: (id: number): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.itemsDelete, id)
   },
   itemUnits: {
+    correct: (id: number, input: UnitCorrectionInput): Promise<UnitHistory> => ipcRenderer.invoke(IPC_CHANNELS.itemUnitsCorrect, id, input),
+    history: (id: number): Promise<UnitHistory> => ipcRenderer.invoke(IPC_CHANNELS.itemUnitsHistory, id),
+    byProject: (id: number): Promise<UnitHistory[]> => ipcRenderer.invoke(IPC_CHANNELS.itemUnitsByProject, id),
     list: (filter?: ItemUnitFilter): Promise<ItemUnitWithDetails[]> =>
       ipcRenderer.invoke(IPC_CHANNELS.itemUnitsList, filter),
     create: (input: ItemUnitInput): Promise<ItemUnitWithDetails> =>
@@ -106,9 +112,10 @@ const api = {
     importProject: (
       filePath: string,
       expectedProjectId?: number,
-      reconcileOnly?: boolean
+      reconcileOnly?: boolean,
+      movement?: UnitMovementBatchInput
     ): Promise<ImportSummary | null> =>
-      ipcRenderer.invoke(IPC_CHANNELS.excelImportProject, filePath, expectedProjectId, reconcileOnly),
+      ipcRenderer.invoke(IPC_CHANNELS.excelImportProject, filePath, expectedProjectId, reconcileOnly, movement),
     exportHandover: (handoverId: number): Promise<ExportProjectResult> =>
       ipcRenderer.invoke(IPC_CHANNELS.excelExportHandover, handoverId)
   },

@@ -1,10 +1,17 @@
 import type { DatabaseAdapter } from '../db/adapter'
 import type { ImportSummary, ImportDetail } from '../../shared/ipc'
-import { listItemUnits } from '../db/repositories/itemUnits'
+import { deleteItemUnit, listItemUnits } from '../db/repositories/itemUnits'
 import { createTransfer } from '../db/repositories/transfers'
 import { parseImportedSheet } from './parseImportedSheet'
 
 export class WorkbookProjectMismatchError extends Error {}
+export class WorkbookMovementRequiredError extends Error {
+  constructor() { super('Enter actual event date, event order and Assigned By before changing workbook assignments.') }
+}
+export interface ImportMovementContext {
+  eventDate: string
+  record: (tx: DatabaseAdapter, unitId: number, toProjectId: number | null, initial?: boolean) => Promise<void>
+}
 
 interface ProjectRow { id: number; name: string }
 
@@ -111,7 +118,7 @@ async function resolveOrCreateItem(
 
 async function syncInitialStock(db: DatabaseAdapter, itemId: number): Promise<void> {
   const row = await db.queryOne(
-    'SELECT COUNT(*)::int as count FROM item_units WHERE item_id = ?',
+    'SELECT COUNT(*)::int as count FROM item_units WHERE item_id = ? AND NOT is_removed',
     [itemId]
   )
   const count = Number(row?.count ?? 0)
@@ -133,7 +140,8 @@ export async function importAndReconcile(
   // inventory. Structural changes stay explicit: the handover's Action column,
   // or the Item Units / Projects pages.
   reconcileOnly = false,
-  fileContent?: Buffer
+  fileContent?: Buffer,
+  movement?: ImportMovementContext
 ): Promise<ImportSummary | null> {
   const imported = parseImportedSheet(filePath, fileContent)
   if (!imported) return null
@@ -177,7 +185,11 @@ export async function importAndReconcile(
       )
     }
 
-    const allUnits = await listItemUnits(tx)
+    let allUnits = await listItemUnits(tx)
+    const importedSerials = new Set(itemBlocks.flatMap((b) => b.units.flatMap((u) => u.serialId ? [normalizeForMatch(u.serialId)] : [])))
+    const affectedIds = allUnits.filter((u) => u.assignedProjectId === projectId || u.serialId && importedSerials.has(normalizeForMatch(u.serialId))).map((u) => u.id).sort((a, b) => a - b)
+    if (affectedIds.length) await tx.query(`SELECT id FROM item_units WHERE id IN (${affectedIds.map(() => '?').join(', ')}) ORDER BY id FOR UPDATE`, affectedIds)
+    allUnits = await listItemUnits(tx)
 
     // ---- Reconcile-ONLY: annotate existing units, change nothing else -------
     if (reconcileOnly) {
@@ -275,13 +287,15 @@ export async function importAndReconcile(
         )
 
         if (!existingUnit) {
-          await tx.query(
+          const created = await tx.query(
             `INSERT INTO item_units
                (item_id, serial_id, assigned_project_id, status, audit_date, remarks)
-             VALUES (?, ?, ?, 'In Use', ?, ?)`,
+             VALUES (?, ?, ?, 'In Use', ?, ?) RETURNING id`,
             [itemId, importedUnit.serialId, projectId, importedUnit.auditDate, importedUnit.remarks]
           )
 
+          if (!movement) throw new WorkbookMovementRequiredError()
+          await movement.record(tx, created.lastInsertRowid, projectId, true)
           unitsAdded++
           details.push({
             type: 'added',
@@ -309,6 +323,8 @@ export async function importAndReconcile(
             ? (await tx.queryOne('SELECT name FROM projects WHERE id = ?', [existingUnit.assignedProjectId]) as { name: string } | null)
             : null
 
+          if (!movement) throw new WorkbookMovementRequiredError()
+          await movement.record(tx, existingUnit.id, projectId)
           // Set status too, not just the assignment — a unit deployed to a
           // project is In Use, regardless of its prior (e.g. Available) status.
           await tx.query(
@@ -317,7 +333,7 @@ export async function importAndReconcile(
           )
 
           await createTransfer(tx, {
-            date: new Date().toISOString().slice(0, 10),
+            date: movement.eventDate,
             itemId: existingUnit.itemId,
             serialId: existingUnit.serialId,
             qty: 1,
@@ -370,12 +386,14 @@ export async function importAndReconcile(
 
         if (delta > 0) {
           for (let n = 0; n < delta; n++) {
-            await tx.query(
+            const created = await tx.query(
               `INSERT INTO item_units
                  (item_id, serial_id, assigned_project_id, status)
-               VALUES (?, NULL, ?, 'In Use')`,
+               VALUES (?, NULL, ?, 'In Use') RETURNING id`,
               [itemId, projectId]
             )
+            if (!movement) throw new WorkbookMovementRequiredError()
+            await movement.record(tx, created.lastInsertRowid, projectId, true)
           }
           unitsAdded += delta
           details.push({
@@ -386,7 +404,7 @@ export async function importAndReconcile(
           })
         } else if (delta < 0) {
           let removed = 0
-          for (const u of currentAnon) {
+          for (const u of currentAnon.sort((a, b) => a.id - b.id)) {
             if (removed >= Math.abs(delta)) break
             // Skip units referenced in handover_items — deleting them would
             // violate the FK constraint and corrupt the handover record.
@@ -394,7 +412,9 @@ export async function importAndReconcile(
               'SELECT 1 FROM handover_items WHERE item_unit_id = ?', [u.id]
             )
             if (ref) continue
-            await tx.query('DELETE FROM item_units WHERE id = ?', [u.id])
+            if (!movement) throw new WorkbookMovementRequiredError()
+            await movement.record(tx, u.id, null)
+            await deleteItemUnit(tx, u.id)
             removed++
           }
           unitsRemoved += removed

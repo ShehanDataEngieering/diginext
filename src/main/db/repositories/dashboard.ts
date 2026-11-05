@@ -28,7 +28,7 @@ export async function getDashboardRollup(db: DatabaseAdapter): Promise<Dashboard
   // units that happen to share an item and project.
   const { rows: countRows } = await db.query(
     `SELECT item_id, assigned_project_id, status, COUNT(*)::int AS count
-     FROM item_units
+     FROM item_units WHERE NOT is_removed
      GROUP BY item_id, assigned_project_id, status`
   )
   const counts = countRows as unknown as CountRow[]

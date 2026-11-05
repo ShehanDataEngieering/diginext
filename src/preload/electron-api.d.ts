@@ -11,6 +11,8 @@ import type {
   ItemInput,
   ItemUnitFilter,
   ItemUnitInput,
+  UnitHistory,
+  UnitCorrectionInput,
   ItemUnitWithDetails,
   MoveUnitsInput,
   MoveUnitsResult,
@@ -20,6 +22,7 @@ import type {
   Project,
   ProjectInput,
   ProjectStatus,
+  UnitMovementBatchInput,
   Transfer,
   Vehicle,
   VehicleInput, VehicleHistory, VehicleMoveInput, VehicleCorrectionInput
@@ -46,7 +49,7 @@ interface Api {
     list: () => Promise<Project[]>
     create: (input: ProjectInput) => Promise<Project>
     update: (id: number, input: ProjectInput) => Promise<Project>
-    setStatus: (id: number, status: ProjectStatus) => Promise<Project>
+    setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput) => Promise<Project>
   }
   vehicles: {
     correct: (id: number, input: VehicleCorrectionInput) => Promise<VehicleHistory>
@@ -64,6 +67,9 @@ interface Api {
     delete: (id: number) => Promise<void>
   }
   itemUnits: {
+    correct: (id: number, input: UnitCorrectionInput) => Promise<UnitHistory>
+    history: (id: number) => Promise<UnitHistory>
+    byProject: (id: number) => Promise<UnitHistory[]>
     list: (filter?: ItemUnitFilter) => Promise<ItemUnitWithDetails[]>
     create: (input: ItemUnitInput) => Promise<ItemUnitWithDetails>
     update: (id: number, input: ItemUnitInput) => Promise<ItemUnitWithDetails>
@@ -78,7 +84,8 @@ interface Api {
     importProject: (
       filePath: string,
       expectedProjectId?: number,
-      reconcileOnly?: boolean
+      reconcileOnly?: boolean,
+      movement?: UnitMovementBatchInput
     ) => Promise<ImportSummary | null>
     exportHandover: (handoverId: number) => Promise<ExportProjectResult>
   }

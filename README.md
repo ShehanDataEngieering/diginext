@@ -6,10 +6,12 @@ The desktop includes Items, Item Units, Projects, a live dashboard, photo logs, 
 
 Vehicles appears above Settings. Staff can register a vehicle's registration number, type and owner, then assign, transfer or return it with actual event dates, explicit event order, displayed kilometres and Assigned By. Vehicle and project views show separate stays, Project Days and audited corrections. Maintenance, insurance and inspections remain unavailable until their later slices. The mobile scanning website, valuable-equipment checks and email reminders are also still specified in [docs/specs](docs/specs/README.md). Use [GLOSSARY.md](GLOSSARY.md) for domain terms. Open security and correctness findings are recorded in [docs/review-context.md](docs/review-context.md).
 
+Equipment assignment forms, workbook imports and closeouts collect actual Event Date, Event Order and Assigned By. Unit and project history show separate visits and Stockholm Project Days, with audited corrections and explicit unknown legacy starts. Quantity-only equipment retains its manual workflow. See [Ticket 12 evidence](docs/implementation/ticket-12-evidence.md) for the current qualification state.
+
 ## Stack and boundaries
 
 - Electron, React 19 and TypeScript, bundled with electron-vite.
-- PostgreSQL through `pg`, accessed asynchronously in the trusted service and in main for workflows still being migrated.
+- PostgreSQL through `pg`, accessed asynchronously in the trusted service.
 - Supabase Auth and private Storage.
 - Tailwind CSS and shadcn/ui.
 - ExcelJS for styled exports; SheetJS for parsing and sample generation.
@@ -18,14 +20,14 @@ Renderer code calls `window.api` through preload; it does not access Node, files
 
 Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
 
-The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs, vehicle register, workbook imports/exports and handovers now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Main retains local workbook file I/O and the fixed Documents export folder. Account management also uses this service. Startup database configuration and full-environment packaging remain until Ticket 09.
+The dashboard, catalogue, units, projects, assignments, transfer history, photos, photo logs, vehicle register, workbook imports/exports and handovers now use an independently authenticated Node HTTP service. The [service architecture and local/hosting commands](docs/architecture/trusted-inventory-service.md) describe that boundary. Main retains local workbook file I/O and the fixed Documents export folder. Account management also uses this service. Desktop startup uses public configuration only; migrations and optional seeding run in the trusted service.
 
 ## Local development
 
-Install dependencies with `npm install`. Configuration is separated into two git-ignored private files:
+Install dependencies with `npm install`. Desktop and service development select mode-specific git-ignored configuration:
 
 - `.env.development.local` — used by `npm run dev` for both Electron and the renderer.
-- `.env.production.local` — used for production builds/preview and copied as the packaged runtime's environment file.
+- `.env.production.local` — used for production builds/preview; only the four allowlisted public values below enter desktop resources. No environment file is packaged.
 
 `npm run preview` rebuilds the production bundle first so it cannot reuse a stale development main process with production renderer assets.
 
@@ -33,17 +35,17 @@ The original `.env` is preserved as a legacy production copy and is no longer th
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_TYPE` | Set to `postgres`; it must be explicit because the adapter's legacy default is unsupported. |
+| `DATABASE_TYPE` | Trusted service only; explicitly `postgres`. |
 | `DIGINEXT_DEV_PROJECT_REF` | Development project identity, used to check database and API isolation. |
-| `POSTGRES_CONNECTION_STRING` | Trusted-runtime PostgreSQL connection; retained by main for workflows still being migrated. |
-| `SUPABASE_URL` | Supabase project URL for Auth and trusted-service Storage. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Private service Storage/Auth admin key; desktop startup configuration still requires it until Ticket 09. The existing name accepts a new secret key or legacy service-role key. |
+| `POSTGRES_CONNECTION_STRING` | Trusted service PostgreSQL connection; never a desktop requirement. |
+| `SUPABASE_URL` | Public Auth project URL; service also uses it for Storage. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Trusted service only: private Storage/Auth admin key. The existing name accepts a new secret key or legacy service-role key. |
 | `VITE_SUPABASE_URL` | Renderer Supabase project URL. |
 | `VITE_SUPABASE_ANON_KEY` | Public renderer client key; the existing name accepts a publishable key or legacy anon key. |
 | `DIGINEXT_SERVICE_URL` | Public service origin used by main. Development defaults to `http://127.0.0.1:3210`; production requires an explicit HTTPS origin. |
 | `SEED_XLSX_PATH` | Optional initial inventory workbook; leave unset unless intentionally seeding an empty development database. |
 
-Never commit real configuration. Only the selected public URL/key are defined in the renderer; server settings are not exported there. App startup applies schema setup and can seed an empty database. Use a disposable development project for experimentation and tests.
+Never commit real configuration. Only the selected public URL/key are defined in the renderer; server settings are not exported there. Trusted service startup applies migrations and can seed an empty development database; Electron never connects to PostgreSQL. Use a disposable development project for experimentation and tests.
 
 Run `npm run service:dev` for the development backend, then `npm run dev` in a second terminal to start Electron. On the Omarchy setup, the existing X11 launch is `npm run dev -- -- --ozone-platform=x11`. The service development command loads only the development file. Hosted startup uses process settings; no service is deployed by these local scripts.
 
@@ -78,6 +80,8 @@ The additional native authorization suite and scoped mutations are `test:desktop
 
 `test:service:vehicle-stays`, `test:desktop:vehicle-stays` and `test:mutation:vehicle-stays` cover vehicle movements, Stockholm calendar days, exact displayed km, responsible-person snapshots, audited correction/void, unknown starts, incomplete totals, retries, conflicts and concurrent saves. Mutations require `DIGINEXT_TEST_HEAVY_LOCK` pointing to the shared lane lease; the runner acquires it separately for each test child. Select the approved disposable configuration explicitly, and put the native tools on PATH. See [Ticket 15 evidence](docs/implementation/ticket-15-evidence.md) for commands, scope and integration notes.
 
+`test:service:unit-stays` and `test:desktop:unit-stays` cover equipment history through creation, editing, transfer, workbook reconciliation and closeout. `test:mutation:unit-stays` runs a frozen consolidated baseline and scoped critical mutants, locking each heavy child separately. It requires the approved disposable config and native tools; select a new owned output directory with `DIGINEXT_UNIT_REPORT_DIRECTORY`. The optional `DIGINEXT_UNIT_MUTATION_PHASE=baseline` then `mutate` split requires identical technical inputs and a completed baseline; it does not skip baseline acceptance. These checks do not deliver Ticket 13 historical handover snapshots.
+
 `test:service:workbooks`, `test:desktop:workbooks` and `test:mutation:workbooks` cover authenticated workbook import, reconciliation, project append/blank exports, closeout and reopened handover reports. The native journeys use real file input/output, retained-form retry and current original photo bytes. Use the guarded disposable configuration and an isolated display; builds and profiles must stay separate from an open inspection app. See [Ticket 07 evidence and its recorded limitations](docs/implementation/ticket-07-evidence.md). Historical evidence snapshots remain Ticket 13.
 
 `test:service:users`, `test:desktop:users` and `test:mutation:users` cover Settings account lifecycle, independent HTTP authentication, existing last-account protection and safe provider failures. Use the guarded disposable configuration and isolated display. The mutation parent acquires the shared heavy lease around each child; do not wrap the parent in another lock. See [Ticket 08 evidence](docs/implementation/ticket-08-evidence.md).
@@ -90,7 +94,15 @@ To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes
 
 `npm run build:win` packages the Windows NSIS/portable targets. `npm run build:mac` packages DMG/ZIP targets and requires a macOS host. Output goes to `release/`; the macOS configuration is currently unsigned.
 
-**Open release blockers:** the current packager copies the full production environment file, including any privileged credentials. Desktop IPC now enforces sessions and trusted senders, but packaged credentials remain extractable. Establish the trusted service boundary and public-only client configuration before distributing new installers; removing the runtime environment alone would break current startup.
+Desktop resources embed only `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `DIGINEXT_SERVICE_URL`. Main and renderer use the same selected public build inputs. Production requires an explicit HTTPS service origin. An installed app does not load a neighboring `.env`, database password or service-role key.
+
+`npm run build:linux` creates a native Linux unpacked application. Local automated packaging uses the existing Electron distribution without downloading another platform runtime. Windows NSIS and macOS DMG acceptance require those platforms; Linux unpacked smoke is not installer qualification.
+
+Provision `DATABASE_TYPE`, `POSTGRES_CONNECTION_STRING` with verified TLS/certificate, `SUPABASE_URL`, the public `SUPABASE_AUTH_KEY` (or `VITE_SUPABASE_ANON_KEY`), and `SUPABASE_SERVICE_ROLE_KEY` only in the trusted service process/host secret store. Hosted startup requires `NODE_ENV=production`; development uses its selected file. Deploy and qualify server migrations before distributing the corresponding client. Use a dedicated trusted database role with the required application privileges and RLS authority; never give client roles those privileges. No hosted rollout is performed by these commands.
+
+Migration 6 applies RLS, restrictive client-denial policies and explicit client privilege revocation only to application tables/sequences in the active schema. Existing policy grants do not authorize direct clients. Future tables require their own explicit protection. The disposable test schema is outside the inspected Data API exposure (`public, graphql_public`), and its private photos bucket has no client policies. This is not an audit or change of production exposure. See [Ticket 09 evidence](docs/implementation/ticket-09-evidence.md).
+
+Checks: `test:public-config`, `test:public-access`, `test:desktop:public` and `test:mutation:public`. Live/native commands require the approved explicit test config; Linux native commands use isolated Xvfb. The mutation parent leases each child, so never wrap it in an outer `flock`.
 
 ## Workflow
 

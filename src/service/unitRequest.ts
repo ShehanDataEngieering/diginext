@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http'
-import type { ItemUnitFilter, ItemUnitInput, MoveUnitsInput } from '../shared/ipc'
+import type { ItemUnitFilter, ItemUnitInput, MoveUnitsInput, UnitMovementBatchInput } from '../shared/ipc'
+import { readAssignmentInput } from './unitStayRequest'
 import { readJson, readQueryId, RequestError } from './request'
 
 function id(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 }
@@ -20,7 +21,16 @@ export async function readUnitInput(request: IncomingMessage): Promise<ItemUnitI
   if (gallery !== undefined && !photoRefs(gallery)) throw new RequestError('Unit photos must contain managed references.')
   return { itemId: input.itemId, serialId: input.serialId, assignedProjectId: input.assignedProjectId,
     auditDate: input.auditDate, remarks: input.remarks, photoEvidenceRef: input.photoEvidenceRef, status: input.status,
-    ...(gallery === undefined ? {} : { photoRefs: gallery }) }
+    ...(gallery === undefined ? {} : { photoRefs: gallery }),
+    ...(input.movement === undefined ? {} : { movement: readAssignmentInput(input.movement) }) }
+}
+
+export function readMovementBatch(value: unknown): UnitMovementBatchInput {
+  if (!value || typeof value !== 'object' || !('sources' in value) || !Array.isArray(value.sources) ||
+      !value.sources.every((s) => s && id(s.unitId) && Number.isSafeInteger(s.expectedRevision) && s.expectedRevision >= 0 && nullableId(s.fromProjectId)) ||
+      new Set(value.sources.map((s) => s.unitId)).size !== value.sources.length) throw new RequestError('Choose current source assignments and revisions for every unit.')
+  const { expectedRevision: _revision, fromProjectId: _source, ...event } = readAssignmentInput({ ...value, expectedRevision: 0, fromProjectId: null })
+  return { ...event, sources: value.sources.map((s) => ({ unitId: s.unitId, expectedRevision: s.expectedRevision, fromProjectId: s.fromProjectId })) }
 }
 
 export async function readMoveInput(request: IncomingMessage): Promise<MoveUnitsInput> {
@@ -33,7 +43,8 @@ export async function readMoveInput(request: IncomingMessage): Promise<MoveUnits
     throw new RequestError('Assignments require valid units, destination, date and handover details.')
   }
   return { unitIds: input.unitIds, toProjectId: input.toProjectId, date: input.date,
-    transferredBy: input.transferredBy, authorizedBy: input.authorizedBy, notes: input.notes }
+    transferredBy: input.transferredBy, authorizedBy: input.authorizedBy, notes: input.notes,
+    ...(input.movement === undefined ? {} : { movement: readMovementBatch(input.movement) }) }
 }
 
 export function readUnitFilter(query: URLSearchParams): ItemUnitFilter {

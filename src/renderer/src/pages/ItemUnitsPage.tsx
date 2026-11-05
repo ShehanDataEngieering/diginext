@@ -1,3 +1,5 @@
+import { UnitMovementFields, newUnitMovement, movementForUnit, movementForUnits } from '@/components/UnitMovementFields'
+import { UnitStays } from '@/components/UnitStays'
 import { useEffect, useRef, useState } from 'react'
 import { operationErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
@@ -94,6 +96,8 @@ export function ItemUnitsPage({
   // the same project re-apply the filter even if the user changed it since.
   projectSeed?: { projectId: number; nonce: number } | null
 } = {}): React.JSX.Element {
+  const [movement, setMovement] = useState(newUnitMovement)
+  const [historyUnit, setHistoryUnit] = useState<number | null>(null)
   const [units, setUnits] = useState<ItemUnitWithDetails[] | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [projects, setProjects] = useState<Project[]>([])
@@ -155,6 +159,7 @@ export function ItemUnitsPage({
   }, [projectSeed?.nonce])
 
   function openCreate(): void {
+    setMovement(newUnitMovement())
     setError(null)
     const defaultItemId = itemFilter !== ALL ? Number(itemFilter) : undefined
     setForm(emptyForm(defaultItemId))
@@ -162,6 +167,7 @@ export function ItemUnitsPage({
   }
 
   function openEdit(unit: ItemUnitWithDetails): void {
+    setMovement(newUnitMovement())
     setError(null)
     setForm({
       itemId: String(unit.itemId),
@@ -181,6 +187,10 @@ export function ItemUnitsPage({
   async function handleSave(): Promise<void> {
     const input = toInput(form)
     if (!input) return
+    const previous = dialogUnit && dialogUnit !== 'new' ? dialogUnit : undefined
+    const target = input.status === 'Retired-Damaged' ? null : input.assignedProjectId
+    if (target !== (previous?.assignedProjectId ?? null)) input.movement = movementForUnit(movement, previous)
+    latestLoad.current += 1
     setSaving(true)
     setError(null)
     try {
@@ -191,8 +201,8 @@ export function ItemUnitsPage({
         const updated = await window.api.itemUnits.update(dialogUnit.id, input)
         toast.success('Unit updated', { description: `${updated.itemName}${updated.serialId ? ` · ${updated.serialId}` : ''}` })
       }
-      setDialogUnit(null)
       await reload()
+      setDialogUnit(null)
     } catch (err) {
       setError(operationErrorMessage(err))
     } finally {
@@ -202,7 +212,7 @@ export function ItemUnitsPage({
 
   async function handleDelete(unit: ItemUnitWithDetails): Promise<void> {
     const label = unit.serialId ?? `unit #${unit.id}`
-    if (!confirm(`Delete ${label} (${unit.itemName})? This removes its history permanently.`)) return
+    if (!confirm(`Delete ${label} (${unit.itemName})? Recorded project stays remain available. Return assigned equipment before removing it.`)) return
     setError(null)
     try {
       await window.api.itemUnits.delete(unit.id)
@@ -214,6 +224,7 @@ export function ItemUnitsPage({
   }
 
   function openTransfer(unit: ItemUnitWithDetails): void {
+    setMovement(newUnitMovement())
     setError(null)
     setTransferUnit(unit)
     setTransferProjectId(UNASSIGNED)
@@ -223,6 +234,7 @@ export function ItemUnitsPage({
   async function handleTransfer(): Promise<void> {
     if (!transferUnit) return
     const toProjectId = transferProjectId === UNASSIGNED ? null : Number(transferProjectId)
+    latestLoad.current += 1
     setTransferring(true)
     setError(null)
     try {
@@ -231,7 +243,8 @@ export function ItemUnitsPage({
       await window.api.itemUnits.move({
         unitIds: [transferUnit.id],
         toProjectId,
-        date: new Date().toISOString().slice(0, 10),
+        date: movement.eventDate,
+        movement: movementForUnits(movement, [transferUnit]),
         transferredBy: null,
         authorizedBy: null,
         notes: transferNotes.trim() || null
@@ -242,8 +255,8 @@ export function ItemUnitsPage({
       toast.success(`Transferred to ${destName}`, {
         description: `${transferUnit.itemName}${transferUnit.serialId ? ` · ${transferUnit.serialId}` : ''}`
       })
-      setTransferUnit(null)
       await reload()
+      setTransferUnit(null)
     } catch (err) {
       setError(operationErrorMessage(err))
     } finally {
@@ -387,6 +400,7 @@ export function ItemUnitsPage({
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                    <Button variant="ghost" onClick={() => setHistoryUnit(unit.id)}>Project stays</Button>
                     <Button variant="ghost" size="icon" title="Transfer to…" onClick={() => openTransfer(unit)}>
                       <ArrowRightLeft size={14} strokeWidth={1.5} />
                     </Button>
@@ -421,6 +435,12 @@ export function ItemUnitsPage({
         </table>
       </div>
 
+      <Sheet open={historyUnit !== null} onOpenChange={(open) => !open && setHistoryUnit(null)}>
+        <SheetContent><SheetHeader><SheetTitle>Unit project history</SheetTitle><SheetDescription>Dated stays and the people who recorded them.</SheetDescription></SheetHeader>
+          <SheetBody>{historyUnit !== null && <UnitStays id={historyUnit} />}</SheetBody>
+          <SheetFooter><Button onClick={() => setHistoryUnit(null)}>Close unit history</Button></SheetFooter>
+        </SheetContent>
+      </Sheet>
       <Sheet open={dialogUnit !== null} onOpenChange={(open) => !open && setDialogUnit(null)}>
         <SheetContent>
           <SheetHeader>
@@ -477,6 +497,7 @@ export function ItemUnitsPage({
                 </SelectContent>
               </Select>
             </div>
+            {((form.retired ? null : form.assignedProjectId === UNASSIGNED ? null : Number(form.assignedProjectId)) !== (dialogUnit && dialogUnit !== 'new' ? dialogUnit.assignedProjectId : null)) && <UnitMovementFields value={movement} onChange={setMovement} />}
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
                 <Label>Status</Label>
@@ -573,6 +594,7 @@ export function ItemUnitsPage({
               </Select>
             </div>
             <div className="flex flex-col gap-1">
+              <UnitMovementFields value={movement} onChange={setMovement} />
               <Label htmlFor="transfer-notes">Notes</Label>
               <Input
                 id="transfer-notes"

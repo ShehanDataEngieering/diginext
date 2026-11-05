@@ -2,13 +2,15 @@ import type { IncomingMessage } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import { getDashboardRollup } from '../main/db/repositories/dashboard'
 import { createItem, deleteItem, listItems, updateItem } from '../main/db/repositories/items'
-import { createProject, listProjects, setProjectStatus, updateProject } from '../main/db/repositories/projects'
-import { createItemUnit, listItemUnits, moveUnits } from '../main/db/repositories/itemUnits'
+import { createProject, listProjects, updateProject } from '../main/db/repositories/projects'
+import { listItemUnits } from '../main/db/repositories/itemUnits'
 import { getTransfersByProject, listTransfers } from '../main/db/repositories/transfers'
 import { readItemInput, readProjectInput, readProjectStatus } from './catalogueRequest'
 import { readMoveInput, readUnitFilter, readUnitInput } from './unitRequest'
 import { removeItemUnit, saveItemUnit } from './itemUnitOperations'
 import { readQueryId, RequestError } from './request'
+import { createUnitWithHistory, moveUnitsWithHistory, changeProjectStatusWithHistory } from './unitStayOperations'
+import type { UserManagementConfig } from './userManagement'
 import type { ServiceOperation } from './operation'
 
 type OperationKind = 'dashboard.read' | 'items.list' | 'items.create' | 'items.update' | 'items.delete' |
@@ -48,14 +50,14 @@ function inventoryFailure(kind: OperationKind, error: unknown): unknown {
   return error
 }
 
-function operation(kind: OperationKind, successStatus: 200 | 201, run: (db: DatabaseAdapter) => Promise<unknown>): ServiceOperation {
-  return { kind, successStatus, execute: async (db) => {
-    try { return await run(db) } catch (error) { throw inventoryFailure(kind, error) }
+function operation(kind: OperationKind, successStatus: 200 | 201, run: (db: DatabaseAdapter, actor: string) => Promise<unknown>): ServiceOperation {
+  return { kind, successStatus, execute: async (db, actor) => {
+    try { return await run(db, actor) } catch (error) { throw inventoryFailure(kind, error) }
   } }
 }
 
 /** Parse bounded requests without persistence; execution is available only after authentication. */
-export async function resolveInventoryOperation(request: IncomingMessage): Promise<ServiceOperation | null> {
+export async function resolveInventoryOperation(request: IncomingMessage, provider?: UserManagementConfig, now: () => number = Date.now): Promise<ServiceOperation | null> {
   const raw = request.url ?? '/'
   const separator = raw.indexOf('?')
   const path = separator < 0 ? raw : raw.slice(0, separator)
@@ -91,8 +93,8 @@ export async function resolveInventoryOperation(request: IncomingMessage): Promi
   const projectStatus = /^\/v1\/projects\/([1-9]\d*)\/status$/.exec(path)
   if (projectStatus && method === 'PATCH') {
     const id = readQueryId(projectStatus[1])
-    const status = await readProjectStatus(request)
-    return operation('projects.status', 200, (db) => db.transaction((tx) => setProjectStatus(tx, id, status)))
+    const input = await readProjectStatus(request)
+    return operation('projects.status', 200, (db, actor) => changeProjectStatusWithHistory(db, id, input, actor, provider, now))
   }
   if (method === 'GET' && path === '/v1/item-units') {
     const filter = readUnitFilter(query)
@@ -100,13 +102,13 @@ export async function resolveInventoryOperation(request: IncomingMessage): Promi
   }
   if (method === 'POST' && path === '/v1/item-units') {
     const input = await readUnitInput(request)
-    return operation('units.create', 201, (db) => createItemUnit(db, input))
+    return operation('units.create', 201, (db, actor) => createUnitWithHistory(db, input, actor, provider, now))
   }
   const unit = /^\/v1\/item-units\/([1-9]\d*)$/.exec(path)
   if (unit && method === 'PUT') {
     const id = readQueryId(unit[1])
     const input = await readUnitInput(request)
-    return operation('units.update', 200, (db) => saveItemUnit(db, id, input))
+    return operation('units.update', 200, (db, actor) => saveItemUnit(db, id, input, actor, provider, now))
   }
   if (unit && method === 'DELETE') {
     const id = readQueryId(unit[1])
@@ -114,7 +116,7 @@ export async function resolveInventoryOperation(request: IncomingMessage): Promi
   }
   if (method === 'POST' && path === '/v1/item-units/move') {
     const input = await readMoveInput(request)
-    return operation('units.move', 200, (db) => moveUnits(db, input))
+    return operation('units.move', 200, (db, actor) => moveUnitsWithHistory(db, input, actor, provider, now))
   }
   if (method === 'GET' && path === '/v1/transfers') {
     const projectId = query.has('projectId') ? readQueryId(query.get('projectId')) : undefined

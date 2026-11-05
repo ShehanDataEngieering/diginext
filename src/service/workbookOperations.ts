@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import ExcelJS from 'exceljs'
-import { importAndReconcile, WorkbookProjectMismatchError } from '../main/excel/importAndReconcile'
+import { importAndReconcile, WorkbookProjectMismatchError, WorkbookMovementRequiredError } from '../main/excel/importAndReconcile'
 import { WorkbookReadError } from '../main/excel/parseImportedSheet'
 import { buildProjectInventoryWorkbook, exportFileName } from '../main/excel/exportProjectSheet'
 import { buildHandoverWorkbook, handoverExportFileName, type HandoverUnitData } from '../main/excel/exportHandoverSheet'
@@ -11,6 +12,9 @@ import { listPhotoLog } from '../main/db/repositories/photoLog'
 import { getHandoverById } from '../main/db/repositories/handovers'
 import type { WorkbookPhotoReader } from '../main/photos/photoBuffer'
 import { MAX_WORKBOOK_BYTES, type WorkbookFile } from '../shared/ipc'
+import { appendUnitMovement } from './unitStayOperations'
+import { unitOperation } from './unitOperation'
+import type { UserManagementConfig } from './userManagement'
 import type { ServiceOperation } from './operation'
 import type { PhotoStore } from './photoStore'
 import { readJson, readQueryId, RequestError } from './request'
@@ -33,15 +37,26 @@ async function workbookResult(workbook: ExcelJS.Workbook, fileName: string): Pro
   return { fileName, dataBase64: bytes.toString('base64') }
 }
 
-export async function resolveWorkbookOperation(request: IncomingMessage, photos?: PhotoStore): Promise<ServiceOperation | null> {
+export async function resolveWorkbookOperation(request: IncomingMessage, photos?: PhotoStore, provider?: UserManagementConfig, now: () => number = Date.now): Promise<ServiceOperation | null> {
   const path = request.url?.split('?')[0] ?? '/'
   if (request.method === 'POST' && path === '/v1/workbooks/import') {
-    return { kind: 'workbooks.import', successStatus: 200, execute: async (db) => {
+    return { kind: 'workbooks.import', successStatus: 200, execute: async (db, actor) => {
       // Authorize before buffering or parsing a potentially large workbook.
       const input = await readWorkbookImport(request)
       try {
-        return await importAndReconcile(db, input.fileName, input.expectedProjectId, input.reconcileOnly, Buffer.from(input.dataBase64, 'base64'))
+        const batch = input.movement
+        const execute = (tx: import('../main/db/adapter').DatabaseAdapter) => importAndReconcile(tx, input.fileName, input.expectedProjectId, input.reconcileOnly, Buffer.from(input.dataBase64, 'base64'), batch ? {
+          eventDate: batch.eventDate,
+          record: async (operationTx, id, target, initial = false) => {
+            const source = initial ? { expectedRevision: 0, fromProjectId: null } : batch.sources.find((s) => s.unitId === id)
+            if (!source) throw new RequestError('Unit changed. Refresh current assignments before importing.', 409)
+            await appendUnitMovement(operationTx, id, target, { ...batch, ...source }, actor, provider, now, initial)
+          }
+        } : undefined)
+        return batch && !input.reconcileOnly ? await unitOperation(db, 'workbooks.import', batch.requestId,
+          { ...input, dataBase64: createHash('sha256').update(input.dataBase64).digest('hex') }, execute) : await db.transaction(execute)
       } catch (error) {
+        if (error instanceof WorkbookMovementRequiredError) throw new RequestError(error.message)
         if (error instanceof WorkbookReadError) throw new RequestError(error.message)
         if (error instanceof WorkbookProjectMismatchError) {
           throw new RequestError('This workbook does not match the selected project. Choose the matching workbook and try again.', 409)

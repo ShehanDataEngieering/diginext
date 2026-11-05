@@ -35,14 +35,14 @@ export function readProject(value: unknown): Project {
 export function readUnit(value: unknown): ItemUnitWithDetails {
   if (!value || typeof value !== 'object') throw new Error('Inventory service returned invalid unit details.')
   const unit = value as Record<string, unknown>
-  if (!number(unit.id) || !number(unit.itemId) || !nullableText(unit.serialId) || !nullableNumber(unit.assignedProjectId) ||
+  if (typeof unit.removedFromInventory !== 'boolean' || !Number.isSafeInteger(unit.movementRevision) || Number(unit.movementRevision) < 0 || !number(unit.id) || !number(unit.itemId) || !nullableText(unit.serialId) || !nullableNumber(unit.assignedProjectId) ||
       !nullableText(unit.auditDate) || !nullableText(unit.remarks) || !nullableText(unit.photoEvidenceRef) ||
       !nullableNumber(unit.retiredFromProjectId) || !nullableText(unit.retiredFromProjectName) || !nullableText(unit.projectName) ||
       typeof unit.itemCategory !== 'string' || typeof unit.itemName !== 'string' || !Array.isArray(unit.photoRefs) ||
       !unit.photoRefs.every((ref) => typeof ref === 'string') || (unit.status !== 'Available' && unit.status !== 'In Use' && unit.status !== 'Retired-Damaged')) {
     throw new Error('Inventory service returned invalid unit details.')
   }
-  return { id: unit.id, itemId: unit.itemId, serialId: unit.serialId, assignedProjectId: unit.assignedProjectId,
+  return { id: unit.id, movementRevision: Number(unit.movementRevision), removedFromInventory: unit.removedFromInventory, itemId: unit.itemId, serialId: unit.serialId, assignedProjectId: unit.assignedProjectId,
     auditDate: unit.auditDate, remarks: unit.remarks, photoEvidenceRef: unit.photoEvidenceRef, photoRefs: unit.photoRefs,
     retiredFromProjectId: unit.retiredFromProjectId, retiredFromProjectName: unit.retiredFromProjectName,
     projectName: unit.projectName, itemCategory: unit.itemCategory, itemName: unit.itemName, status: unit.status }

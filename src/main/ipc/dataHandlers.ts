@@ -11,11 +11,13 @@ import type {
   ItemInput,
   ItemUnitFilter,
   ItemUnitInput,
+  UnitCorrectionInput,
   MoveUnitsInput,
   PhotoImportResult,
   PhotoLogEntryInput,
   ProjectInput,
   ProjectStatus,
+  UnitMovementBatchInput,
   VehicleInput, VehicleMoveInput, VehicleCorrectionInput
 } from '../../shared/ipc'
 import {
@@ -35,6 +37,7 @@ import {
   moveItemUnits as moveServiceUnits,
   listTransfers as listServiceTransfers
 } from '../service/inventoryClient'
+import { unitHistory, projectUnitHistory, correctUnitHistory } from '../service/unitStayClient'
 import { vehicleHistory, moveVehicle, correctVehicle, projectVehicles } from '../service/vehicleStayClient'
 import { listVehicles, createVehicle, getVehicle } from '../service/vehicleClient'
 import { listHandovers as listServiceHandovers, createHandover as createServiceHandover } from '../service/handoverClient'
@@ -77,8 +80,8 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   handleProtected(IPC_CHANNELS.projectsUpdate, ({ accessToken }, id: number, input: ProjectInput) =>
     updateServiceProject(accessToken, id, input)
   )
-  handleProtected(IPC_CHANNELS.projectsSetStatus, ({ accessToken }, id: number, status: ProjectStatus) =>
-    setServiceProjectStatus(accessToken, id, status)
+  handleProtected(IPC_CHANNELS.projectsSetStatus, ({ accessToken }, id: number, status: ProjectStatus, movement?: UnitMovementBatchInput) =>
+    setServiceProjectStatus(accessToken, id, status, movement)
   )
 
   handleProtected(IPC_CHANNELS.vehiclesHistory, ({ accessToken }, id: number) => vehicleHistory(accessToken, id))
@@ -96,6 +99,9 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   )
   handleProtected(IPC_CHANNELS.itemsDelete, ({ accessToken }, id: number) => deleteServiceItem(accessToken, id))
 
+  handleProtected(IPC_CHANNELS.itemUnitsCorrect, ({ accessToken }, id: number, input: UnitCorrectionInput) => correctUnitHistory(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.itemUnitsHistory, ({ accessToken }, id: number) => unitHistory(accessToken, id))
+  handleProtected(IPC_CHANNELS.itemUnitsByProject, ({ accessToken }, id: number) => projectUnitHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.itemUnitsList, ({ accessToken }, filter?: ItemUnitFilter) =>
     listServiceUnits(accessToken, filter)
   )
@@ -165,8 +171,8 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
 
   handleProtected(
     IPC_CHANNELS.excelImportProject,
-    ({ accessToken }, filePath: string, expectedProjectId?: number, reconcileOnly?: boolean) => {
-      return importWorkbook(accessToken, { ...readWorkbookFile(filePath), expectedProjectId, reconcileOnly })
+    ({ accessToken }, filePath: string, expectedProjectId?: number, reconcileOnly?: boolean, movement?: UnitMovementBatchInput) => {
+      return importWorkbook(accessToken, { ...readWorkbookFile(filePath), expectedProjectId, reconcileOnly, movement })
     }
   )
 

@@ -59,11 +59,18 @@ export async function seedFromMasterInventory(
         }
       }
 
-      await tx.query(
-        `INSERT INTO item_units (item_id, serial_id, assigned_project_id, audit_date, remarks, status)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+      const inserted = await tx.query(
+        `INSERT INTO item_units (item_id, serial_id, assigned_project_id, audit_date, remarks, status, history_incomplete)
+         VALUES (?, ?, ?, ?, ?, ?, true) RETURNING id`,
         [itemId, serialId, projectId, unit.auditDate, remarks, unit.status]
       )
+      if (projectId !== null) {
+        await tx.query(`INSERT INTO item_unit_movements
+          (item_unit_id, request_id, request_payload, expected_revision, from_project_id, to_project_id, event_date, event_order, assigned_by, reason, entry_actor, entry_time)
+          VALUES (?, ?, '{}'::jsonb, 0, NULL, ?, NULL, 1, NULL, 'Legacy inventory intake: actual start date and responsible person unknown', NULL, NULL)`,
+        [inserted.lastInsertRowid, `legacy-seed:${inserted.lastInsertRowid}`, projectId])
+        await tx.query('UPDATE item_units SET movement_revision = 1 WHERE id = ?', [inserted.lastInsertRowid])
+      }
       summary.units++
     }
   })

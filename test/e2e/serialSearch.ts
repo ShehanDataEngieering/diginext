@@ -13,8 +13,8 @@ test('native unit serial search excludes nonmatching units', { timeout: 180_000 
       const north = await window.api.projects.create({ name: 'North search site', location: null, updatedBy: null, lastUpdatedDate: null })
       const south = await window.api.projects.create({ name: 'South search site', location: null, updatedBy: null, lastUpdatedDate: null })
       for (const [serialId, assignedProjectId] of [['DG-ALPHA-001', north.id], ['DG-BETA-002', south.id], ['ID%_ONE', north.id], ['IDX_ONE', south.id]] as const) {
-        await window.api.itemUnits.create({ itemId: item.id, serialId, assignedProjectId,
-          auditDate: null, remarks: null, status: 'In Use', photoEvidenceRef: null })
+        await window.api.itemUnits.create({ ...({ itemId: item.id, serialId, assignedProjectId,
+          auditDate: null, remarks: null, status: 'In Use', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       }
     })
     await desktop.page.getByRole('button', { name: /^Item units/ }).click()
@@ -59,8 +59,8 @@ test('native exact Serial/ID lookup distinguishes prefix case and punctuation va
     await desktop.page.evaluate(async () => {
       const item = await window.api.items.create({ category: 'Test', name: 'Identified harness', initialStock: 0 })
       for (const serialId of ['DG-1', 'DG-10', 'dg-1', 'DG1', null]) {
-        await window.api.itemUnits.create({ itemId: item.id, serialId, assignedProjectId: null,
-          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null })
+        await window.api.itemUnits.create({ ...({ itemId: item.id, serialId, assignedProjectId: null,
+          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       }
     })
     const found = await desktop.page.evaluate(() => window.api.itemUnits.list({ serialId: 'DG-1' }))
@@ -79,8 +79,8 @@ test('native serial search shows pending work until its real response completes'
     await signInDesktop(desktop)
     await desktop.page.evaluate(async () => {
       const item = await window.api.items.create({ category: 'Test', name: 'Pending search harness', initialStock: 0 })
-      await window.api.itemUnits.create({ itemId: item.id, serialId: 'DG-ALPHA', assignedProjectId: null,
-        auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null })
+      await window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'DG-ALPHA', assignedProjectId: null,
+        auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
     })
     await desktop.page.getByRole('button', { name: /^Item units/ }).click()
     await expect(desktop.page.getByRole('cell', { name: 'DG-ALPHA', exact: true })).toBeVisible()
@@ -104,8 +104,8 @@ test('native serial search retains the latest results when an older response arr
     await desktop.page.evaluate(async () => {
       const item = await window.api.items.create({ category: 'Test', name: 'Overlapping search harness', initialStock: 0 })
       for (const serialId of ['DG-ALPHA', 'DG-BETA']) {
-        await window.api.itemUnits.create({ itemId: item.id, serialId, assignedProjectId: null,
-          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null })
+        await window.api.itemUnits.create({ ...({ itemId: item.id, serialId, assignedProjectId: null,
+          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       }
     })
     await desktop.page.getByRole('button', { name: /^Item units/ }).click()
@@ -139,8 +139,8 @@ test('native transfer search combines partial serial visible fields and project 
       const east = await window.api.projects.create({ name: 'East transfer site', location: null, updatedBy: null, lastUpdatedDate: null })
       const unitIds: number[] = []
       for (const serialId of ['DG-ALPHA', 'DG-BETA']) {
-        const unit = await window.api.itemUnits.create({ itemId: item.id, serialId, assignedProjectId: null,
-          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null })
+        const unit = await window.api.itemUnits.create({ ...({ itemId: item.id, serialId, assignedProjectId: null,
+          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
         unitIds.push(unit.id)
       }
       for (const [unitId, toProjectId, date, notes] of [
@@ -149,7 +149,7 @@ test('native transfer search combines partial serial visible fields and project 
         [unitIds[0], east.id, '2026-11-02', 'Tower inspection'],
         [unitIds[0], south.id, '2026-11-03', 'Final delivery']
       ] as const) {
-        await window.api.itemUnits.move({ unitIds: [unitId], toProjectId, date,
+        await (async (fixtureInput: import('../../src/shared/ipc').MoveUnitsInput) => { const fixtureUnits = await window.api.itemUnits.list(); return window.api.itemUnits.move({ ...fixtureInput, movement: { requestId: crypto.randomUUID(), eventDate: fixtureInput.date, eventOrder: 1001, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '', sources: fixtureInput.unitIds.map((unitId) => { const unit = fixtureUnits.find((u) => u.id === unitId); return { unitId, expectedRevision: unit?.movementRevision ?? 0, fromProjectId: unit?.assignedProjectId ?? null } }) } }) })({ unitIds: [unitId], toProjectId, date,
           transferredBy: 'Search tester', authorizedBy: 'Search authorizer', notes })
       }
     })
@@ -208,8 +208,8 @@ test('native search stays current when a pending delete finishes after the filte
     await desktop.page.evaluate(async () => {
       const item = await window.api.items.create({ category: 'Test', name: 'Pending delete harness', initialStock: 0 })
       for (const serialId of ['DG-ALPHA', 'DG-BETA']) {
-        await window.api.itemUnits.create({ itemId: item.id, serialId, assignedProjectId: null,
-          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null })
+        await window.api.itemUnits.create({ ...({ itemId: item.id, serialId, assignedProjectId: null,
+          auditDate: null, remarks: null, status: 'Available', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       }
     })
     await desktop.page.getByRole('button', { name: /^Item units/ }).click()

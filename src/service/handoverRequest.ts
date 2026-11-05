@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import { HANDOVER_ACTIONS, type HandoverInput, type HandoverItemInput } from '../shared/ipc'
+import { readMovementBatch } from './unitRequest'
 import { readJson, RequestError } from './request'
 
 function id(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 }
@@ -28,5 +29,6 @@ export async function readHandoverInput(request: IncomingMessage): Promise<Hando
       !nullableText(input.handedOverBy) || !nullableText(input.receivedBy) || !nullableText(input.notes) ||
       !nullableText(input.signatureRef) || !Array.isArray(input.items)) throw new RequestError('Send valid handover details.')
   return { projectId: input.projectId, handoverDate: input.handoverDate, handedOverBy: input.handedOverBy,
-    receivedBy: input.receivedBy, notes: input.notes, signatureRef: input.signatureRef, items: input.items.map(readItem) }
+    receivedBy: input.receivedBy, notes: input.notes, signatureRef: input.signatureRef, items: input.items.map(readItem),
+    ...(input.movement === undefined ? {} : { movement: readMovementBatch(input.movement) }) }
 }

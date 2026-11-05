@@ -11,6 +11,8 @@ import type {
 } from '../../../shared/ipc'
 
 interface ItemUnitRow {
+  is_removed?: boolean
+  movement_revision?: number
   id: number
   item_id: number
   serial_id: string | null
@@ -32,6 +34,8 @@ interface ItemUnitWithDetailsRow extends ItemUnitRow {
 function toItemUnit(row: ItemUnitRow, photoRefs: string[]): ItemUnit {
   return {
     id: Number(row.id),
+    movementRevision: Number(row.movement_revision ?? 0),
+    removedFromInventory: row.is_removed ?? false,
     itemId: Number(row.item_id),
     serialId: row.serial_id,
     assignedProjectId: row.assigned_project_id ? Number(row.assigned_project_id) : null,
@@ -44,7 +48,7 @@ function toItemUnit(row: ItemUnitRow, photoRefs: string[]): ItemUnit {
   }
 }
 
-function toItemUnitWithDetails(row: ItemUnitWithDetailsRow, photoRefs: string[]): ItemUnitWithDetails {
+export function toItemUnitWithDetails(row: ItemUnitWithDetailsRow, photoRefs: string[]): ItemUnitWithDetails {
   return {
     ...toItemUnit(row, photoRefs),
     itemCategory: row.item_category,
@@ -110,7 +114,7 @@ export async function getItemUnitById(db: DatabaseAdapter, id: number): Promise<
 }
 
 export async function listItemUnits(db: DatabaseAdapter, filter?: ItemUnitFilter): Promise<ItemUnitWithDetails[]> {
-  const clauses: string[] = []
+  const clauses: string[] = ['NOT u.is_removed']
   const params: (number | string | null)[] = []
 
   if (filter?.itemId !== undefined) {
@@ -155,7 +159,7 @@ export async function listItemUnits(db: DatabaseAdapter, filter?: ItemUnitFilter
 // the dashboard nets retired out separately.)
 export async function syncInitialStock(db: DatabaseAdapter, itemId: number): Promise<void> {
   await db.query(
-    'UPDATE items SET initial_stock = (SELECT COUNT(*) FROM item_units WHERE item_id = ?) WHERE id = ?',
+    'UPDATE items SET initial_stock = (SELECT COUNT(*) FROM item_units WHERE item_id = ? AND NOT is_removed) WHERE id = ?',
     [itemId, itemId]
   )
 }
@@ -273,7 +277,11 @@ export async function deleteItemUnit(db: DatabaseAdapter, id: number): Promise<v
   const row = (await db.queryOne('SELECT item_id FROM item_units WHERE id = ?', [id])) as
     | { item_id: number }
     | null
-  await db.query('DELETE FROM item_units WHERE id = ?', [id])
+  const history = await db.queryOne('SELECT id FROM item_unit_movements WHERE item_unit_id = ? LIMIT 1', [id])
+  if (history) {
+    await db.query('DELETE FROM item_unit_photos WHERE item_unit_id = ?', [id])
+    await db.query("UPDATE item_units SET is_removed = true, assigned_project_id = NULL, photo_evidence_ref = NULL, status = CASE WHEN status = 'Retired-Damaged' THEN status ELSE 'Available' END WHERE id = ?", [id])
+  } else await db.query('DELETE FROM item_units WHERE id = ?', [id])
   if (row) await syncInitialStock(db, Number(row.item_id))
 }
 

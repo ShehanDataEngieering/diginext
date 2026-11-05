@@ -1,5 +1,7 @@
+import { UnitMovementFields, newUnitMovement, movementForUnits } from '@/components/UnitMovementFields'
+import { ProjectUnitHistory } from '@/components/UnitStays'
 import { ProjectVehicles } from '@/components/VehicleStays'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { operationErrorMessage } from '@/lib/errors'
 import { toast } from 'sonner'
 import {
@@ -15,7 +17,7 @@ import {
   RotateCcw,
   Upload
 } from 'lucide-react'
-import type { ItemUnitWithDetails, Project, ProjectInput, ImportSummary } from '@shared/ipc'
+import type { ItemUnitWithDetails, UnitMovementBatchInput, Project, ProjectInput, ImportSummary } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -54,6 +56,13 @@ export function ProjectsPage({
   onStartHandover?: (projectId: number) => void
   onViewProjectPhotos?: (projectId: number) => void
 } = {}): React.JSX.Element {
+  const [importMovement, setImportMovement] = useState(newUnitMovement)
+  const pendingImport = useRef<{ path: string; batch: UnitMovementBatchInput } | null>(null)
+  const [movement, setMovement] = useState(newUnitMovement)
+  const [archiveProject, setArchiveProject] = useState<Project | null>(null)
+  const [archiveUnits, setArchiveUnits] = useState<ItemUnitWithDetails[]>([])
+  const [archiving, setArchiving] = useState(false)
+  const [equipmentProject, setEquipmentProject] = useState<number | null>(null)
   const [vehicleProject, setVehicleProject] = useState<number | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -136,24 +145,27 @@ export function ProjectsPage({
   }
 
   async function toggleStatus(project: Project): Promise<void> {
-    const next = project.status === 'active' ? 'completed' : 'active'
-    if (
-      next === 'completed' &&
-      !confirm(
-        `Archive "${project.name}"? Any units still assigned to it are returned to the ` +
-          'available pool (recorded in the transfer log). It stays visible for history, but ' +
-          "won't get its own dashboard column or accept new assignments."
-      )
-    ) {
-      return
-    }
     setError(null)
     try {
-      await window.api.projects.setStatus(project.id, next)
-      await reload()
-    } catch (err) {
-      setError(operationErrorMessage(err))
-    }
+      if (project.status === 'active') {
+        const units = await window.api.itemUnits.list({ projectId: project.id })
+        setArchiveUnits(units.filter((u) => u.status !== 'Retired-Damaged'))
+        setMovement(newUnitMovement())
+        setArchiveProject(project)
+      } else {
+        await window.api.projects.setStatus(project.id, 'active')
+        await reload()
+      }
+    } catch (err) { setError(operationErrorMessage(err)) }
+  }
+  async function archive(): Promise<void> {
+    if (!archiveProject) return
+    setArchiving(true); setError(null)
+    try {
+      await window.api.projects.setStatus(archiveProject.id, 'completed', archiveUnits.length ? movementForUnits(movement, archiveUnits) : undefined)
+      await reload(); setArchiveProject(null)
+    } catch (err) { setError(operationErrorMessage(err)) }
+    finally { setArchiving(false) }
   }
 
   // "Export inventory sheet for [Project]" (plan's Excel Export section).
@@ -181,11 +193,18 @@ export function ProjectsPage({
     setNotice(null)
     setImportSummary(null)
     try {
-      const summary = await window.api.excel.importProject(sourcePath)
+      if (pendingImport.current?.path !== sourcePath) {
+        const units = await window.api.itemUnits.list()
+        const details = pendingImport.current ? { ...importMovement, requestId: crypto.randomUUID() } : importMovement
+        pendingImport.current = { path: sourcePath, batch: movementForUnits(details, units) }
+      }
+      const summary = await window.api.excel.importProject(sourcePath, undefined, false, pendingImport.current.batch)
       if (!summary) {
         setError('This file is not a valid Diginext export (missing metadata sheet).')
       } else {
         setImportSummary(summary)
+        pendingImport.current = null
+        setImportMovement((previous) => ({ ...previous, requestId: crypto.randomUUID() }))
         await reload()
         const parts = [
           summary.itemsCreated    > 0 ? `${summary.itemsCreated} new item type(s)` : '',
@@ -214,6 +233,7 @@ export function ProjectsPage({
   }
 
   async function openTransferUnits(project: Project): Promise<void> {
+    setMovement(newUnitMovement())
     setError(null)
     setTransferProject(project)
     setSelectedUnitIds(new Set())
@@ -246,7 +266,8 @@ export function ProjectsPage({
       await window.api.itemUnits.move({
         unitIds: selected.map((u) => u.id),
         toProjectId,
-        date: new Date().toISOString().slice(0, 10),
+        date: movement.eventDate,
+        movement: movementForUnits(movement, selected),
         transferredBy: null,
         authorizedBy: null,
         notes: null
@@ -268,6 +289,7 @@ export function ProjectsPage({
   }
 
   async function openAssignUnits(project: Project): Promise<void> {
+    setMovement(newUnitMovement())
     setError(null)
     setAssignProject(project)
     setSelectedAssignUnitIds(new Set())
@@ -311,7 +333,8 @@ export function ProjectsPage({
       await window.api.itemUnits.move({
         unitIds: selected.map((u) => u.id),
         toProjectId: assignProject.id,
-        date: new Date().toISOString().slice(0, 10),
+        date: movement.eventDate,
+        movement: movementForUnits(movement, selected),
         transferredBy: null,
         authorizedBy: null,
         notes: null
@@ -418,6 +441,8 @@ export function ProjectsPage({
         </div>
       </div>
 
+      <section aria-label="Workbook movement"><UnitMovementFields value={importMovement} onChange={(value) => { pendingImport.current = null; setImportMovement({ ...value, requestId: crypto.randomUUID() }) }} /></section>
+
       {importSummary && (
         <div className="rounded-lg border bg-blue-50 p-4">
           <h3 className="mb-2 font-semibold">
@@ -479,7 +504,7 @@ export function ProjectsPage({
                   idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'
                 }`}
               >
-                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{project.name}<Button variant="ghost" aria-label={`Vehicles at ${project.name}`} onClick={() => setVehicleProject(project.id)}>Vehicles</Button></td>
+                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{project.name}<Button variant="ghost" aria-label={`Equipment history at ${project.name}`} onClick={() => setEquipmentProject(project.id)}>Equipment history</Button><Button variant="ghost" aria-label={`Vehicles at ${project.name}`} onClick={() => setVehicleProject(project.id)}>Vehicles</Button></td>
                 <td className="px-3 py-2 text-[#6E6E73]">{project.location ?? '—'}</td>
                 <td className="px-3 py-2 text-[#6E6E73]">{project.updatedBy ?? '—'}</td>
                 <td className="px-3 py-2 text-[#6E6E73]">{project.lastUpdatedDate ?? '—'}</td>
@@ -574,6 +599,7 @@ export function ProjectsPage({
         </table>
       </div>
 
+      {equipmentProject !== null && <ProjectUnitHistory id={equipmentProject} />}
       {vehicleProject !== null && <ProjectVehicles key={vehicleProject} id={vehicleProject} />}
 
       <Sheet open={dialogProject !== null} onOpenChange={(open) => !open && setDialogProject(null)}>
@@ -634,6 +660,11 @@ export function ProjectsPage({
         </SheetContent>
       </Sheet>
 
+      <Sheet open={archiveProject !== null} onOpenChange={(open) => !open && !archiving && setArchiveProject(null)}><SheetContent>
+        <SheetHeader><SheetTitle>Archive project</SheetTitle><SheetDescription>Return the project's equipment to Available and retain its dated stays.</SheetDescription></SheetHeader>
+        <SheetBody>{error && <p role="alert">{error}</p>}<p>{archiveProject?.name} · {archiveUnits.length} units returning</p>{archiveUnits.length > 0 && <UnitMovementFields value={movement} onChange={setMovement} />}</SheetBody>
+        <SheetFooter><Button disabled={archiving} variant="outline" onClick={() => setArchiveProject(null)}>Cancel</Button><Button disabled={archiving} onClick={archive}>Archive project</Button></SheetFooter>
+      </SheetContent></Sheet>
       <Sheet open={transferProject !== null} onOpenChange={(open) => !open && setTransferProject(null)}>
         <SheetContent>
           <SheetHeader>
@@ -647,7 +678,7 @@ export function ProjectsPage({
 
           <SheetBody className="flex flex-col gap-3">
             {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-            <div className="max-h-80 overflow-y-auto rounded-md border">
+            <div className="max-h-80 shrink-0 overflow-y-auto rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -701,6 +732,7 @@ export function ProjectsPage({
                 </SelectContent>
               </Select>
             </div>
+          <UnitMovementFields value={movement} onChange={setMovement} />
           </SheetBody>
 
           <SheetFooter>
@@ -756,6 +788,7 @@ export function ProjectsPage({
             {assignUnits.length === 0 && (
               <p className="text-muted-foreground p-4 text-center text-sm">No units to assign yet.</p>
             )}
+          <div className="p-3"><UnitMovementFields value={movement} onChange={setMovement} /></div>
           </SheetBody>
 
           <SheetFooter>
