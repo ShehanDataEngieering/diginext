@@ -25,7 +25,11 @@
     "test:mutation:disposable": "node --import tsx test/mutation/disposableEnvironment.ts",
     "test:upgrades": "node --import tsx test/integration/postgresUpgrades.ts",
     "test:desktop:upgrades": "node --import tsx test/e2e/postgresUpgrades.ts",
-    "test:mutation:upgrades": "node --import tsx test/mutation/postgresUpgrades.ts"
+    "test:mutation:upgrades": "node --import tsx test/mutation/postgresUpgrades.ts",
+    "test:desktop:authorization": "node --import tsx --test --test-concurrency=1 test/e2e/desktopAuthorization.ts test/e2e/sessionExpiryDuringVerification.ts test/e2e/settingsSignOut.ts",
+    "test:mutation:authorization": "node --import tsx test/mutation/desktopAuthorization.ts",
+    "test:connections": "node --import tsx --test test/integration/disposableConnections.ts",
+    "test:mutation:connections": "node --import tsx test/mutation/disposableConnections.ts"
   },
   "author": "",
   "license": "UNLICENSED",

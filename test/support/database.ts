@@ -7,9 +7,8 @@ import { recordFixture } from './fixtures'
 export async function createTestDatabase() {
   const values = loadTestEnvironment()
   const schema = `diginext_test_${randomUUID().replaceAll('-', '')}`
-  const url = new URL(values.POSTGRES_CONNECTION_STRING)
-  url.searchParams.set('options', `-c search_path=${schema}`)
-  const db = new PostgresAdapter(url.toString())
+  const connectionString = values.POSTGRES_CONNECTION_STRING
+  const db = new PostgresAdapter(connectionString, { schema, maxConnections: 2 })
   let created = false
   let ownership: ReturnType<typeof recordFixture> | undefined
   const cleanup = async (): Promise<void> => {
@@ -23,13 +22,13 @@ export async function createTestDatabase() {
   }
   try {
     const path = await db.queryOne("SELECT current_setting('search_path') AS path")
-    if (path?.path !== schema) throw new Error('[disposable-test] Session pooler did not preserve test search_path; no schema created.')
+    if (path?.path !== schema) throw new Error('[disposable-test] Database operation did not preserve test search_path; no schema created.')
     await db.exec(`CREATE SCHEMA ${schema}`)
     created = true
     ownership = recordFixture({ kind: 'schema', id: schema, projectRef: values.DIGINEXT_TEST_PROJECT_REF })
     if ((await db.queryOne('SELECT current_schema() AS schema'))?.schema !== schema) {
       throw new Error('[disposable-test] Test schema is not active.')
     }
-    return { db, schema, manifestPath: ownership.path, connectionString: url.toString(), cleanup }
+    return { db, schema, manifestPath: ownership.path, connectionString, cleanup }
   } catch (error) { await cleanup(); throw error }
 }

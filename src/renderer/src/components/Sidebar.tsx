@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Project } from '@shared/ipc'
-import { supabase } from '@/auth/supabaseClient'
+import { signOut } from '@/auth/supabaseClient'
 
 export type ViewTab =
   | 'dashboard'
@@ -173,7 +173,7 @@ export function Sidebar({
 
       <div className="mt-auto border-t border-[#E5E5E5] pt-2 pb-1">
         <button
-          onClick={() => supabase.auth.signOut()}
+          onClick={() => signOut()}
           className="mx-2 flex w-[calc(100%-16px)] items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-[#6E6E73] transition-colors duration-150 hover:bg-[#E8E8ED]"
         >
           <LogOut size={16} strokeWidth={1.5} />

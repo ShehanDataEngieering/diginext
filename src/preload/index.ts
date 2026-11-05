@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
 import {
   AppUser,
   BackupInfo,
@@ -31,7 +30,8 @@ import {
 const api = {
   auth: {
     verifySession: (token: string): Promise<boolean> =>
-      ipcRenderer.invoke(IPC_CHANNELS.authVerifySession, token)
+      ipcRenderer.invoke(IPC_CHANNELS.authVerifySession, token),
+    clearSession: (): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.authClearSession)
   },
   users: {
     list: (token: string): Promise<AppUser[]> => ipcRenderer.invoke(IPC_CHANNELS.usersList, token),
@@ -117,13 +117,7 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.handoversCreate, input)
   },
   photos: {
-    // Resolves a dropped `File` to its absolute filesystem path. Post-Electron
-    // 13, `File.path` was removed for security — `webUtils.getPathForFile` is
-    // the sanctioned replacement, and (like the rest of this object) only
-    // callable from the isolated preload/main-world bridge, not the renderer
-    // directly. This is the *only* file-attachment route in the app — file
-    // pickers go through the same native dialog machinery that froze the
-    // Excel export under WSLg, so uploads are drag-and-drop only.
+    // webUtils is the supported path bridge for a dropped or browsed File.
     pathForFile: (file: File): string => webUtils.getPathForFile(file),
     // Copies the dropped file into the app's managed photo store and returns
     // the reference to save on the unit (`photo_evidence_ref`).
@@ -147,14 +141,11 @@ const api = {
 
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {
     console.error(error)
   }
 } else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
   // @ts-ignore (define in dts)
   window.api = api
 }

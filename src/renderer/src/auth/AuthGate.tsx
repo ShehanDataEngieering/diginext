@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './supabaseClient'
+import { supabase, signOut } from './supabaseClient'
 import diginextLogo from '../assets/diginext-logo.png'
 
 type VerifyState = 'pending' | 'verified' | 'rejected'
@@ -18,6 +18,7 @@ export function AuthGate({ children }: { children: React.ReactNode }): React.JSX
     const {
       data: { subscription }
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) void window.api.auth.clearSession()
       setSession(session)
       setInitialized(true)
     })
@@ -36,7 +37,7 @@ export function AuthGate({ children }: { children: React.ReactNode }): React.JSX
   return (
     <MainProcessGate
       session={session}
-      onReject={() => supabase.auth.signOut()}
+      onReject={() => signOut()}
     >
       {children}
     </MainProcessGate>

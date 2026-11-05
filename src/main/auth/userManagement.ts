@@ -2,8 +2,8 @@ import { adminEmails } from './verifySession'
 import type { AppUser } from '../../shared/ipc'
 
 // Talks to the Supabase Auth Admin API with the service-role key. These calls
-// only ever run in the main process behind an admin check (see the IPC handlers
-// in main/index.ts) — the service-role key must never reach the renderer.
+// run in the main process behind a verified staff session (see dataHandlers.ts).
+// The service-role key must never reach the renderer.
 function adminApi(): { url: string; headers: Record<string, string> } {
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY

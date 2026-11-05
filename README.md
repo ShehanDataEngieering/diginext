@@ -16,6 +16,8 @@ Vehicle tracking, a mobile scanning website, valuable-equipment checks and email
 
 Renderer code calls `window.api` through preload; it does not access Node, files or the database directly. Shared domain and IPC contracts live in `src/shared/ipc.ts`. Keep all four IPC surfaces in sync when adding a call. Historical migrations are append-only; PostgreSQL startup now applies pending upgrades transactionally through a version ledger. See [migration behaviour and validation](docs/implementation/ticket-02-evidence.md). See [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for contribution constraints.
 
+Protected desktop IPC requires a verified staff session in the registered app window. Sign-out revokes that authority before provider logout; only the explicit typed preload API is exposed. See [authorization behaviour and checks](docs/implementation/ticket-03-evidence.md).
+
 ## Local development
 
 Install dependencies with `npm install`. Configuration is separated into two git-ignored private files:
@@ -60,13 +62,15 @@ The sample check runs the real generator and import parser in a temporary direct
 
 Service-backed tests now require an explicitly selected, guarded disposable configuration. Native Playwright/Electron journeys cover signed-in inventory and rejected saves, using separate profiles and owned PostgreSQL/Auth fixtures. See [disposable test setup, commands and recovery](docs/implementation/disposable-testing.md). Planned feature work follows [end-to-end testing, TDD and mutation testing](docs/specs/testing-strategy.md).
 
+The additional native authorization suite and scoped mutations are `test:desktop:authorization` and `test:mutation:authorization`; both require the disposable configuration and a native display, preferably `xvfb-run -a` on Linux. The mutation command first runs the unmodified authorization suite.
+
 To generate a manual sample, run `node scripts/createDummyImport.cjs`. It writes the git-ignored `dummy-import.xlsx` in the project root. The sample project ID is synthetic, not reserved; import it only into a disposable test database.
 
 ## Packaging and release
 
 `npm run build:win` packages the Windows NSIS/portable targets. `npm run build:mac` packages DMG/ZIP targets and requires a macOS host. Output goes to `release/`; the macOS configuration is currently unsigned.
 
-**Open release blockers:** the current packager copies the full production environment file, including any privileged credentials, and inventory IPC lacks session enforcement. Environment separation does not resolve those findings. Establish the trusted service boundary and public-only client configuration before distributing new installers; removing the runtime environment alone would break current startup.
+**Open release blockers:** the current packager copies the full production environment file, including any privileged credentials. Desktop IPC now enforces sessions and trusted senders, but packaged credentials remain extractable. Establish the trusted service boundary and public-only client configuration before distributing new installers; removing the runtime environment alone would break current startup.
 
 ## Workflow
 

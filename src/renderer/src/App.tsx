@@ -15,6 +15,10 @@ import { PhotoLogPage } from './pages/PhotoLogPage'
 import { ProjectPhotosPage } from './pages/ProjectPhotosPage'
 
 function App() {
+  return <AuthGate><InventoryApp /></AuthGate>
+}
+
+function InventoryApp() {
   const [activeTab, setActiveTab] = useState<ViewTab>('dashboard')
 
   // Lightweight summary data the shell (sidebar badges, status bar) needs —
@@ -86,7 +90,6 @@ function App() {
   return (
     <>
     <Toaster position="bottom-right" richColors closeButton />
-    <AuthGate>
       <div
         className="flex h-screen w-screen flex-col overflow-hidden"
         style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" }}
@@ -165,7 +168,6 @@ function App() {
           {activeTab === 'item-units' && <span>{shellUnitCount} units · Updated just now</span>}
         </div>
       </div>
-    </AuthGate>
     </>
   )
 }

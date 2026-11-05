@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { supabase } from '../auth/supabaseClient'
+import { supabase, signOut } from '../auth/supabaseClient'
 import { UserManagementSection } from './UserManagementSection'
 
 export function SettingsPage(): React.JSX.Element {
@@ -66,7 +66,7 @@ export function SettingsPage(): React.JSX.Element {
             <Button variant="outline" size="sm" onClick={() => setPwOpen(true)}>
               <KeyRound size={14} strokeWidth={1.5} /> Change password
             </Button>
-            <Button variant="outline" size="sm" onClick={() => supabase.auth.signOut()}>
+            <Button variant="outline" size="sm" onClick={() => signOut()}>
               <LogOut size={14} strokeWidth={1.5} /> Sign out
             </Button>
           </div>

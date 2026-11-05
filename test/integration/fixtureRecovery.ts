@@ -15,7 +15,7 @@ test('explicit manifest recovery removes only the owned disposable schema and Au
   const untouched = await createTestDatabase()
   // Simulate an exited owner: leave its manifests and resources for the public recovery CLI.
   await database.db.close()
-  const probe = new PostgresAdapter(database.connectionString)
+  const probe = new PostgresAdapter(database.connectionString, { schema: database.schema, maxConnections: 1 })
   try {
     execFileSync(process.execPath, ['--import', require.resolve('tsx'), resolve('test/support/cleanupFixture.ts'), database.manifestPath, account.manifestPath], { env: process.env, stdio: 'pipe', timeout: 30_000 })
     assert.equal(existsSync(database.manifestPath), false)

@@ -21,3 +21,16 @@ export async function createTestAccount() {
     ownership.forget()
   } }
 }
+
+/** Obtain a real public-provider session for native IPC boundary/failure checks. */
+export async function signInTestAccount(email: string, password: string) {
+  const { createClient } = await import('@supabase/supabase-js')
+  const values = loadTestEnvironment()
+  const client = createClient(values.SUPABASE_URL, values.VITE_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  })
+  const { data, error } = await client.auth.signInWithPassword({ email, password })
+  if (error || !data.session?.expires_at) throw new Error('Disposable provider sign-in failed.')
+  const claims = JSON.parse(Buffer.from(data.session.access_token.split('.')[1], 'base64url').toString('utf8')) as { exp: number }
+  return { token: data.session.access_token, expiresAt: claims.exp, userId: data.session.user.id }
+}

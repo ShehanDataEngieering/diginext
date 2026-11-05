@@ -13,3 +13,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+/** Revoke local desktop authority before attempting the provider logout. */
+export async function signOut() {
+  await window.api.auth.clearSession()
+  return supabase.auth.signOut()
+}

@@ -1,15 +1,8 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { IPC_CHANNELS, type CreateUserInput } from '../shared/ipc'
-import { verifySession } from './auth/verifySession'
-import {
-  listUsers,
-  createUser,
-  deleteUser,
-  setUserPassword,
-  setUserDisabled
-} from './auth/userManagement'
+import { pathToFileURL } from 'node:url'
+import { DesktopSessions } from './auth/desktopSessions'
 import { closeDb, initDb } from './db/connection'
 import { maybeSeedFromMasterInventory } from './db/maybeSeed'
 import { registerDataHandlers } from './ipc/dataHandlers'
@@ -36,6 +29,8 @@ if (process.platform === 'linux') {
   app.disableHardwareAcceleration()
 }
 
+const sessions = new DesktopSessions()
+
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1280,
@@ -44,6 +39,8 @@ function createWindow(): void {
     autoHideMenuBar: true,
     icon: join(__dirname, '../../resources/icon.png'),
     webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
     }
@@ -58,11 +55,11 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  const developmentUrl = is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
+  const rendererFile = join(__dirname, '../renderer/index.html')
+  sessions.registerWindow(mainWindow.webContents, developmentUrl || pathToFileURL(rendererFile).href)
+  if (developmentUrl) mainWindow.loadURL(developmentUrl)
+  else mainWindow.loadFile(rendererFile)
 }
 
 app.whenReady().then(async () => {
@@ -73,50 +70,11 @@ app.whenReady().then(async () => {
   })
 
   try {
-    ipcMain.handle(IPC_CHANNELS.authVerifySession, (_event, token: string) => verifySession(token))
-
-    //
-    const requireSession = async (token: string): Promise<void> => {
-      if (!(await verifySession(token))) throw new Error('Not authorized — valid session required.')
-    }
-    ipcMain.handle(IPC_CHANNELS.usersList, async (_event, token: string) => {
-      await requireSession(token)
-      return listUsers()
-    })
-    ipcMain.handle(IPC_CHANNELS.usersCreate, async (_event, token: string, input: CreateUserInput) => {
-      await requireSession(token)
-      return createUser(input.email, input.password)
-    })
-    ipcMain.handle(IPC_CHANNELS.usersDelete, async (_event, token: string, id: string) => {
-      await requireSession(token)
-      return deleteUser(id)
-    })
-    ipcMain.handle(
-      IPC_CHANNELS.usersSetPassword,
-      async (_event, token: string, id: string, password: string) => {
-        await requireSession(token)
-        return setUserPassword(id, password)
-      }
-    )
-    ipcMain.handle(
-      IPC_CHANNELS.usersSetDisabled,
-      async (_event, token: string, id: string, disabled: boolean) => {
-        await requireSession(token)
-        return setUserDisabled(id, disabled)
-      }
-    )
-
     const db = await initDb()
 
     await maybeSeedFromMasterInventory(db)
 
-    registerDataHandlers(db)
-
-    ipcMain.handle(IPC_CHANNELS.dbBackupNow, () => null)
-    ipcMain.handle(IPC_CHANNELS.dbListBackups, () => [])
-    ipcMain.handle(IPC_CHANNELS.dbRestoreBackup, () => {
-      throw new Error('Backup restore not supported for Supabase — use Supabase dashboard')
-    })
+    registerDataHandlers(db, sessions)
 
     createWindow()
   } catch (error) {
