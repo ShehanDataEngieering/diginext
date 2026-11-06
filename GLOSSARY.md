@@ -56,13 +56,15 @@ _Avoid_: Estimated mileage when describing a captured reading.
 
 **Condition Check**: The recorded assessment of equipment and its included parts at a handover or return.
 
-**Parts Checklist**: The list of components expected with a valuable kit and the recorded presence or condition of those components at a check.
+**Parts Checklist**: The list of components expected with a valuable kit and the recorded presence or condition of those components at a check. Avishka and designated reviewers define/update the list. Desktop and phone outgoing, return and transfer checks require a recorded answer/check status for every expected component, alongside at least one clear kit-and-parts overview photo. Extra photos are optional; individual component photos are unnecessary. Incomplete required evidence needs an explicit reviewer-approved exception with a reason, verified actor and Entry Time; missing/incomplete evidence stays explicit rather than being marked complete.
 
-**Evidence Snapshot**: The original photos and checklist recorded for a completed handover, preserved separately from later edits and corrections.
+**Evidence Snapshot**: The original photos and checklist recorded for a completed handover, preserved separately from later edits and corrections. Completed kit photos, checklists, reviewer decisions and corrections are retained indefinitely, including after kit retirement, without automatic expiry or deletion of original history.
 
-**Review Hold**: A restriction placed on a returned unit with missing or damaged parts, preventing reassignment until an authorised reviewer clears it.
+**Review Hold**: A restriction placed on a returned unit with missing/damaged parts or incomplete required evidence. The physical return is recorded and reassignment is blocked until Avishka or a designated reviewer explicitly releases the hold through an audited decision. Release may follow restored completeness/usability or acceptance as-is with a recorded reason and condition; retain the verified decision actor, Entry Time and original return evidence. Exception approval, new evidence, checklist edits and corrections never automatically clear it.
 
-**Designated Reviewer**: A member of staff authorised, alongside Avishka, to clear a Review Hold.
+**Designated Reviewer**: A member of staff appointed/removed only by Avishka, authorised alongside Avishka to define/update kit component lists, approve reasoned incomplete-evidence exceptions and explicitly clear Review Holds. Ordinary account management grants none of these capabilities. Avishka's trusted account identity remains OPEN pending private confirmation; no email/provider ID is inferred or published. See [Ticket 20's exact partial decision record](docs/tickets/vehicle-and-assets/20-valuable-kit-review-decisions.md).
+
+**Condition Check Correction**: A reasoned append to a completed valuable-kit check by any verified signed-in staff member, retaining original photos/checklist answers, all prior versions and the trusted actor/Entry Time. This permission grants no reviewer appointment, exception approval or hold-release right; a correction never automatically clears a hold. The six kit-policy answers were confirmed on 6 November 2026; trusted identity remains open and no software acceptance is implied.
 
 ### Vehicle costs and deadlines
 
