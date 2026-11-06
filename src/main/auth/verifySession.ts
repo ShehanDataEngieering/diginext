@@ -24,11 +24,13 @@ function getSupabaseConfig(): SupabaseSessionConfig {
 }
 
 /**
- * Resolves the lowercased email of the user the access token belongs to, by
- * asking Supabase to validate it (the token is never trusted client-side).
+ * Bind identity to the configured provider and its independently verified user.
+ * Only the trusted provider response supplies the immutable subject and email.
  * Returns null for a missing, expired, or invalid token.
  */
-export async function getVerifiedEmail(token: string, config?: SupabaseSessionConfig): Promise<string | null> {
+export interface VerifiedPrincipal { issuer: string; subject: string; email: string }
+
+export async function getVerifiedPrincipal(token: string, config?: SupabaseSessionConfig): Promise<VerifiedPrincipal | null> {
   if (typeof token !== 'string' || !token) return null
   // These unverified claims can only reject; Supabase still verifies every accepted token.
   let expiresAt: number
@@ -44,12 +46,17 @@ export async function getVerifiedEmail(token: string, config?: SupabaseSessionCo
       headers: { Authorization: `Bearer ${token}`, apikey: key }
     })
     if (!response.ok) return null
-    const user = (await response.json()) as { email?: string }
+    const user = (await response.json()) as { id?: string; email?: string; banned_until?: string }
     if (expiresAt <= Date.now()) return null
-    return user.email?.toLowerCase() ?? null
+    if (!user.id || typeof user.id !== 'string' || !user.email || typeof user.email !== 'string' || (user.banned_until && Date.parse(user.banned_until) > Date.now())) return null
+    return { issuer: new URL('/auth/v1', url).href, subject: user.id, email: user.email.toLowerCase() }
   } catch {
     return null
   }
+}
+
+export async function getVerifiedEmail(token: string, config?: SupabaseSessionConfig): Promise<string | null> {
+  return (await getVerifiedPrincipal(token, config))?.email ?? null
 }
 
 /**

@@ -1,3 +1,4 @@
+import { VehicleDeadlines } from '@/components/VehicleDeadlines'
 import { Maintenance } from '@/components/Maintenance'
 import { VehicleStays } from '@/components/VehicleStays'
 import { useEffect, useState } from 'react'
@@ -38,14 +39,7 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
       </dl>
       <VehicleStays id={vehicle.id} />
       <Maintenance key={vehicle.id} vehicleId={vehicle.id} />
-      <div className="grid gap-3 md:grid-cols-2">
-        {[
-          ['Insurance', 'Insurance records are not available yet.'],
-          ['Inspection deadline', 'Inspection deadlines are not available yet.']
-        ].map(([title, description]) => <section key={title} className="rounded-md border border-[#E5E5E5] p-4">
-          <h3 className="text-sm font-medium">{title}</h3><p className="mt-1 text-sm text-[#6E6E73]">{description}</p>
-        </section>)}
-      </div>
+      <VehicleDeadlines key={vehicle.id} vehicleId={vehicle.id} />
     </>}
   </div>
 }

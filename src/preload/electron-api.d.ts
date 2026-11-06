@@ -1,3 +1,4 @@
+import type { DeadlineHistory, DeadlineInput, ReminderAuthorityState, ReminderDesignationInput } from '../shared/ipc'
 import type {
   MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   AppUser,
@@ -51,6 +52,14 @@ interface Api {
     create: (input: ProjectInput) => Promise<Project>
     update: (id: number, input: ProjectInput) => Promise<Project>
     setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput) => Promise<Project>
+  }
+  reminders: {
+    authority(): Promise<ReminderAuthorityState>
+    designate(input: ReminderDesignationInput): Promise<ReminderAuthorityState>
+  }
+  deadlines: {
+    history(id: number): Promise<DeadlineHistory>
+    save(id: number, input: DeadlineInput): Promise<DeadlineHistory>
   }
   maintenance: {
     edit: (id: number, billId: number, input: MaintenanceEditInput) => Promise<MaintenanceHistory>

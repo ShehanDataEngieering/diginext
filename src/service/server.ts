@@ -1,7 +1,10 @@
+import { resolveReminderAuthorityOperation } from './reminderAuthorityOperations'
+import { resolveDeadlineOperation } from './deadlineOperations'
+import { rememberReminderOwner, type ReminderAuthorityConfig } from './reminderAuthority'
 import { resolveMaintenanceOperation } from './maintenanceOperations'
 import { createServer } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
-import { getVerifiedEmail, type SupabaseSessionConfig } from '../main/auth/verifySession'
+import { getVerifiedPrincipal, type SupabaseSessionConfig } from '../main/auth/verifySession'
 import { resolveInventoryOperation } from './inventoryOperations'
 import { resolveUnitStayOperation } from './unitStayOperations'
 import { resolveVehicleStayOperation } from './vehicleStayOperations'
@@ -16,6 +19,7 @@ import { resolvePhotoOperation } from './photoOperations'
 import { PhotoReferenceUnavailableError } from '../main/db/repositories/photoObjects'
 
 interface InventoryServiceOptions {
+  reminders?: ReminderAuthorityConfig
   db: DatabaseAdapter
   auth: SupabaseSessionConfig
   now?: () => number
@@ -30,7 +34,9 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = resolveUserOperation(request, options.accounts)
+      const operation = resolveReminderAuthorityOperation(request, options.reminders, options.accounts)
+        ?? resolveDeadlineOperation(request, options.reminders, options.now)
+        ?? resolveUserOperation(request, options.accounts, options.reminders)
         ?? await resolvePhotoOperation(request, photos)
         ?? await resolveWorkbookOperation(request, photos, options.accounts, options.now)
         ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)
@@ -44,13 +50,14 @@ export function createInventoryServer(options: InventoryServiceOptions) {
         return
       }
       const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? ''
-      const entryActor = await getVerifiedEmail(token, options.auth)
-      if (!entryActor) {
+      const principal = await getVerifiedPrincipal(token, options.auth)
+      if (!principal) {
         response.setHeader('WWW-Authenticate', 'Bearer')
         response.writeHead(401).end(JSON.stringify({ error: 'Sign in again to load inventory.' }))
         return
       }
-      const result = await operation.execute(options.db, entryActor)
+      await rememberReminderOwner(options.db, options.reminders, principal)
+      const result = await operation.execute(options.db, principal.email, principal)
       const payload = JSON.stringify(result)
       if (payload === undefined) throw new Error('Inventory operation returned no result.')
       response.writeHead(operation.successStatus).end(payload)

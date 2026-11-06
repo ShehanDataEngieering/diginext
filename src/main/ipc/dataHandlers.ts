@@ -1,3 +1,5 @@
+import type { DeadlineInput, ReminderDesignationInput } from '../../shared/ipc'
+import { deadlineHistory, saveDeadline, reminderAuthority, designateReminderMaintainer } from '../service/deadlineClient'
 import { app, dialog, ipcMain } from 'electron'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -86,6 +88,10 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
     setServiceProjectStatus(accessToken, id, status, movement)
   )
 
+  handleProtected(IPC_CHANNELS.reminderAuthority, ({ accessToken }) => reminderAuthority(accessToken))
+  handleProtected(IPC_CHANNELS.reminderDesignation, ({ accessToken }, input: ReminderDesignationInput) => designateReminderMaintainer(accessToken, input))
+  handleProtected(IPC_CHANNELS.deadlinesHistory, ({ accessToken }, id: number) => deadlineHistory(accessToken, id))
+  handleProtected(IPC_CHANNELS.deadlinesSave, ({ accessToken }, id: number, input: DeadlineInput) => saveDeadline(accessToken, id, input))
   handleProtected(IPC_CHANNELS.maintenanceHistory, ({ accessToken }, id: number) => maintenanceHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.maintenanceEdit, ({ accessToken }, id: number, billId: number, input: MaintenanceEditInput) => editMaintenance(accessToken, id, billId, input))
   handleProtected(IPC_CHANNELS.maintenanceCreate, ({ accessToken }, id: number, input: MaintenanceInput) => createMaintenance(accessToken, id, input))

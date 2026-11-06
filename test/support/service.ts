@@ -1,3 +1,4 @@
+import type { ReminderAuthorityConfig } from '../../src/service/reminderAuthority'
 import type { DatabaseAdapter } from '../../src/main/db/adapter'
 import { createInventoryServer } from '../../src/service/server'
 import { loadTestEnvironment } from './environment'
@@ -5,7 +6,7 @@ import { recordFixture } from './fixtures'
 import { removeTestPhoto } from './photo'
 
 /** Real application HTTP server, scoped to the caller's owned disposable database. */
-export async function startTestService(db: DatabaseAdapter, options: { now?: () => number; authKey?: string; accountsFetch?: typeof globalThis.fetch; storageFetch?: typeof globalThis.fetch } = {}) {
+export async function startTestService(db: DatabaseAdapter, options: { reminders?: ReminderAuthorityConfig; now?: () => number; authKey?: string; accountsFetch?: typeof globalThis.fetch; storageFetch?: typeof globalThis.fetch } = {}) {
   const values = loadTestEnvironment()
   const storageOrigin = new URL(values.SUPABASE_URL).origin
   const ownedPhotos = new Map<string, ReturnType<typeof recordFixture>>()
@@ -26,7 +27,7 @@ export async function startTestService(db: DatabaseAdapter, options: { now?: () 
     }
     return response
   }
-  const server = createInventoryServer({ db, now: options.now, auth: { url: values.SUPABASE_URL, key: options.authKey ?? values.VITE_SUPABASE_ANON_KEY },
+  const server = createInventoryServer({ db, reminders: options.reminders, now: options.now, auth: { url: values.SUPABASE_URL, key: options.authKey ?? values.VITE_SUPABASE_ANON_KEY },
     accounts: { url: values.SUPABASE_URL, key: values.SUPABASE_SERVICE_ROLE_KEY, fetch: options.accountsFetch },
     storage: { url: values.SUPABASE_URL, key: values.SUPABASE_SERVICE_ROLE_KEY, fetch: storageFetch } })
   const requests: { method: string; path: string; bearer: boolean; privilegedHeader: boolean }[] = []

@@ -2,6 +2,9 @@ import { adminEmails } from '../main/auth/verifySession'
 import type { AppUser } from '../shared/ipc'
 import { RequestError } from './request'
 
+/** The provider explicitly refused the request; no ambiguous network outcome. */
+export class AccountProviderRejectedError extends Error {}
+
 export interface UserManagementConfig { url: string; key: string; fetch?: typeof globalThis.fetch }
 
 /** Privileged Auth I/O belongs exclusively to the trusted runtime. */
@@ -19,6 +22,7 @@ export function createUserManagement(config: UserManagementConfig) {
             'error_code' in failure ? failure.error_code : 'code' in failure ? failure.code : ''))) {
         throw new RequestError('An account with this email already exists.', 409)
       }
+      if ([400,401,403,404,409,422,429].includes(response.status)) throw new AccountProviderRejectedError('Account provider rejected the request.')
       throw new Error('Account provider request failed.')
     }
     return response.status === 204 ? null : response.json()
