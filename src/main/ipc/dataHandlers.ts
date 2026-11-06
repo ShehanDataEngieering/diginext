@@ -5,6 +5,7 @@ import type { DesktopSessions } from '../auth/desktopSessions'
 import { listUsers, createUser, deleteUser, setUserPassword, setUserDisabled } from '../service/userClient'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import type {
+  MaintenanceInput, MaintenanceEditInput,
   CreateUserInput,
   ExportProjectResult,
   HandoverInput,
@@ -38,6 +39,7 @@ import {
   listTransfers as listServiceTransfers
 } from '../service/inventoryClient'
 import { unitHistory, projectUnitHistory, correctUnitHistory } from '../service/unitStayClient'
+import { maintenanceHistory, createMaintenance, editMaintenance } from '../service/maintenanceClient'
 import { vehicleHistory, moveVehicle, correctVehicle, projectVehicles } from '../service/vehicleStayClient'
 import { listVehicles, createVehicle, getVehicle } from '../service/vehicleClient'
 import { listHandovers as listServiceHandovers, createHandover as createServiceHandover } from '../service/handoverClient'
@@ -84,6 +86,9 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
     setServiceProjectStatus(accessToken, id, status, movement)
   )
 
+  handleProtected(IPC_CHANNELS.maintenanceHistory, ({ accessToken }, id: number) => maintenanceHistory(accessToken, id))
+  handleProtected(IPC_CHANNELS.maintenanceEdit, ({ accessToken }, id: number, billId: number, input: MaintenanceEditInput) => editMaintenance(accessToken, id, billId, input))
+  handleProtected(IPC_CHANNELS.maintenanceCreate, ({ accessToken }, id: number, input: MaintenanceInput) => createMaintenance(accessToken, id, input))
   handleProtected(IPC_CHANNELS.vehiclesHistory, ({ accessToken }, id: number) => vehicleHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.vehiclesCorrect, ({ accessToken }, id: number, input: VehicleCorrectionInput) => correctVehicle(accessToken, id, input))
   handleProtected(IPC_CHANNELS.vehiclesMove, ({ accessToken }, id: number, input: VehicleMoveInput) => moveVehicle(accessToken, id, input))

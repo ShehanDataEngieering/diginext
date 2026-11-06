@@ -1,3 +1,4 @@
+import { resolveMaintenanceOperation } from './maintenanceOperations'
 import { createServer } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import { getVerifiedEmail, type SupabaseSessionConfig } from '../main/auth/verifySession'
@@ -35,6 +36,7 @@ export function createInventoryServer(options: InventoryServiceOptions) {
         ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)
         ?? resolveUnitStayOperation(request, options.now, options.accounts)
         ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
+        ?? await resolveMaintenanceOperation(request)
         ?? await resolveVehicleOperation(request)
         ?? await resolveInventoryOperation(request, options.accounts, options.now)
       if (!operation) {

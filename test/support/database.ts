@@ -14,7 +14,15 @@ export async function createTestDatabase() {
   const cleanup = async (): Promise<void> => {
     try {
       if (created) {
-        await db.exec(`DROP SCHEMA ${schema} CASCADE`)
+        // Closing Electron may cancel HTTP while its last read is still draining.
+        // PostgreSQL can select the owned DROP as a deadlock victim; its entire
+        // transaction has rolled back, so retry only that exact owned schema.
+        for (let attempt = 0; ; attempt++) {
+          try { await db.exec(`DROP SCHEMA ${schema} CASCADE`); break }
+          catch (error) {
+            if (attempt >= 2 || !error || typeof error !== 'object' || !('code' in error) || error.code !== '40P01') throw error
+          }
+        }
         created = false
         ownership?.forget()
       }

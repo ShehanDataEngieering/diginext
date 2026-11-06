@@ -1,3 +1,4 @@
+import { Maintenance } from '@/components/Maintenance'
 import { VehicleStays } from '@/components/VehicleStays'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Car, Plus } from 'lucide-react'
@@ -36,9 +37,9 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
           <div key={label}><dt className="text-xs text-[#6E6E73]">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value}</dd></div>)}
       </dl>
       <VehicleStays id={vehicle.id} />
+      <Maintenance key={vehicle.id} vehicleId={vehicle.id} />
       <div className="grid gap-3 md:grid-cols-2">
         {[
-          ['Maintenance bills', 'Maintenance records are not available yet.'],
           ['Insurance', 'Insurance records are not available yet.'],
           ['Inspection deadline', 'Inspection deadlines are not available yet.']
         ].map(([title, description]) => <section key={title} className="rounded-md border border-[#E5E5E5] p-4">

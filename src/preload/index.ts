@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import {
   AppUser,
   BackupInfo,
+  MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   CreateUserInput,
   DashboardRollup,
   ExportProjectResult,
@@ -70,6 +71,11 @@ const api = {
     // is the only supported lifecycle transition besides editing.
     setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput): Promise<Project> =>
       ipcRenderer.invoke(IPC_CHANNELS.projectsSetStatus, id, status, movement)
+  },
+  maintenance: {
+    edit: (id: number, billId: number, input: MaintenanceEditInput): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceEdit, id, billId, input),
+    history: (id: number): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceHistory, id),
+    create: (id: number, input: MaintenanceInput): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceCreate, id, input)
   },
   vehicles: {
     correct: (id: number, input: VehicleCorrectionInput): Promise<VehicleHistory> => ipcRenderer.invoke(IPC_CHANNELS.vehiclesCorrect, id, input),
