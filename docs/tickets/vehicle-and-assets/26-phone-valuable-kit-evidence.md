@@ -1,6 +1,6 @@
 # 26: Capture valuable-kit evidence in the mobile website
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Bounded local software implementation released, 6 November 2026; final Ticket 25/device acceptance remains required.
 **Type:** Implementation.
 **Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
 **Coverage:** User stories 43, 44, 45, 46, 47, 49, 54; Interview Q3, Q5, Q6, Q7, Q25, Q28.
@@ -8,6 +8,8 @@
 ## What to build
 
 Use the mobile website to scan valuable units and capture required condition photos/checklists for assignment, transfer and return.
+
+The coordinator [permits bounded software work](../../implementation/phone-release-gates.md) from checked21 and checked25 local composition. No target-device, hosting or final acceptance is inferred, and all original criteria remain unchecked.
 
 ## Acceptance criteria
 
@@ -25,5 +27,5 @@ Run mobile-to-history outgoing/transfer/issue-return journeys against the real s
 
 ## Blocked by
 
-- 21 — Track valuable units with movement checks and review holds.
-- 25 — Scan ordinary units from one mobile website.
+- 21 — Checked and integrated valuable movement checks and holds.
+- 25 — Checked local software supplies the bounded implementation base; its original physical/external gates remain required for final acceptance.

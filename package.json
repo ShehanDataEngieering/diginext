@@ -71,7 +71,7 @@
     "test:desktop:workbooks": "node --import tsx --test test/e2e/workbookService.ts",
     "test:service:workbooks": "node --import tsx --test test/integration/workbookService.ts",
     "test:mutation:workbooks": "node --import tsx test/mutation/workbookService.ts",
-    "test:service:reminders": "node --import tsx --test --test-concurrency=1 test/integration/deadlines.ts test/integration/reminders.ts test/integration/reminderLifecycle.ts test/integration/reminderSchema.ts test/integration/reminderComposition.ts test/integration/reminderRuntime.ts test/integration/reminderPreservation.ts",
+    "test:service:reminders": "node --import tsx --test --test-concurrency=1 test/integration/deadlines.ts test/integration/reminders.ts test/integration/reminderLifecycle.ts test/integration/reminderSchema.ts test/integration/reminderComposition.ts test/integration/reminderRuntime.ts test/integration/reminderPreservation.ts test/integration/reminderPhoneComposition.ts",
     "test:desktop:reminders": "node --import tsx --test --test-concurrency=1 test/e2e/insurance.ts test/e2e/reminderAuthority.ts test/e2e/reminderRaces.ts",
     "test:mutation:reminders": "node --import tsx test/mutation/reminders.ts",
     "test:service:bill-originals": "node --import tsx --test test/integration/billOriginals.ts",
@@ -80,7 +80,9 @@
     "test:mutation:bill-original-recovery": "node --import tsx test/mutation/billOriginalRecovery.ts",
     "test:service:bill-context": "node --import tsx --test test/integration/billContext.ts test/integration/billContextInvalidation.ts test/integration/billContextMigration.ts test/integration/billContextOriginal.ts",
     "test:desktop:bill-context": "node --import tsx --test test/e2e/billContext.ts test/e2e/billContextProjectRefresh.ts",
-    "test:mutation:bill-context": "node --import tsx test/mutation/billContext.ts"
+    "test:mutation:bill-context": "node --import tsx test/mutation/billContext.ts",
+    "phone:build": "vite build --config phone.vite.config.ts",
+    "test:phone": "node --import tsx --test test/e2e/phone.ts"
   },
   "author": "",
   "license": "UNLICENSED",
@@ -99,6 +101,7 @@
     "clsx": "^2.1.1",
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
+    "jsqr": "1.4.0",
     "lucide-react": "^1.17.0",
     "pg": "^8.21.0",
     "react": "^19.2.7",

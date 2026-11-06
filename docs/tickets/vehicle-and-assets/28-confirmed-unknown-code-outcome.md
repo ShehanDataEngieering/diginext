@@ -1,8 +1,8 @@
 # 28: Implement the client-confirmed unknown-code outcome
 
-**Status:** Blocked — Ticket 27 decision-complete locally on 6 November 2026; Ticket 25 remains pending. No implementation or software acceptance.
+**Status:** Bounded local software implementation released, 6 November 2026, from checked phone composition; final Ticket 25 acceptance remains pending. No Ticket 28 acceptance yet.
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent only after Ticket 25 is complete; not released by the Q21 answer alone.
+**Proposed triage:** ready-for-agent for the coordinator-released bounded software scope; final acceptance retains Ticket 25 gates.
 **Coverage:** Interview Q21.
 
 ## What to build
@@ -23,10 +23,10 @@ B mobile registration is not selected. No mobile create form, registration field
 
 ## Testing notes
 
-After Ticket 25 is complete and the coordinator releases this implementation, begin with one failing A unknown-code journey through the real mobile website/service path. Scan a known unit, an unknown code and another known unit with one selected project. Verify Asset not found for the unknown, no unknown registration/reservation or assignment change, retained project selection and successful continuation; known-unit success requires a real save. Exercise lookup/transport/authentication failures and save failure/retry separately, without converting them into not-found or success. Mutate accidental registration/assignment or ID creation, lost selection, false found/write and failure conflation. No software checks have been executed for this documentation release.
+The coordinator [released bounded local software](../../implementation/phone-release-gates.md) from checked25 composition. Begin one actual A unknown-code journey through the real website/service path. If existing behavior already satisfies it, report characterization honestly rather than inventing a RED or unnecessary production change. Scan a known unit, an unknown code and another known unit with one selected project. Verify Asset not found for the unknown, no unknown registration/reservation or assignment change, retained project selection and successful continuation; known-unit success requires a real save. Exercise lookup/transport/authentication failures and save failure/retry separately, without converting them into not-found or success. Mutate accidental registration/assignment or ID creation, lost selection, false found/write and failure conflation. These are Ticket 28’s own required checks; do not adopt earlier phone cases as its fresh acceptance.
 
 ## Blocked by
 
 - 25 — Scan ordinary units from one mobile website.
 
-Satisfied decision prerequisite: 27 — actual client/team-confirmed A, decision-complete locally. Ticket 25 remains the implementation blocker; all criteria above remain unchecked.
+Satisfied decision prerequisite: 27 — actual client/team-confirmed A, decision-complete locally. Checked25 local software permits bounded implementation; its original physical/external gates still block final acceptance. All criteria above remain unchecked.

@@ -6,7 +6,8 @@
     "src/main/**/*",
     "src/service/**/*",
     "src/preload/**/*",
-    "src/shared/**/*"
+    "src/shared/**/*",
+    "phone.vite.config.ts"
   ],
   "compilerOptions": {
     "composite": true,

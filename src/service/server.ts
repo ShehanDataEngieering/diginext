@@ -1,6 +1,7 @@
 import { resolveReminderAuthorityOperation } from './reminderAuthorityOperations'
 import { resolveDeadlineOperation } from './deadlineOperations'
 import { rememberReminderOwner, type ReminderAuthorityConfig } from './reminderAuthority'
+import { resolvePhoneAssignment } from './phoneAssignment'
 import { resolveBillOriginalOperation } from './billOriginalOperations'
 import { resolveBillContextOperation } from './billContextOperations'
 import { resolveKitReviewerOperation } from './kitAuthority'
@@ -42,6 +43,7 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     try {
       const operation = resolveReminderAuthorityOperation(request, options.reminders, options.accounts)
         ?? resolveDeadlineOperation(request, options.reminders, options.now, options.accounts)
+        ?? resolvePhoneAssignment(request, options.accounts, options.now, photos)
         ?? resolveKitReviewerOperation(request, options.accounts, options.kitAuthority)
         ?? resolveValuableOperation(request, options.now, options.accounts, options.kitAuthority, photos)
         ?? resolveUserOperation(request, options.accounts, options.kitAuthority, options.reminders)

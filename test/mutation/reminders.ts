@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { sourceIdentity } from '../support/sourceIdentity'
+import { phoneIdentity as sourceIdentity } from '../support/phoneIdentity'
 import { copyMutationWorkspace } from '../support/mutationWorkspace'
 import { runHeavyChild } from '../support/heavyLease'
 import { classifyMutation } from '../support/mutationResult'
@@ -57,6 +57,7 @@ const plans:Mutant[]=[
  ,{id:'completed-target-version',file:designation,before:'if(actualVersion.changing || actualVersion.version!==targetVersion.version)',after:'if(actualVersion.changing)',test:'test/integration/reminderComposition.ts',pattern:'^reminder appointment rejects',failure:'completed account change invalidates the earlier reminder target lookup'}
  ,{id:'completed-actor-version',file:authority,before:"('accountVersion' in principal && principal.accountVersion!==kit.version)",after:'false',test:'test/integration/reminderComposition.ts',pattern:'^completed Auth action',failure:'completed Auth action rejects stale reminder actor verification'}
  ,{id:'misconfigured-reminder-issuer',file:authority,before:'target.issuer !== principal.issuer',after:'target.issuer !== config.owner.issuer',test:'test/integration/reminderComposition.ts',pattern:'^mismatched reminder owner issuer',failure:'mismatched reminder owner issuer preserves ordinary other-account management'}
+ ,{id:'phone-route-composition',file:'src/service/server.ts',before:'        ?? resolvePhoneAssignment(request, options.accounts, options.now, photos)',after:'',test:'test/integration/reminderPhoneComposition.ts',pattern:'^composed phone assignments',failure:'composed phone assignment reaches the same authenticated inventory service'}
 ]
 // Removing both preflight and transactional appointment checks is one permission
 // mutation. Keep valid syntax; their deliberate redundancy is not an exclusion.
@@ -79,15 +80,17 @@ const run=(name:string,files:string[],pattern?:string)=>runHeavyChild({cwd:works
 try{
  copyMutationWorkspace(workspace,identity.inputs)
  if(phase!=='mutate'){
-  const report={identity:identity.inputTreeSha256,scope:'Actual checked21 ordered1–13 composition, reminder records and affected account, original, context, upgrade and native boundaries',groups:[] as unknown[],complete:false}
+  const report={identity:identity.inputTreeSha256,scope:'Actual checked21/25 ordered1–13 composition, reminder records and affected account, original, context, upgrade and native boundaries',groups:[] as unknown[],complete:false}
   for(const group of [
    {name:'records-authority-http',count:7,files:[http,permissions,'test/integration/reminderLifecycle.ts']},
-   {name:'composed-effects-runtime-preservation',count:9,files:['test/integration/reminderComposition.ts','test/integration/reminderRuntime.ts','test/integration/reminderPreservation.ts']},
+   {name:'composed-effects-runtime-preservation',count:10,files:['test/integration/reminderComposition.ts','test/integration/reminderRuntime.ts','test/integration/reminderPreservation.ts','test/integration/reminderPhoneComposition.ts']},
    {name:'schema',count:2,files:['test/integration/reminderSchema.ts']},
    {name:'affected-kit-accounts',count:8,files:['test/integration/valuableAccounts.ts','test/integration/valuableAccountOutcome.ts']},
    {name:'affected-upgrades',count:5,files:['test/integration/postgresUpgrades.ts','test/integration/valuableUpgrade.ts']},
    {name:'native',count:8,files:[native,'test/e2e/reminderAuthority.ts',races,'test/e2e/valuableJourney.ts','test/e2e/billContextProjectRefresh.ts','test/e2e/postgresUpgrades.ts']},
-   {name:'vehicle-register',count:1,files:['test/e2e/vehicles.ts'],pattern:'^native Vehicles register'}
+   {name:'vehicle-register',count:1,files:['test/e2e/vehicles.ts'],pattern:'^native Vehicles register'},
+   {name:'phone-http',count:3,files:['test/integration/phoneAssignment.ts']},
+   {name:'phone-browser',count:2,files:['test/e2e/phone.ts'],pattern:'^phone website signs|^camera phone saves'}
   ]){
    assert.deepEqual(sourceIdentity().inputs,identity.inputs)
    const child=run(group.name,group.files,group.pattern)
@@ -99,7 +102,7 @@ try{
  }
  if(phase!=='baseline'){
   const baseline=JSON.parse(readFileSync(join(directory,'baseline.json'),'utf8'));assert.equal(baseline.complete,true);assert.equal(baseline.identity,identity.inputTreeSha256)
-  const report={identity:identity.inputTreeSha256,scope:'Ticket30 hand-seeded critical rules on the actual checked21 composition;38 retained record/capability rules and7 concrete composition rules',exclusions:['No runtime worker/mail provider/recipient mechanism is implemented or mutated. Actual kit authority and ordered1–13 are exercised; mutation score applies only to these45 named public-operation rules. Windows/macOS installers and production are not qualified.'],mutations:[] as unknown[],complete:false}
+  const report={identity:identity.inputTreeSha256,scope:'Ticket30 hand-seeded critical rules on the actual checked21 composition;38 retained record/capability rules and8 concrete composition rules',exclusions:['No runtime worker/mail provider/recipient mechanism is implemented or mutated. Actual kit authority and ordered1–13 are exercised; mutation score applies only to these46 named public-operation rules. Windows/macOS installers and production are not qualified.'],mutations:[] as unknown[],complete:false}
   for(const plan of plans){
    assert.deepEqual(sourceIdentity().inputs,identity.inputs)
    const path=join(workspace,plan.file),original=readFileSync(path,'utf8');let transformed=original.replaceAll(plan.before,plan.after);for(const e of plan.extra??[])transformed=transformed.replaceAll(e.before,e.after);writeFileSync(path,transformed)

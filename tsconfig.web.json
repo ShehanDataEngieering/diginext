@@ -3,7 +3,8 @@
   "include": [
     "src/renderer/src/**/*",
     "src/preload/**/*",
-    "src/shared/**/*"
+    "src/shared/**/*",
+    "src/phone/**/*"
   ],
   "compilerOptions": {
     "composite": true,
