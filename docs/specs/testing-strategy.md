@@ -69,6 +69,31 @@ On 6 November 2026 the human answered the later-history-correction bill-context 
 
 The phone surface is now a mobile website. Test camera permission denied/revoked, camera release on leaving the page, absent browser-native barcode detection, supported decoder formats and interrupted online saves. Browser automation with camera fixtures does not replace actual device-camera checks; optional PWA installation does not add offline scanning or background reminder scheduling.
 
+## Ticket 20 — six confirmed policies, identity OPEN
+
+On 6 November 2026 the human supplied these exact answers, reconciled in [the partial decision record](../tickets/vehicle-and-assets/20-valuable-kit-review-decisions.md):
+
+| Decision | Exact answer |
+| --- | --- |
+| Component-list definition/updates | “Avishka and designated reviewers (recommended)” |
+| Incomplete required photo/checklist | “Allow exceptions approved by a reviewer, with a reason” |
+| Reviewer appointment/removal | “Avishka only (recommended)” |
+| Return-hold release | “Also allow acceptance as-is, with a recorded reason and condition” |
+| Appended check corrections | “Any signed-in staff member, with a reason” |
+| Retention including kit retirement | “Keep indefinitely (recommended)” |
+
+When the dependent implementation is released, verify through actual desktop/phone operations, independent authenticated HTTP and disposable persistence:
+
+- Only Avishka/designated reviewers define/update component lists; only Avishka appoints/removes reviewers. Ordinary account management grants no reviewer powers. Trusted Avishka identity remains OPEN until the coordinator confirms a private-configuration reference; invent no email/provider ID or real-account configuration.
+- Desktop and phone outgoing/return/transfer checks require at least one clear kit-and-parts overview photo and a recorded answer/check status for every expected component. Extra photos are optional and separate photos per component unnecessary. Incomplete evidence without an explicit reviewer-approved exception cannot complete an outgoing/transfer check. Approved exceptions retain reason, verified actor, Entry Time and exactly which evidence/answers are missing/incomplete; they never fabricate complete evidence.
+- Physical returns with missing/damaged parts or incomplete required evidence are recorded with a real Review Hold blocking reassignment. Exception approval, new evidence, checklist changes and corrections never automatically release it. Verify explicit reviewer release after restored completeness/usability, and explicit acceptance as-is with recorded reason, condition, trusted actor and Entry Time; read the original return evidence after reload. Anonymous/ordinary non-reviewer release or exception approval must fail without changing the hold.
+- Any verified signed-in staff member can append a correction with a reason and trusted actor/Entry Time. Refuse anonymous or reasonless corrections; retain original photos/checklist answers and all prior versions in history/export. Correction permission grants no appointment, exception approval or hold-release right; a correction never automatically clears a hold.
+- Completed photos, checklists, reviewer decisions and corrections remain indefinitely, including retired kits. Verify retirement/gallery changes do not expire or delete original history, and earlier snapshots remain accessible after list changes and repeated corrections.
+
+Future scoped critical mutants should detect unauthorized list changes/appointment/exception/release, missing exception reasons or approval audit, fabricated completeness, hold bypass/automatic clearance, rejection of permitted reasoned staff corrections, forged correction actor/time, lost originals/prior versions and expiry/deletion on retirement. These are planned cases, not executed tests or mutant kills.
+
+This release is documentation only, based on checked integration `e1c46dc49458ad7a0ba9c646885ca346fcec3794`. Verification is static: exact staged documentation allowlist, confirmed-answer fidelity, remaining identity OPEN, unchanged 17/33 count, document links/whitespace, secret/branch checks and byte identity of all 216 accepted Ticket 17 technical inputs (digest `f28a4d7e1a4a4f110ffcb50934a0a291c94a39437345d9242a3cde41cd8eec47`). Existing product evidence is reused solely for unchanged technical bytes. No new build, product/live test, RED/GREEN, mutation or agent review is claimed; trusted identity and Ticket 20 completion remain open. The coordinator owns eventual documentation integration.
+
 ## Completion evidence
 
 A delivered slice needs its relevant end-to-end result, red/green behaviour evidence, mutation report for its critical rules, type check and bundle build. Describe any device or live-provider checks that could not run. The specification and cleanup work itself requires document/link consistency and truthful reporting of the existing code checks; it does not justify inventing tests for prose.
