@@ -66,7 +66,7 @@ _Avoid_: Estimated mileage when describing a captured reading.
 
 ### Vehicle costs and deadlines
 
-**Maintenance Bill**: A vehicle-owned record of maintenance work, its date, description and invoice-total amount including VAT, optionally accompanied by the original photo or PDF bill.
+**Maintenance Bill**: A vehicle-owned record of maintenance work, its date, description and invoice-total amount including VAT, optionally accompanied by the original photo or PDF bill. Its maintenance-entry currency is SEK, normalized from the human's exact answer “Sek” on 6 November 2026; foreign-currency conversion and mixed-currency handling remain undecided.
 _Avoid_: Project bill, because a Project supplies historical context rather than owning the bill.
 
 **Maintenance Total**: The sum of VAT-inclusive Maintenance Bill amounts for the stated vehicle and period, separate from insurance premiums.
