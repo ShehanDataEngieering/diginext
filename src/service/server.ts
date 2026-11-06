@@ -1,3 +1,5 @@
+import { resolveKitCorrectionOperation } from './kitCorrectionOperations'
+import { resolveKitReviewOperation } from './kitReviewOperations'
 import { resolveReminderAuthorityOperation } from './reminderAuthorityOperations'
 import { resolveDeadlineOperation } from './deadlineOperations'
 import { rememberReminderOwner, type ReminderAuthorityConfig } from './reminderAuthority'
@@ -41,7 +43,9 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = resolveReminderAuthorityOperation(request, options.reminders, options.accounts)
+      const operation = resolveKitCorrectionOperation(request, options.now, options.accounts, photos)
+        ?? resolveKitReviewOperation(request, options.now, options.accounts, options.kitAuthority, photos)
+        ?? resolveReminderAuthorityOperation(request, options.reminders, options.accounts)
         ?? resolveDeadlineOperation(request, options.reminders, options.now, options.accounts)
         ?? resolvePhoneAssignment(request, options.accounts, options.now, photos)
         ?? resolveKitReviewerOperation(request, options.accounts, options.kitAuthority)

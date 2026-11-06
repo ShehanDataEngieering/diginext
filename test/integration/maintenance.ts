@@ -131,7 +131,7 @@ test('migration9 protects new bills audits sequences and upgrades immutable rele
     assert.equal((await db.db.queryOne("SELECT to_regclass('maintenance_bills') AS table"))?.table, null)
     await db.db.exec('ALTER TABLE schema_migrations DROP CONSTRAINT reject9')
     await upgradePostgresDatabase(db.db); await upgradePostgresDatabase(db.db)
-    assert.deepEqual((await db.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r => r.version), [2,3,4,5,6,7,8,9,10,11,12,13])
+    assert.deepEqual((await db.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r => r.version), [2,3,4,5,6,7,8,9,10,11,12,13,14])
     assert.equal((await db.db.queryOne('SELECT owner FROM vehicles WHERE id = ?', [id]))?.owner, 'Owner', 'migration9 must preserve legacy vehicle facts')
     await db.db.query(`INSERT INTO maintenance_bills(vehicle_id,request_id,request_payload,maintenance_date,description,currency,invoice_total,entry_actor) VALUES (?, 'immutable17', '{}', '2025-01-01','Original','SEK',1,'trusted')`, [id])
     await db.db.exec("INSERT INTO maintenance_bill_edits(bill_id,revision,request_id,request_payload,maintenance_date,description,currency,invoice_total,reason,entry_actor) SELECT id,1,'edit17','{}','2025-01-01','Edit','SEK',2,'Reason','trusted' FROM maintenance_bills")

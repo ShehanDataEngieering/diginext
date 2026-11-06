@@ -8,7 +8,7 @@ export async function getKitChecklist(db: DatabaseAdapter, id: number): Promise<
   return row ? { version: Number(row.version), components: row.components as string[] } : { version: 0, components: [] }
 }
 export async function assertNoKitHold(db: DatabaseAdapter, id: number): Promise<void> {
-  if (await db.queryOne('SELECT id FROM kit_holds WHERE unit_id = ? LIMIT 1', [id])) throw new RequestError('Review Hold: this unit cannot be reassigned until an authorized reviewer explicitly releases it.', 409)
+  if (await db.queryOne('SELECT id FROM kit_holds h WHERE unit_id = ? AND NOT EXISTS (SELECT 1 FROM kit_release_events r WHERE r.hold_id = h.id) LIMIT 1', [id])) throw new RequestError('Review Hold: this unit cannot be reassigned until an authorized reviewer explicitly releases it.', 409)
 }
 export function kitFacts(checklist: KitChecklist, input: KitCheckInput) {
   const answers = checklist.components.map((component) => ({ component, status: input.answers.find((a) => a.component === component)?.status ?? 'unchecked' as const }))

@@ -45,8 +45,10 @@ async function isPhotoReferenced(db: DatabaseAdapter, reference: string): Promis
     UNION ALL SELECT 1 FROM handovers WHERE signature_ref = ?
     UNION ALL SELECT 1 FROM handover_snapshot_photos WHERE reference = ?
     UNION ALL SELECT 1 FROM kit_check_photos WHERE reference = ?
+    UNION ALL SELECT 1 FROM kit_correction_photos WHERE reference = ?
+    UNION ALL SELECT 1 FROM kit_release_photos WHERE reference = ?
     LIMIT 1
-  `, [reference, reference, reference, reference, reference, reference])
+  `, [reference, reference, reference, reference, reference, reference, reference, reference])
 }
 
 /** Commit before Storage removal, including retries after ambiguous failures. */

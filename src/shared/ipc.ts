@@ -6,6 +6,8 @@ export const IPC_CHANNELS = {
   kitReviewersSet: 'kit-reviewers:set',
   valuableChecklist: 'valuable:checklist',
   valuableMove: 'valuable:move',
+  valuableRelease: 'valuable:release',
+  valuableCorrect: 'valuable:correct',
   valuableList: 'valuable:list',
   valuableSet: 'valuable:set',
   authVerifySession: 'auth:verify-session',
@@ -704,7 +706,7 @@ export interface BillContextHistory {
   stays: (VehicleStay & { bills: MaintenanceBill[]; total: string })[]
   projectTotals: { projectId: number; projectName: string; total: string }[]
 }
-export interface ValuableUnit { history: UnitHistory; valuable: boolean; checklist: KitChecklist; checks: KitCheck[]; holds: KitHold[] }
+export interface ValuableUnit { history: UnitHistory; valuable: boolean; checklist: KitChecklist; checklistVersions: KitChecklist[]; checks: KitCheck[]; holds: KitHold[]; releases: KitRelease[]; corrections: KitCorrection[] }
 export interface ValuableDesignationInput { valuable: boolean; expectedRevision: number }
 
 export interface ProviderPrincipal { issuer: string; subject: string }
@@ -732,3 +734,9 @@ export interface KitCheck {
   entryActor: string; entryPrincipal: ProviderPrincipal | null; entryTime: string
 }
 export interface KitHold { id: number; unitId: number; requestId: string; reasons: string[]; entryActor: string; entryTime: string }
+
+export interface KitReleaseInput { requestId: string; holdId: number; expectedRevision: number; decision: 'restored' | 'as-is'; reason: string; condition: string; expectedCorrectionVersion?: number; restoration?: KitCheckInput | null }
+export interface KitRelease extends KitReleaseInput { restorationChecklist: KitChecklist | null; checkRequestId: string; entryActor: string; entryPrincipal: ProviderPrincipal; entryTime: string }
+
+export interface KitCorrectionInput { requestId: string; checkRequestId: string; expectedVersion: number; reason: string; condition: string; photoRefs: string[]; answers: { component: string; status: KitComponentStatus }[] }
+export interface KitCorrection extends KitCorrectionInput { version: number; entryActor: string; entryPrincipal: ProviderPrincipal; entryTime: string }

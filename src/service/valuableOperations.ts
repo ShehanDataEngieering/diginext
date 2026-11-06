@@ -19,12 +19,15 @@ async function readValuableUnits(db: DatabaseAdapter, now: () => number, id?: nu
     WHERE NOT u.is_removed OR u.is_valuable OR EXISTS (SELECT 1 FROM kit_checks k WHERE k.unit_id = u.id))
     SELECT h.*,
       COALESCE((SELECT jsonb_agg(payload ORDER BY payload->>'entryTime', request_id) FROM kit_checks WHERE unit_id = h.id), '[]'::jsonb) AS checks,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'unitId', unit_id, 'requestId', request_id, 'reasons', reasons, 'entryActor', entry_actor, 'entryTime', entry_time) ORDER BY id) FROM kit_holds WHERE unit_id = h.id), '[]'::jsonb) AS holds,
-      COALESCE((SELECT jsonb_build_object('version', version, 'components', components) FROM kit_checklist_versions WHERE unit_id = h.id ORDER BY version DESC LIMIT 1), '{"version":0,"components":[]}'::jsonb) AS checklist
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'unitId', unit_id, 'requestId', request_id, 'reasons', reasons, 'entryActor', entry_actor, 'entryTime', entry_time) ORDER BY id) FROM kit_holds kh WHERE unit_id = h.id AND NOT EXISTS (SELECT 1 FROM kit_release_events r WHERE r.hold_id = kh.id)), '[]'::jsonb) AS holds,
+      COALESCE((SELECT jsonb_agg(payload ORDER BY id) FROM kit_release_events WHERE unit_id = h.id), '[]'::jsonb) AS releases,
+      COALESCE((SELECT jsonb_agg(payload ORDER BY id) FROM kit_corrections WHERE unit_id = h.id), '[]'::jsonb) AS kit_corrections,
+      COALESCE((SELECT jsonb_build_object('version', version, 'components', components) FROM kit_checklist_versions WHERE unit_id = h.id ORDER BY version DESC LIMIT 1), '{"version":0,"components":[]}'::jsonb) AS checklist,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('version', version, 'components', components) ORDER BY version) FROM kit_checklist_versions WHERE unit_id = h.id), '[]'::jsonb) AS checklist_versions
     FROM history h ${id === undefined ? '' : 'WHERE h.id = ?'} ORDER BY h.id`, id === undefined ? [] : [id])
   const today = civilToday(now)
   return rows.map((row) => ({ history: historyFromRow(row, today), valuable: row.is_valuable === true,
-    checklist: row.checklist as ValuableUnit['checklist'], checks: row.checks as KitCheck[], holds: row.holds as KitHold[] }))
+    checklist: row.checklist as ValuableUnit['checklist'], checklistVersions: row.checklist_versions as ValuableUnit['checklistVersions'], checks: row.checks as KitCheck[], holds: row.holds as KitHold[], releases: row.releases as ValuableUnit['releases'], corrections: row.kit_corrections as ValuableUnit['corrections'] }))
 }
 export async function getValuableUnit(db: DatabaseAdapter, id: number, now: () => number): Promise<ValuableUnit> {
   const unit = (await readValuableUnits(db, now, id))[0]
@@ -32,7 +35,7 @@ export async function getValuableUnit(db: DatabaseAdapter, id: number, now: () =
   return unit
 }
 
-function readCheck(value: unknown, physicalReturn: boolean): KitCheckInput {
+export function readKitCheckInput(value: unknown, physicalReturn: boolean): KitCheckInput {
   const input = value as KitCheckInput
   if (!input || !Number.isSafeInteger(input.checklistVersion) || input.checklistVersion < 0 ||
       !Array.isArray(input.photoRefs) || input.photoRefs.length > 20 || !input.photoRefs.every((r) => typeof r === 'string' && /^photo-\d+-[a-f0-9]{32}\.(png|jpe?g|gif|webp|bmp)$/.test(r)) || new Set(input.photoRefs).size !== input.photoRefs.length ||
@@ -73,7 +76,7 @@ export function resolveValuableOperation(request: IncomingMessage, now: () => nu
   if (match[2] === 'move' && request.method === 'POST') return { kind: 'valuable.move', successStatus: 200, execute: async (db, actor, principal) => {
     const raw = await readJson(request) as KitMoveInput
     if (!raw || !(raw.toProjectId === null || Number.isSafeInteger(raw.toProjectId) && raw.toProjectId > 0)) throw new RequestError('Choose a valid destination.')
-    const input: KitMoveInput = { movement: readAssignmentInput(raw.movement), toProjectId: raw.toProjectId, check: readCheck(raw.check, raw.toProjectId === null) }
+    const input: KitMoveInput = { movement: readAssignmentInput(raw.movement), toProjectId: raw.toProjectId, check: readKitCheckInput(raw.check, raw.toProjectId === null) }
     const event = input.movement
     return unitOperation(db, `valuable.move:${id}`, event.requestId, input, async (tx, prepared) => {
       await lockKitCapabilities(tx)

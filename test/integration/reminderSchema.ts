@@ -7,10 +7,10 @@ import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgre
 import { migrations } from '../../src/main/db/migrations'
 import type { Vehicle } from '../../src/shared/ipc'
 
-test('ordered1 through13 upgrade rolls back late13 entirely and retries without changing released history',{timeout:120000},async()=>{
+test('ordered1 through14 upgrade rolls back late13 entirely and retries without changing released history',{timeout:120000},async()=>{
   const d=await createTestDatabase()
   try{
-    assert.deepEqual(migrations.map(m=>m.version),[1,2,3,4,5,6,7,8,9,10,11,12,13],'actual source migrations are ordered1 through13')
+    assert.deepEqual(migrations.map(m=>m.version),[1,2,3,4,5,6,7,8,9,10,11,12,13,14],'actual source migrations are ordered1 through14')
     await d.db.exec('CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_at TEXT NOT NULL DEFAULT NOW())')
     for(const m of migrations.filter(m=>m.version>=2&&m.version<=12)){await m.up(d.db);await d.db.query('INSERT INTO schema_migrations(version,name) VALUES (?,?)',[m.version,m.name])}
     await d.db.exec("INSERT INTO vehicles(registration_number,vehicle_type,owner) VALUES ('LEGACY30','Van','Preserved owner'); ALTER TABLE schema_migrations ADD CONSTRAINT controlled13 CHECK (version <= 12);")
@@ -19,7 +19,7 @@ test('ordered1 through13 upgrade rolls back late13 entirely and retries without 
     assert.equal((await d.db.queryOne("SELECT to_regclass('reminder_protected_owners') AS name"))?.name,null)
     await d.db.exec('ALTER TABLE schema_migrations DROP CONSTRAINT controlled13')
     await upgradePostgresDatabase(d.db);await upgradePostgresDatabase(d.db)
-    assert.deepEqual((await d.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r=>Number(r.version)),[2,3,4,5,6,7,8,9,10,11,12,13],'real PostgreSQL ledger reconciles historical1 at2 then applies every checked migration through13')
+    assert.deepEqual((await d.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r=>Number(r.version)),[2,3,4,5,6,7,8,9,10,11,12,13,14],'real PostgreSQL ledger reconciles historical1 at2 then applies every checked migration through14')
     assert.equal((await d.db.queryOne("SELECT owner FROM vehicles WHERE registration_number='LEGACY30'"))?.owner,'Preserved owner','ordered upgrade preserves earlier vehicle facts')
   }finally{await d.cleanup()}
 })
