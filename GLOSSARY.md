@@ -66,10 +66,17 @@ _Avoid_: Estimated mileage when describing a captured reading.
 
 ### Vehicle costs and deadlines
 
-**Maintenance Bill**: A vehicle-owned record of maintenance work, its date, description and invoice-total amount including VAT, optionally accompanied by the original photo or PDF bill. Its maintenance-entry currency is SEK, normalized from the human's exact answer “Sek” on 6 November 2026; foreign-currency conversion and mixed-currency handling remain undecided.
+**Maintenance Bill**: A vehicle-owned record of maintenance work, its date, description and invoice-total amount including VAT, optionally accompanied by the original photo or PDF bill. Its maintenance-entry currency is SEK, normalized from the human's exact answer “Sek” on 6 November 2026.
+The human additionally confirmed “SEK entries only (recommended)” on 6 November 2026. Maintenance monetary entries use SEK only. No foreign-currency entry, separate foreign-currency totals or automatic conversion feature is introduced. The entry-currency rule does not ban an original attachment solely because its document mentions another currency or introduce invoice parsing/conversion.
+For a maintenance date ambiguous across same-day moves, staff explicitly select one of the vehicle's matching historical Project Stays for context, following the human's exact answer “Staff choose the matching stay (recommended)” on 6 November 2026. Do not silently choose today's project, the first or last matching stay, or attribute the bill to both projects; the vehicle owns the bill and vehicle totals count it once.
 _Avoid_: Project bill, because a Project supplies historical context rather than owning the bill.
 
+**Maintenance Bill Correction**: An edit to an existing Maintenance Bill with a required correction reason and full audit history retaining the original and all prior values, following existing verified actor and Entry Time audit conventions. The human confirmed “Edit it with a required reason and full audit history (recommended)” on 6 November 2026. The bill remains vehicle-owned, VAT-inclusive and counted once, separately from insurance.
+
+**Bill Project Context**: A Maintenance Bill's historical Project Stay context, linked by the maintenance date and the selected matching stay. On 6 November 2026 the human confirmed “Mark unresolved and require audited reselection (recommended)”: a later stay correction or void invalidating the selected stay/date match makes this context unresolved. Staff explicitly reselect a valid matching stay through an audited change retaining previous selection/change history under existing verified actor and Entry Time conventions. No silent automatic reallocation or invalid link treated as resolved; the vehicle retains the bill and its maintenance total counts it once. Context validity/reselection does not rewrite invoice facts or existing movement-correction rules.
+
 **Maintenance Total**: The sum of VAT-inclusive Maintenance Bill amounts for the stated vehicle and period, separate from insurance premiums.
+For repeat visits to the same project, maintenance bills are grouped by each separate historical Project Stay with a combined project total across those stays. The human confirmed “Separate stays, plus a combined project total (recommended)” on 6 November 2026. Bills remain vehicle-owned; per-stay/project-context appearances do not duplicate the vehicle total, which counts each bill once. This presentation preserves the already-confirmed separate stays and Project Days arithmetic.
 
 **Insurance Policy**: A vehicle's insurance company, policy number, coverage dates and premium.
 
