@@ -30,7 +30,7 @@ async function history(db: DatabaseAdapter, vehicleId: number): Promise<Maintena
   const bills: MaintenanceBill[] = rows.map(row => {
     const changes: MaintenanceEdit[] = edits.filter(e => Number(e.bill_id) === Number(row.id)).map(e => ({ ...facts(e), revision: Number(e.revision), reason: String(e.reason) }))
     const original = facts(row)
-    return { ...original, ...(changes.at(-1) ?? {}), id: Number(row.id), vehicleId: Number(row.vehicle_id), original,
+    return { ...original, ...(changes.at(-1) ?? {}), id: Number(row.id), requestId: String(row.request_id), vehicleId: Number(row.vehicle_id), original,
       revision: changes.length, edits: changes }
   })
   const years = new Map<string, bigint>()

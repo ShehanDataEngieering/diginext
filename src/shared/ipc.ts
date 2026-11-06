@@ -20,6 +20,9 @@ export const IPC_CHANNELS = {
   projectsUpdate: 'projects:update',
   projectsSetStatus: 'projects:set-status',
 
+  billOriginalUpload: 'bill-original:upload',
+  billOriginalOpen: 'bill-original:open',
+  billOriginalRead: 'bill-original:read',
   maintenanceHistory: 'maintenance:history',
   maintenanceCreate: 'maintenance:create',
   maintenanceEdit: 'maintenance:edit',
@@ -585,6 +588,7 @@ export interface MaintenanceInput extends MaintenanceFacts { requestId: string }
 export interface MaintenanceEditInput extends MaintenanceInput { expectedRevision: number; reason: string }
 export interface MaintenanceEdit extends MaintenanceFacts { revision: number; reason: string; entryActor: string; entryTime: string }
 export interface MaintenanceBill extends MaintenanceFacts {
+  requestId: string
   original: MaintenanceFacts & { entryActor: string; entryTime: string }
   revision: number
   edits: MaintenanceEdit[]
@@ -599,3 +603,7 @@ export interface MaintenanceHistory {
   lifetimeTotal: string
   years: { year: string; total: string }[]
 }
+
+export const BILL_ORIGINAL_MIME: Record<string, string> = { ...PHOTO_MIME_BY_EXTENSION, '.pdf': 'application/pdf' }
+export interface BillOriginal { extension: string; sha256: string; byteLength: number; entryActor: string; entryTime: string }
+export interface BillOriginalContent extends BillOriginal { dataBase64: string }

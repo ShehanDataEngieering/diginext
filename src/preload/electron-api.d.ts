@@ -1,4 +1,5 @@
 import type {
+  BillOriginal, BillOriginalContent,
   MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   AppUser,
   BackupInfo,
@@ -51,6 +52,11 @@ interface Api {
     create: (input: ProjectInput) => Promise<Project>
     update: (id: number, input: ProjectInput) => Promise<Project>
     setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput) => Promise<Project>
+  }
+  billOriginals: {
+    open: (v: number, b: number) => Promise<BillOriginal | null>
+    upload: (v: number, b: number, source: string) => Promise<BillOriginal>
+    read: (v: number, b: number) => Promise<BillOriginalContent | null>
   }
   maintenance: {
     edit: (id: number, billId: number, input: MaintenanceEditInput) => Promise<MaintenanceHistory>

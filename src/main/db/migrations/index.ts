@@ -1,3 +1,4 @@
+import { addBillOriginals } from './billOriginals'
 import { addMaintenance } from './maintenance'
 import { addHandoverEvidence } from './handoverEvidence'
 import { addUnitProjectHistory } from './unitProjectHistory'
@@ -169,5 +170,6 @@ export const migrations: Migration[] = [
   { version: 6, name: 'restrict inventory to trusted service roles', up: protectPrivateInventory },
   { version: 7, name: 'private unit project stays and operation receipts', up: addUnitProjectHistory },
   { version: 8, name: 'immutable private completed handover evidence', up: addHandoverEvidence },
-  { version: 9, name: 'private vehicle maintenance bills and audit history', up: addMaintenance }
+  { version: 9, name: 'private vehicle maintenance bills and audit history', up: addMaintenance },
+  { version: 10, name: 'immutable private bill originals and owned cleanup journal', up: addBillOriginals }
 ]

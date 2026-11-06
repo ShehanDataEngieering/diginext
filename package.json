@@ -70,7 +70,10 @@
     "test:mutation:vehicles": "node --import tsx test/mutation/vehicles.ts",
     "test:desktop:workbooks": "node --import tsx --test test/e2e/workbookService.ts",
     "test:service:workbooks": "node --import tsx --test test/integration/workbookService.ts",
-    "test:mutation:workbooks": "node --import tsx test/mutation/workbookService.ts"
+    "test:mutation:workbooks": "node --import tsx test/mutation/workbookService.ts",
+    "test:service:bill-originals": "node --import tsx --test test/integration/billOriginals.ts",
+    "test:desktop:bill-originals": "node --import tsx --test test/e2e/billOriginals.ts",
+    "test:mutation:bill-originals": "node --import tsx test/mutation/billOriginals.ts"
   },
   "author": "",
   "license": "UNLICENSED",

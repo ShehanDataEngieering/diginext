@@ -1,3 +1,5 @@
+import { openBillOriginal } from '../photos/billOriginalViewer'
+import { readBillOriginal, uploadBillOriginal } from '../service/billOriginalClient'
 import { app, dialog, ipcMain } from 'electron'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -86,6 +88,9 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
     setServiceProjectStatus(accessToken, id, status, movement)
   )
 
+  handleProtected(IPC_CHANNELS.billOriginalOpen, ({ accessToken }, v: number, b: number) => openBillOriginal(accessToken, v, b))
+  handleProtected(IPC_CHANNELS.billOriginalRead, ({ accessToken }, v: number, b: number) => readBillOriginal(accessToken, v, b))
+  handleProtected(IPC_CHANNELS.billOriginalUpload, ({ accessToken }, v: number, b: number, source: string) => uploadBillOriginal(accessToken, v, b, source))
   handleProtected(IPC_CHANNELS.maintenanceHistory, ({ accessToken }, id: number) => maintenanceHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.maintenanceEdit, ({ accessToken }, id: number, billId: number, input: MaintenanceEditInput) => editMaintenance(accessToken, id, billId, input))
   handleProtected(IPC_CHANNELS.maintenanceCreate, ({ accessToken }, id: number, input: MaintenanceInput) => createMaintenance(accessToken, id, input))
