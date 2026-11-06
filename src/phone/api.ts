@@ -16,7 +16,11 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
   catch { throw new ServiceFailure(0, 'Network interrupted. Save outcome is unconfirmed; retry the same save online.') }
   if (!response.ok) {
     const prefix = response.status === 401 ? 'Session expired. Sign out and sign in again.' : response.status === 409 ? 'Conflict. Refresh the unit before trying a new save.' : response.status >= 500 ? 'Service or save unavailable. Retry online.' : 'Request refused.'
-    throw new ServiceFailure(response.status, prefix)
+    let detail = ''
+    if (response.status === 409) {
+      try { const body = await response.json(); if (typeof body.error === 'string' && body.error.length <= 500) detail = ` ${body.error}` } catch { /* Keep the status-specific fallback. */ }
+    }
+    throw new ServiceFailure(response.status, prefix + detail)
   }
   try { return await response.json() as T }
   catch { throw new ServiceFailure(0, 'Save outcome is unconfirmed. Retry the same save online.') }

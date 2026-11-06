@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http'
-import type { ItemUnitWithDetails, PhoneAssignmentInput } from '../shared/ipc'
+import type { PhoneAssignmentInput } from '../shared/ipc'
 import { getItemUnitById, updateItemUnit, moveUnits } from '../main/db/repositories/itemUnits'
 import type { ServiceOperation } from './operation'
 import { readJson, readQueryId, RequestError } from './request'
@@ -7,11 +7,12 @@ import { readAssignmentInput } from './unitStayRequest'
 import { appendUnitMovement, assertUnitSource, resolveUnitPerson } from './unitStayOperations'
 import { unitOperation } from './unitOperation'
 import type { UserManagementConfig } from './userManagement'
+import type { PhotoStore } from './photoStore'
 
 /** Narrow mutation reuses Ticket 12 transactions/receipts and movement enforcement.
- * Checked Ticket 21 safety composition is required before combined qualification.
+ * appendUnitMovement enforces checked Ticket 21 valuable checks and holds.
  */
-export function resolvePhoneAssignment(request: IncomingMessage, provider?: UserManagementConfig, now: () => number = Date.now): ServiceOperation | null {
+export function resolvePhoneAssignment(request: IncomingMessage, provider?: UserManagementConfig, now: () => number = Date.now, photos?: PhotoStore): ServiceOperation | null {
   const match = /^\/v1\/item-units\/([1-9]\d*)\/assignment$/.exec(request.url ?? '')
   if (request.method !== 'POST' || !match) return null
   const id = readQueryId(match[1])
@@ -32,10 +33,14 @@ export function resolvePhoneAssignment(request: IncomingMessage, provider?: User
         transferredBy: person.name, authorizedBy: null, notes: input.movement.reason || null })
       const refs = input.optionalPhotoRef && !unit.photoRefs.includes(input.optionalPhotoRef) ? [...unit.photoRefs, input.optionalPhotoRef] : unit.photoRefs
       return updateItemUnit(tx, id, { ...unit, status: 'In Use', assignedProjectId: input.toProjectId, photoRefs: refs, photoEvidenceRef: refs[0] ?? null })
-    }, { prepare: () => resolveUnitPerson(input.movement.assignedBy, provider), replay: async tx => {
+    }, { prepare: async () => {
+      const person = await resolveUnitPerson(input.movement.assignedBy, provider)
+      if (input.optionalPhotoRef && (!photos || !await photos.read(input.optionalPhotoRef))) throw new RequestError('Optional photo original is unavailable. Restore or replace it before saving.', 409)
+      return person
+    }, replay: async tx => {
       const unit = await getItemUnitById(tx, id)
       if (!unit) throw new RequestError('Unit no longer available. Refresh before saving.', 409)
-      return unit as ItemUnitWithDetails
+      return unit
     } })
   } }
 }

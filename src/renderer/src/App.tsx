@@ -1,3 +1,4 @@
+import { ValuableUnitsPage } from './pages/ValuableUnitsPage'
 import { useEffect, useMemo, useState } from 'react'
 import { Toaster } from 'sonner'
 import type { Item, Project } from '@shared/ipc'
@@ -107,6 +108,7 @@ function InventoryApp() {
           />
 
           <main className="min-w-0 flex-1 overflow-hidden bg-white">
+            {activeTab === 'valuable' && <div className="h-full overflow-y-auto p-3.5"><ValuableUnitsPage /></div>}
             {activeTab === 'dashboard' && <DashboardPage categorySeed={categorySeed} />}
             {activeTab === 'items' && (
               <div className="h-full overflow-y-auto p-3.5">

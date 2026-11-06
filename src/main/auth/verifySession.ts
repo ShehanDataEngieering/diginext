@@ -1,3 +1,4 @@
+import type { ProviderPrincipal } from '../../shared/ipc'
 function envEmails(name: string): string[] {
   return (process.env[name] ?? '')
     .split(',')
@@ -28,28 +29,40 @@ function getSupabaseConfig(): SupabaseSessionConfig {
  * asking Supabase to validate it (the token is never trusted client-side).
  * Returns null for a missing, expired, or invalid token.
  */
-export async function getVerifiedEmail(token: string, config?: SupabaseSessionConfig): Promise<string | null> {
+export interface VerifiedPrincipal extends ProviderPrincipal { email: string }
+
+export async function getVerifiedPrincipal(token: string, config?: SupabaseSessionConfig): Promise<VerifiedPrincipal | null> {
   if (typeof token !== 'string' || !token) return null
   // These unverified claims can only reject; Supabase still verifies every accepted token.
   let expiresAt: number
+  let subject: string
+  let issuer: string
   try {
-    const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as { exp?: number }
+    const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as { exp?: number; sub?: string; iss?: string }
     if (typeof claims.exp !== 'number' || !Number.isFinite(claims.exp)) return null
+    if (typeof claims.sub !== 'string' || !claims.sub || typeof claims.iss !== 'string') return null
+    subject = claims.sub; issuer = claims.iss
     expiresAt = claims.exp * 1000
     if (expiresAt <= Date.now()) return null
   } catch { return null }
   const { url, key } = config ?? getSupabaseConfig()
+  if (issuer !== `${url}/auth/v1`) return null
   try {
     const response = await fetch(`${url}/auth/v1/user`, {
       headers: { Authorization: `Bearer ${token}`, apikey: key }
     })
     if (!response.ok) return null
-    const user = (await response.json()) as { email?: string }
+    const user = (await response.json()) as { id?: string; email?: string; banned_until?: string; is_anonymous?: boolean }
     if (expiresAt <= Date.now()) return null
-    return user.email?.toLowerCase() ?? null
+    if (user.id !== subject || !user.email || user.is_anonymous || user.banned_until && Date.parse(user.banned_until) > Date.now()) return null
+    return { issuer, subject: user.id, email: user.email.toLowerCase() }
   } catch {
     return null
   }
+}
+
+export async function getVerifiedEmail(token: string, config?: SupabaseSessionConfig): Promise<string | null> {
+  return (await getVerifiedPrincipal(token, config))?.email ?? null
 }
 
 /**

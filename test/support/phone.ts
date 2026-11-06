@@ -66,7 +66,7 @@ export async function phoneFixture() {
       let text = error instanceof Error ? error.message : String(error)
       for (const secret of [f.account.password, f.account.email, values.SUPABASE_SERVICE_ROLE_KEY, values.POSTGRES_CONNECTION_STRING]) text = text.replaceAll(secret, '[owned fixture redacted]')
       const safe = new Error(text)
-      if (error instanceof Error && error.name === 'AssertionError') safe.name = 'AssertionError'
+      if (error instanceof Error && error.name === 'AssertionError') { safe.name = 'AssertionError'; Object.assign(safe, { code: 'ERR_ASSERTION' }) }
       return safe
     }
     return { ...f, redact, page, context, origin, browser, signIn, scan, installCamera, cleanup, directory }
