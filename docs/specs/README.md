@@ -8,7 +8,9 @@ The [ticket breakdown](../tickets/vehicle-and-assets/README.md) contains 33 revi
 
 Latest delivery preference: implement phone scanning as one mobile-friendly website for Android and iPhone. Separate native packages are outside this phase; optional PWA installation is not a first-version requirement.
 
-The 30-question interview has 29 confirmed answers. **Q21 requires client/team confirmation:** the provisional unknown-code behaviour is “Asset not found”, skip and continue, with registration on desktop. Do not treat this as client approval of that behaviour.
+The 30-question interview now has 30 confirmed answers. **Q21 received actual client/team confirmation of A on 6 November 2026:** “A confirmed: show “Asset not found”, skip and continue; register on desktop”. This supersedes Shehan’s earlier provisional A preference, which was not client approval. See [the exact question, answer and decision](../tickets/vehicle-and-assets/27-client-q21-unknown-code-decision.md). Keep the selected project for repeated scanning, leave assignments unchanged for unknown codes and register new assets only on desktop. B mobile registration is not selected.
+
+Ticket 27 is decision-complete locally; [Ticket 28](../tickets/vehicle-and-assets/28-confirmed-unknown-code-outcome.md) remains blocked by Ticket 25, with all implementation criteria unchecked. This decision adds no software acceptance and does not resolve [Ticket 23’s open hardware/device inputs](../tickets/vehicle-and-assets/23-scanner-and-label-inputs.md). Known-asset, vehicle and reminder tickets do not wait for Q21.
 
 The [interview record](https://chatgpt.com/space/page_279d8bc3091c8191ab4834c63682eec8) preserves the discussion and source material. The repository specification is the implementation reference; new confirmed decisions should be reconciled into it. The [client PDF](../../output/pdf/diginext-client-work-summary.pdf) describes the work through scenarios without implementation details.
 
@@ -30,4 +32,4 @@ Each step should be a complete vertical slice with its own red → green cycles,
 
 ## Issue publication
 
-Matt Pocock's `to-spec` workflow requires a configured issue tracker and the `ready-for-agent` triage label. The GitHub repository has Issues enabled, but only its default labels were found and no tracker/triage setup was found. These specs have **not** been published as issues or labelled ready for implementation. Run `/setup-matt-pocock-skills` to establish that workflow; Q21 and the setup decisions in the specification remain explicitly open.
+Matt Pocock's `to-spec` workflow requires a configured issue tracker and the `ready-for-agent` triage label. The GitHub repository has Issues enabled, but only its default labels were found and no tracker/triage setup was found. These specs have **not** been published as issues or labelled ready for implementation. Run `/setup-matt-pocock-skills` to establish that workflow; Q21 is decision-complete; the remaining scanner/device and reminder setup decisions stay open. Tracker publication remains separate from authorised local implementation.
