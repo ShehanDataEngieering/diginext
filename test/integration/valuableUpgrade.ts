@@ -8,7 +8,7 @@ import { startTestService } from '../support/service'
 import type { UnitHistory, ValuableUnit } from '../../src/shared/ipc'
 
 test('ordered migration12 rolls back its real late DDL failure then retries without inventing valuable legacy history', { timeout: 120000 }, async () => {
-  assert.deepEqual(migrations.map(m => m.version), [1,2,3,4,5,6,7,8,9,10,11,12], 'final qualification requires the actual checked ordered source, with no placeholder versions')
+  assert.deepEqual(migrations.map(m => m.version), [1,2,3,4,5,6,7,8,9,10,11,12,13], 'final qualification requires the actual checked ordered source, with no placeholder versions')
   const database = await createTestDatabase()
   let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
   let service: Awaited<ReturnType<typeof startTestService>> | undefined
@@ -47,7 +47,7 @@ test('ordered migration12 rolls back its real late DDL failure then retries with
     await database.db.exec('DROP TABLE kit_holds')
     await upgradePostgresDatabase(database.db)
     await upgradePostgresDatabase(database.db)
-    assert.deepEqual((await database.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r => r.version), [2,3,4,5,6,7,8,9,10,11,12], 'retry and restart apply exactly the ordered PostgreSQL versions without inventing legacy1')
+    assert.deepEqual((await database.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r => r.version), [2,3,4,5,6,7,8,9,10,11,12,13], 'retry and restart apply exactly the ordered PostgreSQL versions without inventing legacy1')
     assert.deepEqual(await history(), before, 'successful ordered upgrade preserves original public facts')
     const listed = await request('/v1/valuable-units')
     assert.equal(listed.status, 200)

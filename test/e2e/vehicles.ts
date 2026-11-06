@@ -58,9 +58,7 @@ test('native Vehicles register saves and selects the right record across a full 
     await expect(page.getByText('Van', { exact: true }), 'vehicle details must retain the saved type').toBeVisible()
     await expect(page.getByRole('button', { name: 'Assign to project', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add maintenance bill', exact: true })).toBeVisible()
-    for (const text of ['Insurance records are not available yet.', 'Inspection deadlines are not available yet.']) {
-      await expect(page.getByText(text, { exact: true }), 'future vehicle sections must explain that records are unavailable').toBeVisible()
-    }
+    for (const kind of ['insurance','inspection']) await expect(page.getByTestId(`${kind}-status`)).toContainText('not-recorded')
     page = await desktop.restart()
     await expect(page.getByRole('heading', { name: 'Main inventory', exact: true })).toBeVisible({ timeout: 30_000 })
     await page.getByRole('button', { name: 'Vehicles', exact: true }).click()

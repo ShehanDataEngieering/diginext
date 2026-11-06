@@ -21,7 +21,12 @@ export async function createTestAccount() {
     const response = await fetch(`${values.SUPABASE_URL}/auth/v1/admin/users/${user.id}`, {
       method: 'DELETE', headers: { apikey: values.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${values.SUPABASE_SERVICE_ROLE_KEY}` }
     })
-    if (!response.ok) throw new Error('Owned test Auth account cleanup failed.')
+    if (!response.ok) {
+      // An application lifecycle journey may already have deleted this exact
+      // owned principal. Confirm absence before forgetting its recovery record.
+      const absent = await fetch(`${values.SUPABASE_URL}/auth/v1/admin/users/${user.id}`, { headers: { apikey: values.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${values.SUPABASE_SERVICE_ROLE_KEY}` } })
+      if (![404,422].includes(absent.status)) throw new Error('Owned test Auth account cleanup failed.')
+    }
     owned = false
     ownership.forget()
   } }

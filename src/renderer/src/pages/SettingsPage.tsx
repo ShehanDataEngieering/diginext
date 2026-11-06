@@ -1,3 +1,4 @@
+import { ReminderAuthority } from '@/components/ReminderAuthority'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { KeyRound, LogOut } from 'lucide-react'
@@ -73,6 +74,7 @@ export function SettingsPage(): React.JSX.Element {
         )}
       </div>
 
+      {token && <ReminderAuthority />}
       {token && <UserManagementSection token={token} currentEmail={email} />}
 
       {/* Change-my-password dialog */}

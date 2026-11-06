@@ -26,6 +26,10 @@ export const IPC_CHANNELS = {
   projectsUpdate: 'projects:update',
   projectsSetStatus: 'projects:set-status',
 
+  reminderAuthority: 'reminders:authority',
+  reminderDesignation: 'reminders:designation',
+  deadlinesHistory: 'deadlines:history',
+  deadlinesSave: 'deadlines:save',
   billOriginalUpload: 'bill-original:upload',
   billOriginalOpen: 'bill-original:open',
   billOriginalRead: 'bill-original:read',
@@ -622,6 +626,48 @@ export interface MaintenanceHistory {
   years: { year: string; total: string }[]
 }
 
+
+export type DeadlineFacts = { kind: 'insurance'; company: string; policyNumber: string; startDate: string; deadline: string; premium: string; currency: 'SEK' } | { kind: 'inspection'; deadline: string }
+export interface DeadlineInput {
+  requestId: string
+  expectedRevision: number
+  action: 'record' | 'complete' | 'correct'
+  facts: DeadlineFacts
+  completionDate: string | null
+  reason: string
+}
+export interface DeadlineRecord {
+  revision: number
+  facts: DeadlineFacts
+  action: DeadlineInput['action']
+  completionDate: string | null
+  reason: string
+  entryActor: string
+  actorIssuer: string
+  actorSubject: string
+  entryTime: string
+}
+export interface DeadlineHistory {
+  vehicleId: number
+  canMaintain: boolean
+  today: string
+  insurance: { records: DeadlineRecord[]; status: 'not-recorded' | 'not-started' | 'active' | 'expired'; daysRemaining: number | null }
+  inspection: { records: DeadlineRecord[]; status: 'not-recorded' | 'due' | 'overdue'; daysRemaining: number | null }
+}
+
+export interface ReminderAuthorityState {
+  configured: boolean
+  canAppoint: boolean
+  canMaintain: boolean
+  revision: number
+  maintainers: string[]
+}
+export interface ReminderDesignationInput {
+  requestId: string
+  expectedRevision: number
+  subject: string
+  active: boolean
+}
 export const BILL_ORIGINAL_MIME: Record<string, string> = { ...PHOTO_MIME_BY_EXTENSION, '.pdf': 'application/pdf' }
 export interface BillOriginal { extension: string; sha256: string; byteLength: number; entryActor: string; entryTime: string }
 export interface BillOriginalContent extends BillOriginal { dataBase64: string }

@@ -1,3 +1,4 @@
+import type { DeadlineHistory, DeadlineInput, ReminderAuthorityState, ReminderDesignationInput } from '../shared/ipc'
 import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
 import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
 import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
@@ -57,6 +58,14 @@ interface Api {
     create: (input: ProjectInput) => Promise<Project>
     update: (id: number, input: ProjectInput) => Promise<Project>
     setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput) => Promise<Project>
+  }
+  reminders: {
+    authority(): Promise<ReminderAuthorityState>
+    designate(input: ReminderDesignationInput): Promise<ReminderAuthorityState>
+  }
+  deadlines: {
+    history(id: number): Promise<DeadlineHistory>
+    save(id: number, input: DeadlineInput): Promise<DeadlineHistory>
   }
   billOriginals: {
     open: (v: number, b: number) => Promise<BillOriginal | null>

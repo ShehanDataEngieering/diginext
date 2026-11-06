@@ -25,8 +25,8 @@ function getSupabaseConfig(): SupabaseSessionConfig {
 }
 
 /**
- * Resolves the lowercased email of the user the access token belongs to, by
- * asking Supabase to validate it (the token is never trusted client-side).
+ * Bind identity to the configured provider and its independently verified user.
+ * Only the trusted provider response supplies the immutable subject and email.
  * Returns null for a missing, expired, or invalid token.
  */
 export interface VerifiedPrincipal extends ProviderPrincipal { email: string }

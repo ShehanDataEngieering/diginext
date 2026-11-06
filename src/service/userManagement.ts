@@ -2,7 +2,7 @@ import { adminEmails } from '../main/auth/verifySession'
 import type { AppUser } from '../shared/ipc'
 import { RequestError } from './request'
 
-export interface UserManagementConfig { url: string; key: string; fetch?: typeof globalThis.fetch }
+export interface UserManagementConfig { url: string; key: string; fetch?: typeof globalThis.fetch; onMutationStart?: () => void }
 
 /** Local validation or an explicit provider no-write rejection, never a lost response. */
 export class AccountActionNotApplied extends RequestError {}
@@ -10,6 +10,7 @@ export class AccountActionNotApplied extends RequestError {}
 /** Privileged Auth I/O belongs exclusively to the trusted runtime. */
 export function createUserManagement(config: UserManagementConfig) {
   async function provider(path: string, method = 'GET', body?: unknown, missingAsNull = false): Promise<unknown> {
+    if (['PUT','DELETE'].includes(method)) config.onMutationStart?.()
     const response = await (config.fetch ?? globalThis.fetch)(`${config.url}/auth/v1/admin/users${path}`, {
       method, headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(10_000)
@@ -23,6 +24,7 @@ export function createUserManagement(config: UserManagementConfig) {
       if (response.status === 422 && ['email_exists', 'user_already_exists'].includes(code)) {
         throw new RequestError('An account with this email already exists.', 409)
       }
+      if (response.status === 401 && failure && typeof failure === 'object' && 'message' in failure && failure.message === 'Invalid API key') throw new AccountActionNotApplied('Account gateway rejected the credentials before mutation.', 503)
       throw new Error('Account provider request failed.')
     }
     return response.status === 204 ? null : response.json()
