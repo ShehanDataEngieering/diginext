@@ -87,6 +87,12 @@ For repeat visits to the same project, maintenance bills are grouped by each sep
 **Inspection Deadline**: The official next inspection date entered by authorised staff for a Vehicle.
 _Avoid_: Annual inspection date inferred only from vehicle age.
 
+**Reminder Maintainer**: Avishka or staff she explicitly appoints to maintain insurance renewals, Inspection Deadlines, reminder schedules and recipient settings. Only Avishka appoints/removes this capability, separately from Designated Reviewer status and ordinary account management; neither automatically grants reminder maintenance, and reminder appointment grants no kit reviewer powers. The exact human answer on 6 November 2026 was “Avishka and staff she explicitly appoints (recommended)”. Trusted authority uses verified issuer plus immutable subject and fails closed if unconfigured, never names, user_metadata, display names, admin flags or email recreation. Avishka's existing identity is already privately confirmed in Ticket 20; it is not confirmation of reminder recipient addresses or an automated-test fixture.
+
+**Protected Reminder Maintainer Account**: An appointed Reminder Maintainer's account, subject to the same narrow lifecycle protection as Avishka/reviewer accounts following “Yes, apply the same protection (recommended)” on 6 November 2026. Only Avishka or the verified owner of the target protected account may reset its password, disable it or delete it; ordinary-account management for other accounts remains unchanged.
+
+**Reminder Daily Check**: The hosted check at Europe/Stockholm civil 08:00 every day, including DST, following the independently confirmed “Europe/Stockholm at 08:00 daily” on 6 November 2026. It is not inferred from Project Days or fixed to UTC08:00. [Ticket 29](docs/tickets/vehicle-and-assets/29-reminder-setup-and-authority.md) stays OPEN for the remaining sender, recipient, workflow and delivery decisions; this term implies no implemented worker or mail authorization.
+
 **Advance Reminder**: An email sent before a stored insurance expiry or Inspection Deadline according to that vehicle's reminder schedule.
 
 **Overdue Reminder**: A weekly email that continues after an outstanding deadline until completion and the next deadline are recorded.
