@@ -1,6 +1,6 @@
 # 18: Attach an original photo or PDF to a maintenance bill
 
-**Status:** Complete locally, 6 November 2026 — see [checked implementation evidence](../../implementation/ticket-18-evidence.md). Ready for coordinator integration; no production rollout.
+**Status:** Complete locally, 6 November 2026 — see [checked implementation evidence](../../implementation/ticket-18-evidence.md). The [checked lost-acknowledgement recovery follow-up](../../implementation/ticket-18-recovery-evidence.md) supersedes the interrupted-intent assumption before coordinator integration. No production rollout.
 **Type:** Implementation.
 **Proposed triage:** complete locally; checked integration remains coordinator-owned.
 **Coverage:** User stories 15; Interview Q29.
