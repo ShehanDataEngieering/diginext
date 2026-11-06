@@ -3,7 +3,7 @@ import {
   AppUser,
   BackupInfo,
   BillOriginal, BillOriginalContent,
-  MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
+  BillContextSelectionInput, BillContextHistory, MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   CreateUserInput,
   DashboardRollup,
   ExportProjectResult,
@@ -79,6 +79,8 @@ const api = {
     read: (v: number, b: number): Promise<BillOriginalContent | null> => ipcRenderer.invoke(IPC_CHANNELS.billOriginalRead, v, b)
   },
   maintenance: {
+    selectContext: (id: number, billId: number, input: BillContextSelectionInput): Promise<BillContextHistory> => ipcRenderer.invoke(IPC_CHANNELS.billContextSelect, id, billId, input),
+    context: (id: number): Promise<BillContextHistory> => ipcRenderer.invoke(IPC_CHANNELS.billContextHistory, id),
     edit: (id: number, billId: number, input: MaintenanceEditInput): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceEdit, id, billId, input),
     history: (id: number): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceHistory, id),
     create: (id: number, input: MaintenanceInput): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceCreate, id, input)

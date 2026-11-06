@@ -120,7 +120,7 @@ test('migration10 upgrades released9 transactionally with private original ACL R
   assert.equal((await d.db.queryOne("SELECT to_regclass('bill_originals') AS name"))?.name,null,'failed10 must roll back schema')
   await d.db.exec('ALTER TABLE schema_migrations DROP CONSTRAINT reject10')
   await upgradePostgresDatabase(d.db);await upgradePostgresDatabase(d.db)
-  assert.deepEqual((await d.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r=>r.version),[2,3,4,5,6,7,8,9,10])
+  assert.deepEqual((await d.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r=>r.version),[2,3,4,5,6,7,8,9,10,11])
   await d.db.exec("INSERT INTO vehicles(registration_number,vehicle_type,owner) VALUES('MIG18','Van','Owner'); INSERT INTO maintenance_bills(vehicle_id,request_id,request_payload,maintenance_date,description,currency,invoice_total,entry_actor) SELECT id,'migration18','{}','2025-01-01','Original','SEK',1,'trusted' FROM vehicles; INSERT INTO bill_originals(bill_id,reference,extension,sha256,byte_length,entry_actor) SELECT id,'bill-original-aaaaaaaa.pdf','.pdf',repeat('a',64),1,'trusted' FROM maintenance_bills; INSERT INTO bill_original_cleanup(reference,bill_id) SELECT 'bill-original-bbbbbbbb.pdf',id FROM maintenance_bills")
   for(const table of ['bill_originals' ,'bill_original_cleanup']) {
    assert.equal((await d.db.queryOne('SELECT relrowsecurity AS rls FROM pg_class WHERE oid=?::regclass',[table]))?.rls,true,'original tables require deliberate RLS')

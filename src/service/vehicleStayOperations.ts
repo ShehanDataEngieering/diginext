@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import { invalidateBillContexts } from './billContextOperations'
 import type { IncomingMessage } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import type { Vehicle, VehicleHistory, VehicleMovement, VehicleMoveInput, VehicleStay, VehicleCorrection, VehicleCorrectionInput } from '../shared/ipc'
@@ -90,6 +91,7 @@ async function saveMove(db: DatabaseAdapter, id: number, input: VehicleMoveInput
     await tx.query(`INSERT INTO vehicle_movements (vehicle_id, request_id, request_payload, from_project_id, to_project_id, event_date, event_order, odometer_km, assigned_by, reason, entry_actor)
       VALUES (?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)`, [id, input.requestId, JSON.stringify(input), input.fromProjectId, input.toProjectId, input.eventDate, input.eventOrder, input.odometerKm, JSON.stringify(responsible ?? input.assignedBy), input.reason, actor])
     await tx.query('UPDATE vehicles SET movement_revision = movement_revision + 1 WHERE id = ?', [id])
+    await invalidateBillContexts(tx, id, actor, `Vehicle movement: ${input.reason || 'Recorded actual movement'}`, now)
     return vehicleHistory(tx, id, now)
   })
 }
@@ -142,6 +144,7 @@ async function saveCorrection(db: DatabaseAdapter, id: number, input: VehicleCor
     await tx.query(`INSERT INTO vehicle_movement_corrections (vehicle_id, movement_id, request_id, request_payload, replacement, reason, entry_actor)
       VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?)`, [id, input.movementId, input.requestId, JSON.stringify(input), JSON.stringify(replacement), input.reason, actor])
     await tx.query('UPDATE vehicles SET movement_revision = movement_revision + 1 WHERE id = ?', [id])
+    await invalidateBillContexts(tx, id, actor, `Movement ${replacement === null ? 'void' : 'correction'}: ${input.reason}`, now)
     return vehicleHistory(tx, id, now)
   })
 }

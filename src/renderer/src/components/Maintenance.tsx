@@ -7,7 +7,7 @@ import { Label } from './ui/label'
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from './ui/sheet'
 import { operationErrorMessage } from '@/lib/errors'
 
-export function Maintenance({ vehicleId }: { vehicleId: number }): React.JSX.Element {
+export function Maintenance({ vehicleId, onSaved }: { vehicleId: number; onSaved?: () => void }): React.JSX.Element {
   const generation = useRef(0)
   const [history, setHistory] = useState<MaintenanceHistory | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +33,7 @@ export function Maintenance({ vehicleId }: { vehicleId: number }): React.JSX.Ele
       const saved = savedBillId && history ? history : edit ? await window.api.maintenance.edit(vehicleId, edit.billId, { ...form, expectedRevision: edit.revision, reason }) : await window.api.maintenance.create(vehicleId, form)
       generation.current += 1
       setHistory(saved); setError(null)
+      onSaved?.()
       if (!edit && originalPath) {
         const billId = savedBillId ?? saved.bills.find(b => b.requestId === form.requestId)?.id
         if (!billId) throw new Error('Bill saved. Refresh maintenance before attaching its original.')
@@ -47,7 +48,7 @@ export function Maintenance({ vehicleId }: { vehicleId: number }): React.JSX.Ele
   }
   return <section className="rounded-md border p-4">
     <div className="flex items-center justify-between"><h3>Maintenance bills</h3><Button onClick={() => { setOriginalPath(''); setSavedBillId(null); setSaveError(null); setEdit(null); setReason(''); setForm({ requestId: crypto.randomUUID(), maintenanceDate: '', description: '', invoiceTotal: '', currency: 'SEK' }) }}>Add maintenance bill</Button></div>
-    <p className="text-sm text-muted-foreground">SEK invoice totals including VAT. Insurance is separate. Original bills are optional. Project stay context is not available yet.</p>
+    <p className="text-sm text-muted-foreground">SEK invoice totals including VAT. Insurance is separate. Original bills are optional. Historical stay context is shown separately; bill creation does not require context.</p>
     {error ? <div><p role="alert">{error}</p><Button onClick={() => setAttempt(a => a + 1)}>Retry maintenance</Button></div> : !history ? <p>Loading maintenance…</p> : <>
       <Button variant="outline" onClick={() => setAttempt(a => a + 1)}>Refresh maintenance</Button>
       <p data-testid="maintenance-lifetime">Lifetime maintenance including VAT: SEK {history.lifetimeTotal}</p>

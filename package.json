@@ -74,7 +74,10 @@
     "test:service:bill-originals": "node --import tsx --test test/integration/billOriginals.ts",
     "test:desktop:bill-originals": "node --import tsx --test test/e2e/billOriginals.ts",
     "test:mutation:bill-originals": "node --import tsx test/mutation/billOriginals.ts",
-    "test:mutation:bill-original-recovery": "node --import tsx test/mutation/billOriginalRecovery.ts"
+    "test:mutation:bill-original-recovery": "node --import tsx test/mutation/billOriginalRecovery.ts",
+    "test:service:bill-context": "node --import tsx --test test/integration/billContext.ts test/integration/billContextInvalidation.ts test/integration/billContextMigration.ts test/integration/billContextOriginal.ts",
+    "test:desktop:bill-context": "node --import tsx --test test/e2e/billContext.ts test/e2e/billContextProjectRefresh.ts",
+    "test:mutation:bill-context": "node --import tsx test/mutation/billContext.ts"
   },
   "author": "",
   "license": "UNLICENSED",

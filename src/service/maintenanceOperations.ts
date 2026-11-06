@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import { invalidateBillContexts } from './billContextOperations'
 import type { IncomingMessage } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import type { MaintenanceBill, MaintenanceHistory, MaintenanceInput, MaintenanceFacts, MaintenanceEdit, MaintenanceEditInput } from '../shared/ipc'
@@ -20,7 +21,7 @@ function readInput(body: unknown): MaintenanceInput {
 const money = (minor: bigint): string => `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`
 const minor = (amount: string): bigint => { const [whole, fraction = ''] = amount.split('.'); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0')) }
 
-async function history(db: DatabaseAdapter, vehicleId: number): Promise<MaintenanceHistory> {
+export async function history(db: DatabaseAdapter, vehicleId: number): Promise<MaintenanceHistory> {
   if (!await db.queryOne('SELECT id FROM vehicles WHERE id = ?', [vehicleId])) throw new RequestError('Vehicle not found.', 404)
   const rows = (await db.query('SELECT *, maintenance_date::text AS bill_date FROM maintenance_bills WHERE vehicle_id = ? ORDER BY id', [vehicleId])).rows
   const edits = (await db.query(`SELECT e.*, e.maintenance_date::text AS bill_date FROM maintenance_bill_edits e
@@ -43,7 +44,7 @@ async function history(db: DatabaseAdapter, vehicleId: number): Promise<Maintena
   return { vehicleId, bills, lifetimeTotal: money(total), years: [...years].sort(([a], [b]) => b.localeCompare(a)).map(([year, amount]) => ({ year, total: money(amount) })) }
 }
 
-export async function resolveMaintenanceOperation(request: IncomingMessage): Promise<ServiceOperation | null> {
+export async function resolveMaintenanceOperation(request: IncomingMessage, now: () => number = Date.now): Promise<ServiceOperation | null> {
   const match = /^\/v1\/vehicles\/([1-9]\d*)\/maintenance(?:\/([1-9]\d*)\/edits)?$/.exec(request.url?.split('?')[0] ?? '')
   if (!match) return null
   const id = readQueryId(match[1])
@@ -68,6 +69,7 @@ export async function resolveMaintenanceOperation(request: IncomingMessage): Pro
       if (current.revision !== change.expectedRevision) throw new RequestError('Bill changed. Cancel and refresh maintenance before editing again.', 409)
       await tx.query(`INSERT INTO maintenance_bill_edits (bill_id, revision, request_id, request_payload, maintenance_date, description, currency, invoice_total, reason, entry_actor)
         VALUES (?, ?, ?, ?::jsonb, ?::date, ?, ?, ?::numeric, ?, ?)`, [billId, current.revision + 1, change.requestId, JSON.stringify(change), change.maintenanceDate, change.description, change.currency, change.invoiceTotal, change.reason, actor])
+      await invalidateBillContexts(tx, id, actor, `Bill date correction: ${change.reason}`, now)
       return history(tx, id)
     }) }
   }
