@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import type { DatabaseAdapter } from '../../src/main/db/adapter'
 import { randomUUID } from 'node:crypto'
 import type { Item, ItemUnitWithDetails, Project, UnitAssignmentInput, ProviderPrincipal } from '../../src/shared/ipc'
 import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
@@ -7,7 +8,7 @@ import { createTestAccount, signInTestAccount } from './authAccount'
 import { startTestService } from './service'
 import { loadTestEnvironment } from './environment'
 
-export async function valuableFixture(options: { authority?: 'missing' | 'issuer' | 'subject'; storageFetch?: typeof fetch; accountsFetch?: typeof fetch } = {}) {
+export async function valuableFixture(options: { authority?: 'missing' | 'issuer' | 'subject'; storageFetch?: typeof fetch; accountsFetch?: typeof fetch; prepareDatabase?: (db: DatabaseAdapter) => Promise<void> } = {}) {
   const database = await createTestDatabase()
   const accounts: Awaited<ReturnType<typeof createTestAccount>>[] = []
   let service: Awaited<ReturnType<typeof startTestService>> | undefined
@@ -16,6 +17,7 @@ export async function valuableFixture(options: { authority?: 'missing' | 'issuer
     // Owned-schema unsafe defaults qualify explicit migration ACL revocation.
     await database.db.exec(`ALTER DEFAULT PRIVILEGES IN SCHEMA "${database.schema}" GRANT ALL ON TABLES TO anon, authenticated`)
     await upgradePostgresDatabase(database.db)
+    await options.prepareDatabase?.(database.db)
     const owner = await createTestAccount(); accounts.push(owner)
     const staff = await createTestAccount(); accounts.push(staff)
     const reviewer = await createTestAccount(); accounts.push(reviewer)

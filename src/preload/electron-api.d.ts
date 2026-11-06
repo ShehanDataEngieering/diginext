@@ -1,3 +1,4 @@
+import type { KitReleaseInput, KitCorrectionInput } from '../shared/ipc'
 import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
 import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
 import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
@@ -35,7 +36,7 @@ import type {
 
 interface Api {
   kitReviewers: { get: () => Promise<KitCapabilities>; set: (input: KitReviewerInput) => Promise<KitCapabilities> }
-  valuable: { checklist: (id: number, input: KitChecklistInput) => Promise<ValuableUnit>; move: (id: number, input: KitMoveInput) => Promise<ValuableUnit>; list: () => Promise<ValuableUnit[]>; set: (id: number, input: ValuableDesignationInput) => Promise<ValuableUnit> }
+  valuable: { correct: (id: number, input: KitCorrectionInput) => Promise<ValuableUnit>; release: (id: number, input: KitReleaseInput) => Promise<ValuableUnit>; checklist: (id: number, input: KitChecklistInput) => Promise<ValuableUnit>; move: (id: number, input: KitMoveInput) => Promise<ValuableUnit>; list: () => Promise<ValuableUnit[]>; set: (id: number, input: ValuableDesignationInput) => Promise<ValuableUnit> }
   auth: {
     verifySession: (token: string) => Promise<boolean>
     clearSession: () => Promise<void>

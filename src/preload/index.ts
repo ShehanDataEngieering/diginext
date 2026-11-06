@@ -1,3 +1,4 @@
+import type { KitReleaseInput, KitCorrectionInput } from '../shared/ipc'
 import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
 import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
 import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
@@ -43,6 +44,8 @@ const api = {
     set: (input: KitReviewerInput): Promise<KitCapabilities> => ipcRenderer.invoke(IPC_CHANNELS.kitReviewersSet, input)
   },
   valuable: {
+    correct: (id: number, input: KitCorrectionInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableCorrect, id, input),
+    release: (id: number, input: KitReleaseInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableRelease, id, input),
     checklist: (id: number, input: KitChecklistInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableChecklist, id, input),
     move: (id: number, input: KitMoveInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableMove, id, input),
     list: (): Promise<ValuableUnit[]> => ipcRenderer.invoke(IPC_CHANNELS.valuableList),

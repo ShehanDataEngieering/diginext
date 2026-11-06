@@ -1,3 +1,5 @@
+import { resolveKitCorrectionOperation } from './kitCorrectionOperations'
+import { resolveKitReviewOperation } from './kitReviewOperations'
 import { resolveBillOriginalOperation } from './billOriginalOperations'
 import { resolveBillContextOperation } from './billContextOperations'
 import { resolveKitReviewerOperation } from './kitAuthority'
@@ -36,7 +38,9 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = resolveKitReviewerOperation(request, options.accounts, options.kitAuthority)
+      const operation = resolveKitCorrectionOperation(request, options.now, options.accounts, photos)
+        ?? resolveKitReviewOperation(request, options.now, options.accounts, options.kitAuthority, photos)
+        ?? resolveKitReviewerOperation(request, options.accounts, options.kitAuthority)
         ?? resolveValuableOperation(request, options.now, options.accounts, options.kitAuthority, photos)
         ?? resolveUserOperation(request, options.accounts, options.kitAuthority)
         ?? await resolvePhotoOperation(request, photos)

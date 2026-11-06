@@ -1,3 +1,5 @@
+import { releaseKitHold, appendKitCorrection } from '../service/valuableClient'
+import type { KitReleaseInput, KitCorrectionInput } from '../../shared/ipc'
 import { openBillOriginal } from '../photos/billOriginalViewer'
 import { readBillOriginal, uploadBillOriginal } from '../service/billOriginalClient'
 import type { KitChecklistInput, KitMoveInput } from '../../shared/ipc'
@@ -120,6 +122,8 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   handleProtected(IPC_CHANNELS.kitReviewersGet, ({ accessToken }) => getKitReviewers(accessToken))
   handleProtected(IPC_CHANNELS.kitReviewersSet, ({ accessToken }, input: KitReviewerInput) => setKitReviewer(accessToken, input))
   handleProtected(IPC_CHANNELS.valuableChecklist, ({ accessToken }, id: number, input: KitChecklistInput) => setKitChecklist(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.valuableCorrect, ({ accessToken }, id: number, input: KitCorrectionInput) => appendKitCorrection(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.valuableRelease, ({ accessToken }, id: number, input: KitReleaseInput) => releaseKitHold(accessToken, id, input))
   handleProtected(IPC_CHANNELS.valuableMove, ({ accessToken }, id: number, input: KitMoveInput) => moveValuableUnit(accessToken, id, input))
   handleProtected(IPC_CHANNELS.valuableList, ({ accessToken }) => listValuableUnits(accessToken))
   handleProtected(IPC_CHANNELS.valuableSet, ({ accessToken }, id: number, input: ValuableDesignationInput) => setValuableUnit(accessToken, id, input))

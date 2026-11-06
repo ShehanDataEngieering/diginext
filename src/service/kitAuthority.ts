@@ -50,6 +50,9 @@ export async function verifyActiveKitActor(db: DatabaseAdapter, principal: Verif
   if (!user || user.id !== principal.subject || user.disabled) throw new RequestError('The staff account is unavailable.', 403)
   return { ...principal, accountVersion: account.version }
 }
+export async function requireCurrentKitActor(db: DatabaseAdapter, principal: KitActor): Promise<void> {
+  if (!await currentKitActor(db, principal)) throw new RequestError('Staff account changed. Verify the current session before trying again.', 403)
+}
 export async function requireKitReviewer(db: DatabaseAdapter, principal: KitActor, authority?: ProviderPrincipal): Promise<void> {
   if (!(await kitCapabilities(db, principal, authority)).canReview) throw new RequestError('A currently designated kit reviewer is required.', 403)
 }

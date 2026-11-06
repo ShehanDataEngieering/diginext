@@ -1,3 +1,4 @@
+import { appendKitReviewExport } from './kitReviewExport'
 import { createHash } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import ExcelJS from 'exceljs'
@@ -116,6 +117,7 @@ export async function resolveWorkbookOperation(request: IncomingMessage, photos?
         if (!photo && saved.evidence?.state === 'captured') throw new RequestError('Completed handover photo is unavailable. Try again shortly.', 503)
         return photo
       }, saved, unitData, saved.evidence?.photoLog ?? [])
+      await appendKitReviewExport(db, workbook, saved, reader)
       return workbookResult(workbook, handoverExportFileName(saved))
     } }
   }

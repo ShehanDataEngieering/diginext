@@ -1,3 +1,6 @@
+import { KitCapturedFacts } from './KitCapturedFacts'
+import { KitCorrection } from './KitCorrection'
+import { KitHoldReview } from './KitHoldReview'
 import { useEffect, useState } from 'react'
 import type { KitCapabilities, KitComponentStatus, Project, ValuableUnit } from '@shared/ipc'
 import { UnitMovementFields, newUnitMovement, movementForUnit } from './UnitMovementFields'
@@ -37,7 +40,8 @@ export function KitCondition({ state, capabilities, onSaved }: { state: Valuable
   const disabled = !state.valuable || state.history.unit.removedFromInventory || state.history.unit.status === 'Retired-Damaged'
   return <section className="space-y-4" aria-label="Kit condition checks">
     {error && <p role="alert">{error}</p>}
-    {state.holds.map((hold) => <div className="border border-amber-600 p-3" key={hold.id}><strong>Review Hold · reassignment blocked</strong><p>{hold.reasons.join('; ')}</p><p>Recorded by {hold.entryActor} at {hold.entryTime}</p><p>Release and appended evidence corrections will be available in the review workflow.</p></div>)}
+    {state.holds.map((hold) => <div className="border border-amber-600 p-3" key={hold.id}><strong>Review Hold · reassignment blocked</strong><p>{hold.reasons.join('; ')}</p><p>Recorded by {hold.entryActor} at {hold.entryTime}</p>{capabilities.canReview && <KitHoldReview state={state} hold={hold} onSaved={onSaved} />}</div>)}
+    {state.releases.map((r) => <p key={r.requestId}>Released hold #{r.holdId}: {r.decision} · {r.reason} · {r.condition} · {r.entryActor} · {r.entryTime}</p>)}
     <p>Current checklist version: {state.checklist.version || 'Not configured'}</p>
     {capabilities.canReview && <fieldset disabled={saving} className="space-y-2 border p-3"><legend>Expected kit components</legend>
       <label>Components, one per line <textarea aria-label="Expected components" className="block w-full border p-2" value={components} onChange={(e) => setComponents(e.target.value)} /></label>
@@ -62,12 +66,14 @@ export function KitCondition({ state, capabilities, onSaved }: { state: Valuable
       {state.checks.length === 0 && <p>No checks recorded. Earlier checks have not been inferred.</p>}
       {state.checks.map((check) => <details key={check.requestId}><summary>{check.movement.eventDate} · {check.toProjectId === null ? 'Physical return' : 'Outgoing / transfer'} · {check.complete ? 'Required evidence complete' : 'Evidence incomplete'}</summary>
         <p>Checklist version {check.checklist.version} · {check.entryActor} · {check.entryTime}</p>
+        <KitCapturedFacts state={state} check={check} />
         {check.answers.map((a) => <p key={a.component}>{a.component}: {a.status}</p>)}
         <p>{[...check.missingFacts, ...check.problems].join('; ')}</p>
         {!check.exception && check.submittedCheck?.exceptionReason != null && <p>Exception not approved: {check.submittedCheck.exceptionReason || 'Reason missing'}</p>}
         {check.exception && <p>Approved exception: {check.exception.reason} · {check.exception.actor} · {check.exception.entryTime}</p>}
         {[...new Set([...check.photoRefs, ...(check.unavailablePhotoRefs ?? [])])].map((reference) => <PhotoThumbnail key={reference} reference={reference} label={check.unavailablePhotoRefs?.includes(reference) ? 'Original photo awaiting verification at capture' : 'Original kit overview'} />)}
         {check.original.photoRefs.length > 0 && <><p>Original gallery at movement</p>{check.original.photoRefs.map((reference) => <PhotoThumbnail key={reference} reference={reference} label="Original gallery photo" />)}</>}
+        <KitCorrection state={state} check={check} onSaved={onSaved} />
       </details>)}
     </section>
   </section>
