@@ -22,6 +22,8 @@ test('original HTTP preserves optional PDF image bytes and immutable ownership t
   const {v,h,path} = await bill(r)
   assert.equal(await r.read(path), null, 'valid bill must exist without an original')
   const before = await r.read(`/v1/vehicles/${v.id}/maintenance`)
+  assert.equal((await r.request(path,'POST',upload())).status,201)
+  const initialRead=await r.request(path);assert.equal(initialRead.status,200,'committed original must survive owned cleanup')
   const concurrent = await Promise.all([r.request(path,'POST',upload()),r.request(path,'POST',upload())])
   assert.deepEqual(concurrent.map(x=>x.status),[201,201], 'original concurrent retries must succeed once')
   const reopened=await r.request(path);assert.equal(reopened.status,200,'committed original must survive owned cleanup')
@@ -128,4 +130,34 @@ test('migration10 upgrades released9 transactionally with private original ACL R
   }
   for(const role of ['anon','authenticated']) assert.equal((await d.db.queryOne("SELECT has_sequence_privilege(?,?,'USAGE,SELECT,UPDATE') AS allowed",[role,`${d.schema}.bill_original_cleanup_id_seq`]))?.allowed,false,'original cleanup sequence ACL must be revoked')
  } finally {await d.cleanup()}
+})
+
+test('original HTTP slow provider does not hold bill locks while invoice correction completes', { timeout: 90000 }, async () => {
+ let release!:()=>void,reached!:()=>void
+ const gate=new Promise<void>(r=>{release=r}),entered=new Promise<void>(r=>{reached=r})
+ let held=false
+ const storageFetch:typeof fetch=async(input,init)=>{
+  const url=String(input instanceof Request?input.url:input)
+  if(!held&&init?.method==='POST'&&url.includes('/object/photos/bill-original-')){held=true;reached();await gate}
+  return fetch(input,init)
+ }
+ const r=await maintenanceFixture({storageFetch})
+ let uploading:Promise<Response>|undefined,editing:Promise<Response>|undefined
+ try{
+  const {v,h,path}=await bill(r)
+  uploading=r.request(path,'POST',upload())
+  await entered
+  // A real read is the positive control: the same persistence is responsive while transport is held.
+  assert.equal((await r.read<MaintenanceHistory>(`/v1/vehicles/${v.id}/maintenance`)).lifetimeTotal,'1250.00')
+  editing=r.request(`/v1/vehicles/${v.id}/maintenance/${h.bills[0].id}/edits`,'POST',{...billInput({description:'Corrected during upload',invoiceTotal:'750'}),expectedRevision:0,reason:'Invoice checked'})
+  let timer:ReturnType<typeof setTimeout>|undefined
+  const edited=await Promise.race([editing,new Promise<null>(resolve=>{timer=setTimeout(()=>resolve(null),5000)})]);clearTimeout(timer)
+  assert.ok(edited,'bill correction must finish while original provider transport remains held')
+  assert.equal(edited.status,201)
+  const parallel=await r.request(path,'POST',upload());assert.equal(parallel.status,201,'concurrent original retry must complete without retaining the blocked upload lock')
+  release();const first=await uploading;assert.equal(first.status,201);assert.deepEqual(await first.json(),await parallel.json(),'concurrent original uploads must return the same immutable record')
+  const saved=await r.read<MaintenanceHistory>(`/v1/vehicles/${v.id}/maintenance`)
+  assert.equal(saved.bills[0].description,'Corrected during upload');assert.equal(saved.bills[0].original.invoiceTotal,'1250.00');assert.equal(saved.lifetimeTotal,'750.00')
+  assert.equal((await r.read<BillOriginalContent>(path)).dataBase64,pdf.toString('base64'))
+ }finally{release();try{await uploading;await editing}finally{await r.cleanup()}}
 })

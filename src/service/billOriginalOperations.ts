@@ -44,22 +44,26 @@ export async function resolveBillOriginalOperation(request: IncomingMessage, con
       if (!await db.queryOne('SELECT bill_id FROM bill_originals WHERE reference = ?', [key])) await store.remove(key)
       await db.query('DELETE FROM bill_original_cleanup WHERE reference = ?', [key])
     }
+    function requireSame(prior: Record<string, unknown>): void {
+      if (prior.sha256 !== sha256 || prior.extension !== extension) throw new RequestError('This bill already has an immutable original. It cannot be replaced.', 409)
+    }
+    async function confirm(row: Record<string, unknown>): Promise<BillOriginal> {
+      const retained = await store.read(String(row.reference))
+      if (!retained || retained.length !== Number(row.byte_length) || digest(retained) !== sha256) throw new RequestError('The recorded original cannot be read intact. Try again or contact support.', 409)
+      return original(row)
+    }
     try {
+      const existing = await db.queryOne('SELECT * FROM bill_originals WHERE bill_id = ?', [billId])
+      if (existing) { requireSame(existing); return await confirm(existing) }
+      await store.upload(reference, bytes, BILL_ORIGINAL_MIME[extension])
       const saved = await db.transaction(async tx => {
         await tx.query('SELECT id FROM maintenance_bills WHERE id = ? FOR UPDATE', [billId])
         const prior = await tx.queryOne('SELECT * FROM bill_originals WHERE bill_id = ?', [billId])
-        if (prior) {
-          if (prior.sha256 !== sha256 || prior.extension !== extension) throw new RequestError('This bill already has an immutable original. It cannot be replaced.', 409)
-          const retained = await store.read(String(prior.reference))
-          if (!retained || retained.length !== Number(prior.byte_length) || digest(retained) !== sha256) throw new RequestError('The recorded original cannot be read intact. Try again or contact support.', 409)
-          return original(prior)
-        }
-        await store.upload(reference, bytes, BILL_ORIGINAL_MIME[extension])
-        const row = await tx.queryOne(`INSERT INTO bill_originals (bill_id, reference, extension, sha256, byte_length, entry_actor)
-          VALUES (?, ?, ?, ?, ?, ?) RETURNING *`, [billId, reference, extension, sha256, bytes.length, actor])
-        return original(row!)
+        if (prior) { requireSame(prior); return prior }
+        return (await tx.queryOne(`INSERT INTO bill_originals (bill_id, reference, extension, sha256, byte_length, entry_actor)
+          VALUES (?, ?, ?, ?, ?, ?) RETURNING *`, [billId, reference, extension, sha256, bytes.length, actor]))!
       })
-      return saved
+      return await confirm(saved)
     } finally {
       // Never delete an attached object, even after an ambiguous commit acknowledgement.
       // At most this key plus three old journal entries; unavailable cleanup remains recorded.
