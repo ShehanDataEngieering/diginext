@@ -70,10 +70,9 @@ export function KitMovement({ state, projectId, onSaved, onLock, onBusy, onError
   async function refresh() {
     working(true)
     try {
-      const rows = await request<ValuableUnit[]>('valuable-units')
+      const current = await request<ValuableUnit>(root)
       if (!active.current) return
-      const current = rows.find(s => s.history.unit.id === unit.id)
-      if (!current || current.history.unit.serialId !== unit.serialId) throw new ServiceFailure(409, 'Unit identity changed. Scan the current label again.')
+      if (current.history.unit.id !== unit.id || current.history.unit.serialId !== unit.serialId) throw new ServiceFailure(409, 'Unit identity changed. Scan the current label again.')
       onSaved(current); reset(); onMessage('Current kit refreshed. Check details and current checklist before a new save.')
     } catch (e) { if (active.current) onError(e) }
     finally { if (active.current) working(false) }

@@ -50,13 +50,9 @@ function App() {
       if (current !== generation.current) return
       if (!matches.length) { setMessage('Asset not found. Skip and continue; register on desktop.'); return }
       if (matches.length !== 1 || matches[0].serialId !== code) throw new ServiceFailure(409, 'Identity conflict. Use desktop to resolve this Serial/ID.')
-      const history = await request<UnitHistory>(`item-units/${matches[0].id}/history`)
+      const state = await request<ValuableUnit>(`valuable-units/${matches[0].id}`)
       if (current !== generation.current) return
-      if (history.unit.id !== matches[0].id || history.unit.serialId !== code) throw new ServiceFailure(409, 'Identity changed. Scan the current label again.')
-      const states = await request<ValuableUnit[]>('valuable-units')
-      if (current !== generation.current) return
-      const state = states.find(s => s.history.unit.id === matches[0].id)
-      if (!state || state.history.unit.serialId !== code) throw new ServiceFailure(409, 'Identity changed. Scan the current label again.')
+      if (state.history.unit.id !== matches[0].id || state.history.unit.serialId !== code) throw new ServiceFailure(409, 'Identity changed. Scan the current label again.')
       setKit(state.valuable ? state : null)
       setUnit(state.history.unit)
       setMessage(state.history.unit.status === 'Retired-Damaged' || state.history.unit.removedFromInventory ? 'Retired or removed unit. Use desktop.' : state.history.unit.assignedProjectId === Number(project) ? 'Already at selected project. No movement saved.' : 'Unit found. Check the movement details before saving.')

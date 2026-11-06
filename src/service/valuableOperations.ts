@@ -53,6 +53,7 @@ export function resolveValuableOperation(request: IncomingMessage, now: () => nu
   const match = /^\/v1\/valuable-units\/([1-9]\d*)(?:\/(checklist|move))?$/.exec(path ?? '')
   if (!match) return null
   const id = readQueryId(match[1])
+  if (!match[2] && request.method === 'GET') return { kind: 'valuable.get', successStatus: 200, execute: (db) => getValuableUnit(db, id, now) }
   if (match[2] === 'checklist' && request.method === 'POST') return { kind: 'valuable.checklist', successStatus: 200, execute: async (db, actor, principal) => {
     const verified = await verifyActiveKitActor(db, principal, provider)
     const input = await readJson(request) as KitChecklistInput
