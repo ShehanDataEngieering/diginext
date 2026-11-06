@@ -104,12 +104,18 @@ export async function resolveWorkbookOperation(request: IncomingMessage, photos?
       if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError('Send empty handover export options.')
       const saved = await getHandoverById(db, id)
       if (!saved) throw new RequestError('Handover not found. Refresh the records and try again.', 404)
-      // Preserve the current lookup during transport migration; snapshots are Ticket 13.
-      const units = await listItemUnits(db, { projectId: saved.projectId })
       const unitData = new Map<number, HandoverUnitData>()
-      for (const unit of units) unitData.set(unit.id, { photoRef: unit.photoEvidenceRef, auditDate: unit.auditDate, remarks: unit.remarks })
-      const photoLog = (await listPhotoLog(db)).filter((entry) => entry.projectId === saved.projectId)
-      const workbook = await buildHandoverWorkbook(workbookPhotoReader(photos), saved, unitData, photoLog)
+      for (const entry of saved.evidence?.units ?? []) {
+        const unit = entry.original ?? entry.recovered
+        if (unit) unitData.set(entry.unitId, { photoRef: unit.photoEvidenceRef, photoRefs: unit.photoRefs,
+          auditDate: unit.auditDate, remarks: unit.remarks })
+      }
+      const reader = workbookPhotoReader(photos)
+      const workbook = await buildHandoverWorkbook(async (reference) => {
+        const photo = await reader(reference)
+        if (!photo && saved.evidence?.state === 'captured') throw new RequestError('Completed handover photo is unavailable. Try again shortly.', 503)
+        return photo
+      }, saved, unitData, saved.evidence?.photoLog ?? [])
       return workbookResult(workbook, handoverExportFileName(saved))
     } }
   }

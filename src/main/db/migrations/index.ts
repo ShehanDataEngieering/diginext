@@ -1,3 +1,4 @@
+import { addHandoverEvidence } from './handoverEvidence'
 import { addUnitProjectHistory } from './unitProjectHistory'
 import { protectPrivateInventory } from './privateInventoryPolicy'
 import type { DatabaseAdapter } from '../adapter'
@@ -165,5 +166,6 @@ export const migrations: Migration[] = [
     }
   },
   { version: 6, name: 'restrict inventory to trusted service roles', up: protectPrivateInventory },
-  { version: 7, name: 'private unit project stays and operation receipts', up: addUnitProjectHistory }
+  { version: 7, name: 'private unit project stays and operation receipts', up: addUnitProjectHistory },
+  { version: 8, name: 'immutable private completed handover evidence', up: addHandoverEvidence }
 ]

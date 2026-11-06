@@ -128,7 +128,10 @@ test('native imported inventory closes out with handover actions current toolbox
       globalThis.fetch = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input)
         if (url.includes('/storage/v1/')) { controls.storageAttempts++; throw new Error('Test transport prohibited direct desktop Storage access.') }
-        return controls.fetch(input, init)
+        const started = Date.now()
+        const response = await controls.fetch(input, init)
+        if (url.endsWith('/v1/handovers') && init?.method === 'POST') Reflect.set(controls, 'closeoutResponse', { status: response.status, elapsedMs: Date.now() - started })
+        return response
       }
     }, sourcePath)
     controlsInstalled = true
@@ -157,6 +160,9 @@ test('native imported inventory closes out with handover actions current toolbox
       const toolbox = await window.api.photos.import(paths.toolbox)
       await window.api.itemUnits.update(transferred.id, { itemId: transferred.itemId, serialId: transferred.serialId,
         assignedProjectId: source.id, status: transferred.status, auditDate: transferred.auditDate, remarks: transferred.remarks,
+        photoEvidenceRef: first.reference, photoRefs: [first.reference] })
+      await window.api.itemUnits.update(retired.id, { itemId: retired.itemId, serialId: retired.serialId,
+        assignedProjectId: source.id, status: retired.status, auditDate: retired.auditDate, remarks: retired.remarks,
         photoEvidenceRef: first.reference, photoRefs: [first.reference] })
       await window.api.photoLog.create({ label: 'Current toolbox overview', photoEvidenceRef: toolbox.reference, projectId: source.id })
       const updatedSource = await window.api.projects.update(source.id, { name: source.name, location: 'Synthetic closeout site',
@@ -218,7 +224,11 @@ test('native imported inventory closes out with handover actions current toolbox
     }
     await fillMovementFixture(desktop.page.getByRole('region', { name: 'Handover movement', exact: true }))
     await desktop.page.getByRole('button', { name: 'Record handover & complete project', exact: true }).click()
-    await expect(desktop.page.getByText('Handover recorded and project marked as completed.', { exact: true })).toBeVisible()
+    await expect(desktop.page.getByText('Handover recorded and project marked as completed.', { exact: true })).toBeVisible({ timeout: 30_000 })
+    const actualCloseout = await desktop.electron.evaluate(() => Reflect.get(globalThis, '__diginextHandoverExternalControls').closeoutResponse)
+    assert.equal(actualCloseout.status, 201, 'real handover completion must return committed success')
+    assert.ok(actualCloseout.elapsedMs < 15_000, 'completion must fit the actual desktop HTTP deadline')
+    console.log(`Actual evidence closeout HTTP ${actualCloseout.status} in ${actualCloseout.elapsedMs} ms`)
     const state = await desktop.page.evaluate(async ({ source, destination }) => {
       const [units, items, projects, transfers, handovers, forSource, forDestination] = await Promise.all([
         window.api.itemUnits.list(), window.api.items.list(), window.api.projects.list(), window.api.transfers.list(),
@@ -250,7 +260,7 @@ test('native imported inventory closes out with handover actions current toolbox
     assert.ok(Number.isSafeInteger(handover.id) && handover.id > 0)
     assert.deepEqual(state.forSource, [handover])
     assert.deepEqual(state.forDestination, [])
-    const { items: recorded, ...header } = handover
+    const { items: recorded, evidence: _evidence, ...header } = handover
     assert.deepEqual(header, { id: handover.id, projectId: fixture.source.id, projectName: fixture.source.name, handoverDate: '2026-11-05',
       handedOverBy: 'QA sender', receivedBy: 'QA receiver', notes: 'Imported inventory closeout', signatureRef: null })
     assert.equal(recorded.length, 5)
@@ -291,6 +301,22 @@ test('native imported inventory closes out with handover actions current toolbox
       assert.equal(row.getCell(13).text, action)
       assert.equal(row.getCell(14).text, destination)
     }
+    assert.equal(rowWith(sheet, 6, 'WB-HO-TRANSFER').getCell(8).text, '2026-11-04',
+      'completed export must retain audit evidence after the unit leaves the source project')
+    assert.equal(rowWith(sheet, 6, 'WB-HO-TRANSFER').getCell(9).text, 'Transfer from imported sheet')
+    assert.ok(report.model.media.some((media) => media.buffer && Buffer.from(media.buffer).equals(unitPhoto)),
+      'completed export must retain original private unit bytes after movement')
+    const retiredEvidence = rowWith(sheet, 6, 'WB-HO-RETIRE')
+    assert.equal(retiredEvidence.getCell(8).text, '2026-11-04', 'retired-unit original audit date must survive workbook reopening')
+    assert.equal(retiredEvidence.getCell(9).text, 'Retire from imported sheet', 'retired-unit original remarks must remain separate from entered retirement facts')
+    const capturedRetirement = handover.evidence?.units.find((entry) => entry.unitId === fixture.retired.id)
+    assert.equal(capturedRetirement?.entered?.remarks, 'Incomplete kit')
+    const itemPhotos = report.getWorksheet('Item Photos')!
+    const retiredPhotoRow = rowWith(itemPhotos, 2, 'WB-HO-RETIRE')
+    const retiredImage = itemPhotos.getImages().find((image) => image.range.tl.nativeRow === retiredPhotoRow.number - 1)
+    assert.ok(retiredImage, 'retired-unit attached original photo must remain in the saved report')
+    assert.deepEqual(Buffer.from(report.getImage(Number(retiredImage.imageId)).buffer!), unitPhoto,
+      'reopened retired-unit photo must retain actual original private bytes')
     const manualReportRows: ExcelJS.Row[] = []
     sheet.eachRow((row) => { if (row.getCell(4).text === 'Ear Muffs' && row.getCell(13).text === 'Return to stock') manualReportRows.push(row) })
     assert.equal(manualReportRows.length, 2)
@@ -913,7 +939,7 @@ test('native handover report export exposes a real filesystem failure and retrie
     const handover: Handover = await created.json()
     assert.ok(Number.isSafeInteger(handover.id) && handover.id > 0)
     assert.equal(handover.items.length, 4)
-    const { items: recorded, ...header } = handover
+    const { items: recorded, evidence: _evidence, ...header } = handover
     assert.deepEqual(header, { id: handover.id, projectId: fixture.source.id, projectName: 'Report failure source',
       handoverDate: '2026-11-05', handedOverBy: 'QA sender', receivedBy: 'QA receiver',
       notes: 'Filesystem export recovery', signatureRef: null })
@@ -1328,7 +1354,7 @@ test('native handover closeout rolls back a late transaction failure retains for
     assert.equal(after.handovers.length, 1)
     const saved = after.handovers[0]
     assert.ok(Number.isSafeInteger(saved.id) && saved.id > 0)
-    const { items: recorded, ...header } = saved
+    const { items: recorded, evidence: _evidence, ...header } = saved
     assert.deepEqual(header, { id: saved.id, projectId: fixture.source.id, projectName: fixture.source.name,
       handoverDate: '2026-11-05', handedOverBy: 'QA sender', receivedBy: 'QA receiver', notes: 'Atomic closeout retry', signatureRef: null })
     assert.equal(recorded.length, 4)

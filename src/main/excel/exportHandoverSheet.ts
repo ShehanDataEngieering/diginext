@@ -78,6 +78,7 @@ const IMG_PHOTO_COL_WIDTH = 62
 // ---- Unit data fetched by the main-process handler ------------------------
 export interface HandoverUnitData {
   photoRef: string | null
+  photoRefs?: string[]
   auditDate: string | null
   remarks: string | null
 }
@@ -92,8 +93,24 @@ export async function buildHandoverWorkbook(
 ): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook()
   buildHandoverSheet(workbook, handover, unitDataMap)
+  const evidence = workbook.addWorksheet('Evidence provenance')
+  evidence.addRow([handover.evidence?.state === 'captured' ? 'Original evidence captured at completion' : 'Legacy: original evidence unavailable; identity and metadata recovered from current records'])
+  evidence.addRow(['Captured at', handover.evidence?.capturedAt ?? 'Unavailable'])
+  evidence.addRow(['Unit', 'Original Serial/ID', 'Entered Serial/ID', 'Entered audit date', 'Entered remarks', 'Photo order (cover first)'])
+  for (const entry of handover.evidence?.units ?? []) evidence.addRow([entry.original?.serialId ?? entry.recovered?.serialId ?? 'Quantity-only unit', entry.original?.serialId ?? '',
+    entry.entered?.serialId ?? '', entry.entered?.auditDate ?? '', entry.entered?.remarks ?? '', (entry.original?.photoRefs ?? []).join(', ')])
+  evidence.columns.forEach((column) => { column.width = 32 })
   await buildHandoverPhotosSheet(workbook, handover, unitDataMap, readPhoto)
   await buildToolboxSheet(workbook, projectPhotoLog, readPhoto)
+  if (handover.signatureRef) {
+    const signature = await readPhoto(handover.signatureRef)
+    if (signature) {
+      const sheet = workbook.addWorksheet('Handover signature')
+      sheet.getCell('A1').value = 'Recorded handover signature'
+      const imageId = workbook.addImage({ buffer: signature.buffer, extension: signature.extension } as unknown as Parameters<typeof workbook.addImage>[0])
+      sheet.addImage(imageId, { tl: { col: 0, row: 1 }, ext: { width: 420, height: 300 } })
+    }
+  }
   return workbook
 }
 
@@ -126,6 +143,15 @@ function buildHandoverSheet(
   writeTitleBanner(sheet)
   writeHeaderBlock(sheet, handover)
   writeColumnHeaders(sheet)
+  sheet.getCell('B5').value = handover.evidence?.state === 'captured'
+    ? 'Original evidence captured at completion'
+    : 'Legacy: original evidence unavailable; values and photos are recovered from current records'
+  if (handover.evidence?.state !== 'captured') {
+    sheet.getCell('G10').value = 'Recovered current photo'
+    sheet.getCell('H10').value = 'Recovered current audit date'
+    sheet.getCell('I10').value = 'Recovered current remarks'
+    sheet.getCell('J10').value = 'Recovered current photo'
+  }
 
   const { categoryBands, itemSpans, lastRow } =
     writeItemRows(sheet, handover, unitDataMap)
@@ -309,6 +335,10 @@ function writeItemRows(
     // Anonymous units: each gets its own row with condition/action but no serial
     for (const item of anonItems) {
       const dataRow = sheet.getRow(nextRow)
+      const unitData = unitDataMap.get(item.itemUnitId)
+      dataRow.getCell(COL_INIT_PHOTO).value = unitData?.photoRef ? 'See photos sheet' : ''
+      dataRow.getCell(COL_AUDIT_DATE).value = unitData?.auditDate ?? ''
+      dataRow.getCell(COL_REMARKS).value = unitData?.remarks ?? ''
       dataRow.getCell(COL_HO_DATE).value    = handover.handoverDate
       dataRow.getCell(COL_CONDITION).value  = item.condition ?? ''
       dataRow.getCell(COL_ACTION).value     = item.action ?? ''
@@ -397,7 +427,11 @@ async function buildHandoverPhotosSheet(
   unitDataMap: Map<number, HandoverUnitData>,
   readPhoto: WorkbookPhotoReader
 ): Promise<void> {
-  const withPhotos = handover.items.filter((i) => unitDataMap.get(i.itemUnitId)?.photoRef)
+  const withPhotos = handover.items.flatMap((item) => {
+    const unit = unitDataMap.get(item.itemUnitId)
+    const refs = unit?.photoRefs?.length ? unit.photoRefs : unit?.photoRef ? [unit.photoRef] : []
+    return refs.map((ref) => ({ ...item, ref }))
+  })
   if (withPhotos.length === 0) return
 
   const sheet = workbook.addWorksheet('Item Photos')
@@ -434,7 +468,7 @@ async function buildHandoverPhotosSheet(
       row.getCell(col).alignment = { vertical: 'middle', wrapText: true }
     }
 
-    const ref = unitDataMap.get(item.itemUnitId)?.photoRef
+    const ref = item.ref
     if (ref) {
       const photo = await readPhoto(ref)
       if (photo) {

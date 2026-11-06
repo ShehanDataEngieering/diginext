@@ -32,7 +32,7 @@ export function createInventoryServer(options: InventoryServiceOptions) {
       const operation = resolveUserOperation(request, options.accounts)
         ?? await resolvePhotoOperation(request, photos)
         ?? await resolveWorkbookOperation(request, photos, options.accounts, options.now)
-        ?? await resolveHandoverOperation(request, options.accounts, options.now)
+        ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)
         ?? resolveUnitStayOperation(request, options.now, options.accounts)
         ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
         ?? await resolveVehicleOperation(request)

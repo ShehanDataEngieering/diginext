@@ -21,15 +21,16 @@ export async function protectPhotoReferences(db: DatabaseAdapter, references: (s
   }
 }
 
-/** Current references protect shared objects; snapshots join here in Ticket 13. */
+/** Mutable galleries and immutable completed evidence share original-byte ownership. */
 async function isPhotoReferenced(db: DatabaseAdapter, reference: string): Promise<boolean> {
   return !!await db.queryOne(`
     SELECT 1 AS used FROM item_unit_photos WHERE photo_ref = ?
     UNION ALL SELECT 1 FROM item_units WHERE photo_evidence_ref = ?
     UNION ALL SELECT 1 FROM photo_log WHERE photo_evidence_ref = ?
     UNION ALL SELECT 1 FROM handovers WHERE signature_ref = ?
+    UNION ALL SELECT 1 FROM handover_snapshot_photos WHERE reference = ?
     LIMIT 1
-  `, [reference, reference, reference, reference])
+  `, [reference, reference, reference, reference, reference])
 }
 
 /** Commit before Storage removal, including retries after ambiguous failures. */

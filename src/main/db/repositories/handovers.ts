@@ -1,4 +1,5 @@
 import type { DatabaseAdapter } from '../adapter'
+import { getItemUnitById } from './itemUnits'
 import { protectPhotoReferences } from './photoObjects'
 import { HANDOVER_ACTIONS } from '../../../shared/ipc'
 import type { Handover, HandoverInput, HandoverItem } from '../../../shared/ipc'
@@ -82,7 +83,7 @@ export async function listHandovers(db: DatabaseAdapter): Promise<Handover[]> {
   const handovers: Handover[] = []
   for (const row of handoverRows) {
     const items = await getItemsForHandover(db, row.id)
-    handovers.push(toHandover(row, items))
+    handovers.push(await withEvidence(db, toHandover(row, items)))
   }
   return handovers
 }
@@ -96,7 +97,7 @@ export async function getHandoversByProject(db: DatabaseAdapter, projectId: numb
   const handovers: Handover[] = []
   for (const row of handoverRows) {
     const items = await getItemsForHandover(db, row.id)
-    handovers.push(toHandover(row, items))
+    handovers.push(await withEvidence(db, toHandover(row, items)))
   }
   return handovers
 }
@@ -105,7 +106,16 @@ export async function getHandoverById(db: DatabaseAdapter, id: number): Promise<
   const row = await db.queryOne(`${SELECT_HANDOVER} WHERE h.id = ?`, [id])
   if (!row) return null
   const items = await getItemsForHandover(db, id)
-  return toHandover(row as unknown as HandoverRow, items)
+  return withEvidence(db, toHandover(row as unknown as HandoverRow, items))
+}
+
+async function withEvidence(db: DatabaseAdapter, handover: Handover): Promise<Handover> {
+  const snapshot = await db.queryOne('SELECT payload FROM handover_snapshots WHERE handover_id = ?', [handover.id])
+  if (snapshot) return snapshot.payload as Handover
+  const units: NonNullable<Handover['evidence']>['units'] = []
+  for (const item of handover.items) units.push({ unitId: item.itemUnitId, original: null,
+    recovered: await getItemUnitById(db, item.itemUnitId), entered: null, checklistAnswers: null })
+  return { ...handover, evidence: { state: 'legacy', capturedAt: null, photoLog: [], units } }
 }
 
 interface UnitSnapshotRow {
@@ -132,7 +142,7 @@ function appendCondition(remarks: string | null, condition: string | null, date:
  * the project completed. Either the whole close-out lands or none of it does —
  * no more half-applied handovers leaving gear stranded on a "completed" site.
  */
-export async function createHandover(db: DatabaseAdapter, input: HandoverInput, recordMovement?: (tx: DatabaseAdapter, id: number, target: number | null) => Promise<void>): Promise<Handover> {
+export async function createHandover(db: DatabaseAdapter, input: HandoverInput, recordMovement?: (tx: DatabaseAdapter, id: number, target: number | null) => Promise<void>, capture?: (tx: DatabaseAdapter, id: number) => Promise<void>): Promise<Handover> {
   const handoverId = await db.transaction(async (tx) => {
     // Unit saves acquire the unit row before photo locks. Match that order
     // before signature protection or handover-item foreign-key checks.
@@ -230,6 +240,7 @@ export async function createHandover(db: DatabaseAdapter, input: HandoverInput, 
     // transaction so a unit can never be left deployed to a completed project.
     await tx.query(`UPDATE projects SET status = 'completed' WHERE id = ?`, [input.projectId])
 
+    await capture?.(tx, id)
     return id
   })
 

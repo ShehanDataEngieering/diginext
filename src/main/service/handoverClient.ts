@@ -1,4 +1,5 @@
 import type { Handover, HandoverInput, HandoverItem } from '../../shared/ipc'
+import { readUnit } from './inventoryResults'
 import { requestInventory } from './inventoryClient'
 
 const INVALID = 'Inventory service returned an invalid handover record. Refresh and try again.'
@@ -17,6 +18,27 @@ function readItem(value: unknown, handoverId: number): HandoverItem {
     transferProjectId: item.transferProjectId, transferProjectName: item.transferProjectName }
 }
 
+function readEvidence(value: unknown): Handover['evidence'] {
+  if (!value || typeof value !== 'object') throw new Error(INVALID)
+  const evidence = value as NonNullable<Handover['evidence']>
+  if (!['captured', 'legacy'].includes(evidence.state) || !nullableText(evidence.capturedAt) ||
+    (evidence.state === 'captured' ? !evidence.capturedAt : evidence.capturedAt !== null) ||
+    !Array.isArray(evidence.units) || !Array.isArray(evidence.photoLog)) throw new Error(INVALID)
+  for (const entry of evidence.units) {
+    if (!entry || !id(entry.unitId) || entry.checklistAnswers !== null) throw new Error(INVALID)
+    if (evidence.state === 'captured') {
+      const original = readUnit(entry.original)
+      if (original.id !== entry.unitId || entry.recovered !== null || !entry.entered ||
+        !nullableText(entry.entered.serialId) || !nullableText(entry.entered.auditDate) || !nullableText(entry.entered.remarks)) throw new Error(INVALID)
+    } else {
+      if (entry.original !== null || entry.entered !== null || entry.recovered && readUnit(entry.recovered).id !== entry.unitId) throw new Error(INVALID)
+    }
+  }
+  for (const photo of evidence.photoLog) if (!photo || !id(photo.id) || typeof photo.label !== 'string' ||
+    typeof photo.photoEvidenceRef !== 'string' || !nullableId(photo.projectId) || !nullableText(photo.projectName) || typeof photo.createdAt !== 'string') throw new Error(INVALID)
+  return evidence
+}
+
 function readHandover(value: unknown): Handover {
   if (!value || typeof value !== 'object') throw new Error(INVALID)
   const record = value as Record<string, unknown>
@@ -26,7 +48,8 @@ function readHandover(value: unknown): Handover {
   const handoverId = record.id
   return { id: handoverId, projectId: record.projectId, projectName: record.projectName, handoverDate: record.handoverDate,
     handedOverBy: record.handedOverBy, receivedBy: record.receivedBy, notes: record.notes, signatureRef: record.signatureRef,
-    items: record.items.map((item) => readItem(item, handoverId)) }
+    items: record.items.map((item) => readItem(item, handoverId)),
+    evidence: readEvidence(record.evidence) }
 }
 
 export async function listHandovers(token: string, projectId?: number): Promise<Handover[]> {
