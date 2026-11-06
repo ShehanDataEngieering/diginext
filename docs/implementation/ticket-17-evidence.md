@@ -38,3 +38,60 @@ node --import tsx test/mutation/maintenance.ts
 Then use `DIGINEXT_MAINTENANCE_PHASE=mutate` with identical inputs and the same directory. No outer flock. Reports contain source/mutant/log hashes, selected assertions, outcomes, queue/runtime metadata and cleanup parity. Only intended behavioral assertion failures count as kills; signals, preconditions, service/transport failures and timeouts do not.
 
 Insurance inclusion is structurally outside this slice: there is no delivered insurance input/table/query to mutate. The report explicitly excludes inventing a synthetic insurance feature. A doubled monetary-total mutant and repeated-stay behavior cover duplicate counting without claiming Ticket 19 context acceptance. Attachments, context resolution, Windows/macOS installers, real production configuration and deployment remain unqualified. No push, PR, root merge, deployment or customer email was performed.
+
+## Checked baseline
+
+The buildable checkpoint is `6e7c36253c7461b536061d8f53eac5e6abb488b8` (tree `c27061ee5a846155712168ef253e8323a7598288`). Its final consolidated baseline passed **39 cases**: six maintenance HTTP, five maintenance native, eleven affected vehicle-register, twelve affected vehicle-stay and five upgrade/restart cases. All groups have exact input/log hashes and empty fixture-manifest parity. The shipping preflight also passed type checks, desktop/service bundles, 13 parser checks, two workbook round-trip checks and nine environment checks, plus staged secret/branch checks and byte verification of every staged technical input against that baseline.
+
+The 216-input technical digest is `f28a4d7e1a4a4f110ffcb50934a0a291c94a39437345d9242a3cde41cd8eec47`. Against the released 207-input base, 195 inputs are unchanged, twelve changed and nine are new. `output/testing/ticket17/reuse-map.json` records every before/after hash and the proof that released migration bodies/schema are unchanged. This is byte-attributed reuse of prior historical handover/equipment/photo/workbook acceptance, not a fresh run or a new whole-app score.
+
+## Final scoped mutation acceptance
+
+All **27** scoped non-equivalent mutants executed one selected public-operation/native test each and were killed by their intended behavioral assertions. There were zero survivors, timeouts, invalids, uncovered mutants or equivalent-mutant claims. Every child reports cleanup parity, no signal and no executor error. Scope covers VAT removal, omission/double counting, bill-date year, precision, currency/date validation, rounding, create/edit receipt loss or changed reuse, reason removal, stale edits, original/prior audit loss, vehicle read ownership, verified actor, independent HTTP/main IPC denial, table/sequence ACL, RLS/restrictive policy, immutable history, late-read overwrite and failed-save dismissal. Insurance inclusion and future context/attachment behavior remain explicit outside-slice exclusions; both review axes accepted those exclusions.
+
+The dedicated guarded artifact build records seven desktop/service output-file hashes in `build-manifest.json`, tied to the same technical digest. The temporary output is removed after hashing; no running bundles are overwritten. Early slice and rejected-consolidation logs are retained as diagnostic history, separately from the final accepted baseline/mutation manifests.
+
+The fresh reviews below examined checkpoint `6e7c36253c7461b536061d8f53eac5e6abb488b8` after the actual consolidated baseline. Both were native, read-only Matt axes at the inherited model/reasoning/priority settings. No extra implementation, QA or exploration agents ran, and no source fixes were required after review.
+
+## Standards
+
+Standards: no material findings.
+
+The diff follows the documented IPC/type boundaries, protected main handlers, independent HTTP authentication, public-only desktop configuration, and append-only migration rules. Migration 9 deliberately protects both tables and sequences; released migrations remain unchanged.
+
+The public-operation and native tests exercise real persistence, audited corrections, failure recovery and concurrency. The bounded fixture cleanup retry targets only its owned schema after PostgreSQL deadlock rollback.
+
+Insurance/context mutation exclusions fit the released Ticket 17 scope; implementing those later capabilities here would exceed it.
+
+Findings: 0 documented-standard violations; 0 actionable smell findings. Review was read-only; no checks were rerun.
+
+## Spec
+
+Spec: no material findings.
+
+The checked implementation covers Ticket 17’s vehicle-owned SEK invoice entry, complete history, VAT-inclusive bill-date yearly/lifetime totals, precise amounts, reasoned corrections retaining original/prior facts and verified actor/time, protected IPC, independent HTTP authentication, failure recovery and migration 9 protection.
+
+The completed baseline records 39 passing cases with verified cleanup. Scoped mutations remain the parent’s acceptance gate.
+
+Insurance/context exclusions are justified: Ticket 17 has no insurance source to include, while repeated-stay tests and the doubled-total mutant address duplicate counting. Attachments and context selection/reselection remain honestly pending for Tickets 18/19, as required by the release. No unrequested financial policy or future UI was added.
+
+Spec findings: 0.
+
+Standards: 0 findings, no worst issue. Spec: 0 findings, no worst issue.
+
+## Exact local artifact hashes
+
+Paths below are relative to this retained worktree’s `output/testing/ticket17/`. Raw logs and generated manifests remain local, outside the commit.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `qualification/input-map.json` | `ffc4a6ac13eb5f75b251714dbbe57c366bba0e1cdd09108ed3290708f3289135` |
+| `qualification/baseline.json` | `fe0565f1ad6118e2e5937d70110249aeacc620964484c376e4fb57fb17b4e684` |
+| `qualification/mutations.json` | `1fdba3bdc698e64cfe57a9c884a49c4dad6c9374cef54660546b88209a3de3dc` |
+| `reuse-map.json` | `28efa051042601be92769c7b2150dd5486231190d9d57dc3c62c65f953803b02` |
+| `build-manifest.json` | `f9134e89da048ce52e884d74c19f955f530bebbbba570ebf7954ad3f0e9cb95e` |
+| `reviews/standards.md` | `14896278b8ba4726ce03fe8e0af0e465d363ddb3b745860e793ecfe5397ab29b` |
+| `reviews/spec.md` | `0198bd150b1bbc2752d691d5d5c4875e0f6aef7e3780b8d54d0b215df08835c3` |
+| `checkpoint-preflight.log` | `68de360f48bfcff72e16f6c0c7348339384e1c8ab63c8fe86689c2fd50076b75` |
+
+The final delivery manifest records the completed branch/commits/tree, every retained evidence-file hash, exact lease cleanup checks and unchanged root boundary. Feature implementation is locally complete; coordinator root integration is separate.
