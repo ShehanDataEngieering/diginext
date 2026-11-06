@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ClipboardCheck, ChevronDown, Download, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Handover } from '@shared/ipc'
+import { PhotoThumbnail } from '@/components/PhotoThumbnail'
 import { Button } from '@/components/ui/button'
 
 export function HandoverPage({
@@ -130,6 +131,10 @@ export function HandoverPage({
               </button>
             </div>
             {open && (
+              <div>
+              <p className="px-3 py-2 text-xs">{handover.evidence?.state === 'captured'
+                ? 'Original evidence captured at completion'
+                : 'Legacy: original evidence unavailable; identity and metadata recovered from current records'}</p>
               <table className="w-full border-collapse text-sm">
                 <thead className="bg-[#F5F5F7]">
                   <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
@@ -139,6 +144,7 @@ export function HandoverPage({
                     <th className="px-3 py-2 text-left">Condition</th>
                     <th className="px-3 py-2 text-left">Action</th>
                     <th className="px-3 py-2 text-left">Destination</th>
+                    <th className="px-3 py-2 text-left">Evidence</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -155,10 +161,23 @@ export function HandoverPage({
                       <td className="px-3 py-2 text-[#6E6E73]">{item.condition || '—'}</td>
                       <td className="px-3 py-2 text-[#6E6E73]">{item.action || '—'}</td>
                       <td className="px-3 py-2 text-[#6E6E73]">{item.transferProjectName || '—'}</td>
+                      <td className="px-3 py-2">
+                        {handover.evidence?.units.filter((entry) => entry.unitId === item.itemUnitId).map((entry) => {
+                          const unit = entry.original ?? entry.recovered
+                          return <div key={entry.unitId}>
+                            <p>{unit?.auditDate ?? 'Audit date unavailable'} · {unit?.remarks ?? 'No remarks recorded'}</p>
+                            {entry.entered && <p>Entered: {entry.entered.auditDate ?? '—'} · {entry.entered.remarks ?? '—'}</p>}
+                            <div className="flex gap-1">{(unit?.photoRefs.length ? unit.photoRefs : unit?.photoEvidenceRef ? [unit.photoEvidenceRef] : []).map((ref) => <PhotoThumbnail key={ref} reference={ref} label={item.serialId ?? item.itemName ?? "Handover evidence"} />)}</div>
+                          </div>
+                        })}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {handover.signatureRef && <div className="px-3 py-2"><p>Recorded signature</p><PhotoThumbnail reference={handover.signatureRef} label="Recorded handover signature" /></div>}
+              {handover.evidence?.photoLog.map((photo) => <div className="px-3 py-2" key={photo.id}><p>{photo.label}</p><PhotoThumbnail reference={photo.photoEvidenceRef} label={photo.label} /></div>)}
+              </div>
             )}
           </div>
         )

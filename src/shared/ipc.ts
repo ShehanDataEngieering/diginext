@@ -464,6 +464,20 @@ export interface HandoverItemInput {
   remarks?: string | null
 }
 
+export interface HandoverEvidence {
+  state: 'captured' | 'legacy'
+  capturedAt: string | null
+  units: {
+    unitId: number
+    original: ItemUnitWithDetails | null
+    recovered: ItemUnitWithDetails | null
+    entered: { serialId: string | null; auditDate: string | null; remarks: string | null } | null
+    // No checklist facts existed in this flow. Future captures may supply answers.
+    checklistAnswers: null
+  }[]
+  photoLog: PhotoLogEntry[]
+}
+
 export interface Handover {
   id: number
   projectId: number
@@ -474,6 +488,7 @@ export interface Handover {
   notes: string | null
   signatureRef: string | null
   items: HandoverItem[]
+  evidence?: HandoverEvidence
 }
 
 export interface HandoverInput {
