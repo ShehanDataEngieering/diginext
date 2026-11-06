@@ -1,3 +1,4 @@
+import { fillMovementFixture, movementFixtures } from '../support/movementFixtures'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash, randomUUID } from 'node:crypto'
@@ -42,6 +43,7 @@ test('native workbook Browse import shows serialized and quantity-only assignmen
     pickerInstalled = true
     await desktop.page.getByRole('button', { name: /^Projects/ }).click()
     const requestOffset = desktop.service.requests.length
+    await fillMovementFixture(desktop.page.getByRole('region', { name: 'Workbook movement', exact: true }))
     await desktop.page.getByRole('button', { name: 'Browse files', exact: true }).click()
     await expect(desktop.page.getByRole('heading', { name: /^Import complete — Workbook North/ }),
       'a successful workbook import must show the reconciled project').toBeVisible()
@@ -131,6 +133,7 @@ test('native imported inventory closes out with handover actions current toolbox
     }, sourcePath)
     controlsInstalled = true
     await desktop.page.getByRole('button', { name: /^Projects/ }).click()
+    await fillMovementFixture(desktop.page.getByRole('region', { name: 'Workbook movement', exact: true }))
     await desktop.page.getByRole('button', { name: 'Browse files', exact: true }).click()
     await expect(desktop.page.getByRole('heading', { name: /^Import complete — Workbook closeout source/ })).toBeVisible()
     await expect(desktop.page.getByText('Units added: 5', { exact: false })).toBeVisible()
@@ -213,6 +216,7 @@ test('native imported inventory closes out with handover actions current toolbox
       await row.getByRole('combobox').nth(1).click()
       await desktop.page.getByRole('option', { name: 'Return to stock', exact: true }).click()
     }
+    await fillMovementFixture(desktop.page.getByRole('region', { name: 'Handover movement', exact: true }))
     await desktop.page.getByRole('button', { name: 'Record handover & complete project', exact: true }).click()
     await expect(desktop.page.getByText('Handover recorded and project marked as completed.', { exact: true })).toBeVisible()
     const state = await desktop.page.evaluate(async ({ source, destination }) => {
@@ -397,10 +401,10 @@ test('native project export preserves original media dated append and a separate
         updatedBy: 'Synthetic coordinator', lastUpdatedDate: '2026-11-05' })
       const harness = await window.api.items.create({ category: 'Safety Related Items', name: 'Export harness', initialStock: 0 })
       const earMuffs = await window.api.items.create({ category: 'Safety Related Items', name: 'Ear Muffs', initialStock: 0 })
-      const unit = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'WB-EXPORT-01', assignedProjectId: project.id,
-        status: 'In Use', auditDate: '2026-11-05', remarks: 'Before re-export', photoEvidenceRef: first.reference, photoRefs: [first.reference] })
-      for (let index = 0; index < 2; index++) await window.api.itemUnits.create({ itemId: earMuffs.id, serialId: null,
-        assignedProjectId: project.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null })
+      const unit = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'WB-EXPORT-01', assignedProjectId: project.id,
+        status: 'In Use', auditDate: '2026-11-05', remarks: 'Before re-export', photoEvidenceRef: first.reference, photoRefs: [first.reference] }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
+      for (let index = 0; index < 2; index++) await window.api.itemUnits.create({ ...({ itemId: earMuffs.id, serialId: null,
+        assignedProjectId: project.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       return { project, unit, firstReference: first.reference, secondReference: second.reference }
     }, paths)
     const documents = await desktop.electron.evaluate(({ app }) => app.getPath('documents'))
@@ -526,10 +530,11 @@ test('native workbook and handover operations enforce each expired main session 
     return entries
   }
   const prepare = async (desktop: Desktop, reference: Service, token: string) => {
+    const fixtureInputs = movementFixtures(async () => { const response = await fetch(`${reference.url}/v1/item-units`, { headers: { Authorization: `Bearer ${token}` } }); assert.equal(response.status, 200); return response.json() })
     const request = async <T>(path: string, method = 'GET', body?: unknown, expectedStatus = method === 'POST' ? 201 : 200): Promise<T> => {
       const response = await fetch(`${reference.url}${path}`, { method,
         headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-        body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15_000) })
+        body: body === undefined ? undefined : JSON.stringify(await fixtureInputs.object(path, method, body)), signal: AbortSignal.timeout(15_000) })
       assert.equal(response.status, expectedStatus, `real reference HTTP fixture operation must succeed: ${method} ${path}`)
       return response.json()
     }
@@ -702,15 +707,15 @@ test('native handover filled-in workbook import only annotates the selected proj
         updatedBy: 'Beta coordinator', lastUpdatedDate: '2026-10-02' })
       const harness = await window.api.items.create({ category: 'Safety Related Items', name: 'Body Harness', initialStock: 0 })
       const earMuffs = await window.api.items.create({ category: 'Safety Related Items', name: 'Ear Muffs', initialStock: 0 })
-      const alphaUnit = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'RC-ALPHA', assignedProjectId: null,
-        status: 'Available', auditDate: '2026-10-01', remarks: 'Alpha original remarks', photoEvidenceRef: null })
-      const moved = await window.api.itemUnits.move({ unitIds: [alphaUnit.id], toProjectId: alpha.id, date: '2026-11-04',
+      const alphaUnit = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'RC-ALPHA', assignedProjectId: null,
+        status: 'Available', auditDate: '2026-10-01', remarks: 'Alpha original remarks', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
+      const moved = await (async (fixtureInput: import('../../src/shared/ipc').MoveUnitsInput) => { const fixtureUnits = await window.api.itemUnits.list(); return window.api.itemUnits.move({ ...fixtureInput, movement: { requestId: crypto.randomUUID(), eventDate: fixtureInput.date, eventOrder: 1007, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '', sources: fixtureInput.unitIds.map((unitId) => { const unit = fixtureUnits.find((u) => u.id === unitId); return { unitId, expectedRevision: unit?.movementRevision ?? 0, fromProjectId: unit?.assignedProjectId ?? null } }) } }) })({ unitIds: [alphaUnit.id], toProjectId: alpha.id, date: '2026-11-04',
         transferredBy: 'QA existing history', authorizedBy: null, notes: 'Retain this movement during annotation import' })
-      const betaUnit = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'RC-BETA', assignedProjectId: beta.id,
-        status: 'In Use', auditDate: '2026-10-02', remarks: 'Beta retained metadata', photoEvidenceRef: null })
+      const betaUnit = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'RC-BETA', assignedProjectId: beta.id,
+        status: 'In Use', auditDate: '2026-10-02', remarks: 'Beta retained metadata', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       const manual: ItemUnitWithDetails[] = []
-      for (let index = 0; index < 3; index++) manual.push(await window.api.itemUnits.create({ itemId: earMuffs.id, serialId: null,
-        assignedProjectId: alpha.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }))
+      for (let index = 0; index < 3; index++) manual.push(await window.api.itemUnits.create({ ...({ itemId: earMuffs.id, serialId: null,
+        assignedProjectId: alpha.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } }))
       return { alpha, beta, alphaUnit, betaUnit, manual, moved }
     })
     assert.deepEqual(fixture.moved, { movedCount: 1, skippedRetired: 0 })
@@ -880,13 +885,13 @@ test('native handover report export exposes a real filesystem failure and retrie
       const destination = await window.api.projects.create({ name: 'Report failure destination', location: null, updatedBy: null, lastUpdatedDate: null })
       const harness = await window.api.items.create({ category: 'Safety Related Items', name: 'Body Harness', initialStock: 0 })
       const earMuffs = await window.api.items.create({ category: 'Safety Related Items', name: 'Ear Muffs', initialStock: 0 })
-      const returned = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'RF-RETURN', assignedProjectId: source.id,
-        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null })
-      const transferred = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'RF-TRANSFER', assignedProjectId: source.id,
-        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null })
+      const returned = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'RF-RETURN', assignedProjectId: source.id,
+        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
+      const transferred = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'RF-TRANSFER', assignedProjectId: source.id,
+        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       const manual: ItemUnitWithDetails[] = []
-      for (let index = 0; index < 2; index++) manual.push(await window.api.itemUnits.create({ itemId: earMuffs.id, serialId: null,
-        assignedProjectId: source.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }))
+      for (let index = 0; index < 2; index++) manual.push(await window.api.itemUnits.create({ ...({ itemId: earMuffs.id, serialId: null,
+        assignedProjectId: source.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } }))
       return { source, destination, returned, transferred, manual }
     })
     const input: HandoverInput = {
@@ -900,6 +905,7 @@ test('native handover report export exposes a real filesystem failure and retrie
     }
     const session = await signInTestAccount(desktop.email, desktop.password)
     desktop.protectSecret(session.token)
+    input.movement = (await movementFixtures(() => desktop.page.evaluate(() => window.api.itemUnits.list())).object('/v1/handovers', 'POST', input) as HandoverInput).movement
     const created = await fetch(`${desktop.service.url}/v1/handovers`, { method: 'POST',
       headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(input), signal: AbortSignal.timeout(15_000) })
@@ -1093,13 +1099,13 @@ test('native handover closeout rolls back a late transaction failure retains for
       const destination = await window.api.projects.create({ name: 'Closeout failure destination', location: null, updatedBy: null, lastUpdatedDate: null })
       const harness = await window.api.items.create({ category: 'Safety Related Items', name: 'Body Harness', initialStock: 0 })
       const earMuffs = await window.api.items.create({ category: 'Safety Related Items', name: 'Ear Muffs', initialStock: 0 })
-      const returned = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'SAVE-RETURN', assignedProjectId: source.id,
-        status: 'In Use', auditDate: '2026-10-01', remarks: 'Before return', photoEvidenceRef: null })
-      const transferred = await window.api.itemUnits.create({ itemId: harness.id, serialId: 'SAVE-TRANSFER', assignedProjectId: source.id,
-        status: 'In Use', auditDate: '2026-10-02', remarks: 'Before transfer', photoEvidenceRef: null })
+      const returned = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'SAVE-RETURN', assignedProjectId: source.id,
+        status: 'In Use', auditDate: '2026-10-01', remarks: 'Before return', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
+      const transferred = await window.api.itemUnits.create({ ...({ itemId: harness.id, serialId: 'SAVE-TRANSFER', assignedProjectId: source.id,
+        status: 'In Use', auditDate: '2026-10-02', remarks: 'Before transfer', photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       const manual: ItemUnitWithDetails[] = []
-      for (let index = 0; index < 2; index++) manual.push(await window.api.itemUnits.create({ itemId: earMuffs.id, serialId: null,
-        assignedProjectId: source.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }))
+      for (let index = 0; index < 2; index++) manual.push(await window.api.itemUnits.create({ ...({ itemId: earMuffs.id, serialId: null,
+        assignedProjectId: source.id, status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: null }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } }))
       return { source, destination, harness, returned, transferred, manual }
     })
     for (const id of [fixture.source.id, fixture.destination.id, fixture.harness.id, fixture.returned.id,
@@ -1242,6 +1248,7 @@ test('native handover closeout rolls back a late transaction failure retains for
       await row.getByRole('combobox').nth(1).click()
       await desktop.page.getByRole('option', { name: 'Return to stock', exact: true }).click()
     }
+    await fillMovementFixture(desktop.page.getByRole('region', { name: 'Handover movement', exact: true }))
     const submit = desktop.page.getByRole('button', { name: 'Record handover & complete project', exact: true })
     const offset = desktop.service.requests.length
     await submit.click()
@@ -1311,12 +1318,12 @@ test('native handover closeout rolls back a late transaction failure retains for
     assert.deepEqual(after.projects, before.projects.map((project) => project.id === fixture.source.id ? { ...project, status: 'completed' } : project))
     assert.deepEqual(after.items, before.items)
     assert.deepEqual(after.units, before.units.map((unit) => unit.id === fixture.returned.id
-      ? { ...unit, serialId: 'SAVE-RETURN-CHECKED', assignedProjectId: null, status: 'Available', projectName: null,
+      ? { ...unit, movementRevision: 2, serialId: 'SAVE-RETURN-CHECKED', assignedProjectId: null, status: 'Available', projectName: null,
         auditDate: '2026-11-05', remarks: 'Checked return' }
       : unit.id === fixture.transferred.id
-        ? { ...unit, assignedProjectId: fixture.destination.id, projectName: fixture.destination.name, status: 'In Use',
+        ? { ...unit, movementRevision: 2, assignedProjectId: fixture.destination.id, projectName: fixture.destination.name, status: 'In Use',
           auditDate: '2026-11-05', remarks: 'Checked transfer' }
-        : { ...unit, assignedProjectId: null, projectName: null, status: 'Available' }),
+        : { ...unit, movementRevision: 2, assignedProjectId: null, projectName: null, status: 'Available' }),
     'successful retry must persist exactly the intended unit identities actions and edited metadata once')
     assert.equal(after.handovers.length, 1)
     const saved = after.handovers[0]

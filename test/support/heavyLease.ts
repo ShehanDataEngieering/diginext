@@ -11,7 +11,7 @@ export function runHeavyChild(options: { cwd: string; directory: string; name: s
   const wrapper = `
     const fs=require('node:fs'),cp=require('node:child_process');
     const spec=JSON.parse(process.argv[1]),acquiredAt=Date.now();
-    const fixtureDir=process.env.DIGINEXT_TEST_FIXTURE_DIRECTORY;
+    const fixtureDir=spec.environment?.DIGINEXT_TEST_FIXTURE_DIRECTORY??process.env.DIGINEXT_TEST_FIXTURE_DIRECTORY;
     const remaining=()=>fixtureDir&&fs.existsSync(fixtureDir)?fs.readdirSync(fixtureDir).filter(n=>n.endsWith('.json')).sort():[];
     const before=remaining();
     const result=cp.spawnSync(process.execPath,spec.args,{cwd:spec.cwd,env:{...process.env,...spec.environment},encoding:'utf8',timeout:spec.timeout,maxBuffer:8*1024*1024});

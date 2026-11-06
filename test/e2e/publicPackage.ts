@@ -48,13 +48,16 @@ test('Linux unpacked package signs in and persists inventory photo workbook and 
    const item=(await window.api.items.list()).find((i)=>i.name==='Public package kit')!
    const project=await window.api.projects.create({name:'Public package site',location:null,updatedBy:null,lastUpdatedDate:null})
    const image=await window.api.photos.import(path)
-   const unit=await window.api.itemUnits.create({itemId:item.id,serialId:'PUBLIC-PACKAGE-1',assignedProjectId:project.id,status:'In Use',auditDate:null,remarks:null,photoEvidenceRef:image.reference,photoRefs:[image.reference]})
+   const unit=await window.api.itemUnits.create({itemId:item.id,serialId:'PUBLIC-PACKAGE-1',assignedProjectId:project.id,status:'In Use',auditDate:null,remarks:null,photoEvidenceRef:image.reference,photoRefs:[image.reference],movement:{requestId:crypto.randomUUID(),expectedRevision:0,fromProjectId:null,eventDate:'2026-11-01',eventOrder:1,assignedBy:{kind:'name',name:'Synthetic package responsible person'},reason:''}})
    return {project,unit,image}
   },photo)
   await page.getByRole('button',{name:/^Item units/}).click()
   const row=page.getByRole('row').filter({hasText:'PUBLIC-PACKAGE-1'})
   await expect(row).toContainText('Public package site')
   await expect(row.getByRole('img',{name:'PUBLIC-PACKAGE-1',exact:true})).toBeVisible()
+  const history=await page.evaluate((id)=>window.api.itemUnits.history(id),saved.unit.id)
+  assert.equal(history.movements.length,1,'packaged assignment must retain its dated stay')
+  assert.equal(history.movements[0].eventDate,'2026-11-01')
   assert.equal(await page.evaluate((ref)=>window.api.photos.read(ref),saved.image.reference),`data:image/png;base64,${png}`)
   const exported=await page.evaluate((id)=>window.api.excel.exportProject(id),saved.project.id)
   assert.ok(exported?.filePath,'packaged workbook must be written to fixed Documents')

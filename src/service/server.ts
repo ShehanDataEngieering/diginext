@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import { getVerifiedEmail, type SupabaseSessionConfig } from '../main/auth/verifySession'
 import { resolveInventoryOperation } from './inventoryOperations'
+import { resolveUnitStayOperation } from './unitStayOperations'
 import { resolveVehicleStayOperation } from './vehicleStayOperations'
 import { resolveVehicleOperation } from './vehicleOperations'
 import { resolveWorkbookOperation } from './workbookOperations'
@@ -30,11 +31,12 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     try {
       const operation = resolveUserOperation(request, options.accounts)
         ?? await resolvePhotoOperation(request, photos)
-        ?? await resolveWorkbookOperation(request, photos)
-        ?? await resolveHandoverOperation(request)
+        ?? await resolveWorkbookOperation(request, photos, options.accounts, options.now)
+        ?? await resolveHandoverOperation(request, options.accounts, options.now)
+        ?? resolveUnitStayOperation(request, options.now, options.accounts)
         ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
         ?? await resolveVehicleOperation(request)
-        ?? await resolveInventoryOperation(request)
+        ?? await resolveInventoryOperation(request, options.accounts, options.now)
       if (!operation) {
         response.writeHead(404).end(JSON.stringify({ error: 'Operation not found.' }))
         return

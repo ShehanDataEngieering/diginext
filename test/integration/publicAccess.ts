@@ -23,7 +23,7 @@ test('upgrade removes inherited public grants and denies direct inventory access
   await owned.db.query("INSERT INTO items(category,name,initial_stock) VALUES ('Test','Protected policy fixture',0)")
   for(const role of ['anon','authenticated'] as const) assert.equal((await asRole(owned.db,role,'SELECT name FROM items')).rows[0].name,'Protected policy fixture','positive control must reach a real existing row under client role')
   await upgradePostgresDatabase(owned.db)
-  const protectedTables=['schema_migrations','items','projects','item_units','item_unit_photos','transfers','handovers','handover_items','photo_log','photo_object_deletions','vehicles','vehicle_movements','vehicle_movement_corrections']
+  const protectedTables=['schema_migrations','items','projects','item_units','item_unit_photos','transfers','handovers','handover_items','photo_log','photo_object_deletions','vehicles','vehicle_movements','vehicle_movement_corrections','item_unit_movements','item_unit_movement_corrections','unit_operation_requests']
   for(const table of protectedTables) {
    assert.ok(await owned.db.queryOne('SELECT tablename FROM pg_tables WHERE schemaname=current_schema() AND tablename=?',[table]),`protected table must really exist: ${table}`)
    for(const role of ['anon','authenticated'] as const) await assert.rejects(()=>asRole(owned.db,role,`SELECT * FROM ${table}`),/permission denied/,`${role} direct read must be denied after upgrade for ${table}`)
@@ -90,4 +90,52 @@ test('public keys and signed-in clients cannot bypass service authorization for 
    assert.equal(response.status,401,'public key alone must never authorize service access')
   }
  } finally {try {await service?.cleanup()} finally {try {await account?.cleanup()} finally {await owned.cleanup()}}}
+})
+
+
+test('unit history tables and sequences deny client ACLs and restrictive policies survive permissive grants on existing rows', { timeout: 120_000 }, async () => {
+ const { unitStayFixture } = await import('../support/unitStays')
+ const f = await unitStayFixture(undefined, async (db) => {
+  const schema = String((await db.queryOne('SELECT current_schema() AS schema'))!.schema)
+  assert.match(schema, /^diginext_test_[a-f0-9]{32}$/)
+  // Unsafe defaults are scoped to this owned schema, never the shared tenant.
+  await db.exec(`ALTER DEFAULT PRIVILEGES IN SCHEMA ${schema} GRANT ALL ON TABLES TO PUBLIC, anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA ${schema} GRANT ALL ON SEQUENCES TO PUBLIC, anon, authenticated`)
+ })
+ try {
+  const original = (await f.history()).movements[0]
+  await f.json(`${f.path}/corrections`, 'POST', { requestId: f.event(1, null, '2026-11-01').requestId, expectedRevision: 1, movementId: original.id,
+    replacement: { ...original, eventDate: '2026-11-01' }, reason: 'Owned policy fixture correction' })
+  await f.database.db.exec(`GRANT USAGE ON SCHEMA ${f.database.schema} TO anon, authenticated`)
+  for (const table of ['item_unit_movements', 'item_unit_movement_corrections', 'unit_operation_requests']) {
+   const existing = (await f.database.db.queryOne(`SELECT to_jsonb(t) AS value FROM ${table} t LIMIT 1`))!.value as Record<string, unknown>
+   assert.ok(existing, `trusted positive fixture must exist in ${table}`)
+   const rollback = new Error('rollback positive role control')
+   await assert.rejects(f.database.db.transaction(async (tx) => {
+    await tx.exec(`ALTER TABLE ${table} DISABLE ROW LEVEL SECURITY; GRANT SELECT ON ${table} TO anon, authenticated`)
+    for (const role of ['anon','authenticated'] as const) {
+     assert.ok((await asRole(tx, role, `SELECT * FROM ${table}`)).rows.length > 0, `${role} positive control must reach actual existing ${table} rows`)
+    }
+    throw rollback
+   }), (error) => error === rollback)
+   for (const role of ['anon','authenticated'] as const) await assert.rejects(() => asRole(f.database.db, role, `SELECT * FROM ${table}`), /permission denied/, `${role} new history table ACL must deny direct read: ${table}`)
+   await f.database.db.exec(`GRANT SELECT,INSERT,UPDATE,DELETE ON ${table} TO anon,authenticated;
+     CREATE POLICY owned_permissive_control ON ${table} FOR ALL TO PUBLIC USING (true) WITH CHECK (true)`)
+   for (const role of ['anon','authenticated'] as const) {
+    assert.deepEqual((await asRole(f.database.db,role,`SELECT * FROM ${table}`)).rows,[], `${role} restrictive history policy must hide existing rows despite permissive grants: ${table}`)
+    assert.equal((await asRole(f.database.db,role,`UPDATE ${table} SET request_id = request_id RETURNING request_id`)).rows.length,0)
+    assert.equal((await asRole(f.database.db,role,`DELETE FROM ${table} RETURNING request_id`)).rows.length,0)
+    const inserted = { ...existing, request_id: `owned-policy-${role}-${table}`, ...('id' in existing ? { id: Number(existing.id) + 1_000_000 } : {}) }
+    await assert.rejects(() => f.database.db.transaction(async (tx) => {
+      await tx.exec(`SET LOCAL ROLE ${role}`)
+      return tx.query(`INSERT INTO ${table} OVERRIDING SYSTEM VALUE SELECT * FROM jsonb_populate_record(NULL::${table}, ?::jsonb)`, [JSON.stringify(inserted)])
+    }), /row-level security/, `${role} restrictive history policy must reject actual insert: ${table}`)
+   }
+   assert.ok((await f.database.db.query(`SELECT * FROM ${table}`)).rows.length > 0, 'trusted role must retain the original rows')
+  }
+  for (const sequence of ['item_unit_movements_id_seq','item_unit_movement_corrections_id_seq']) {
+   assert.equal(typeof (await f.database.db.queryOne('SELECT to_regclass(?) AS name',[`${f.database.schema}.${sequence}`]))?.name, 'string', 'protected sequence must really exist')
+   for (const role of ['anon','authenticated'] as const) await assert.rejects(() => asRole(f.database.db,role,`SELECT nextval('${sequence}')`), /permission denied/, `${role} history sequence ACL must deny direct nextval`)
+  }
+ } finally { await f.cleanup() }
 })

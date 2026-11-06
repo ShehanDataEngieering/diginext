@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import { MAX_WORKBOOK_BYTES, type ProjectWorkbookInput, type WorkbookImportInput } from '../shared/ipc'
+import { readMovementBatch } from './unitRequest'
 import { readJson, RequestError } from './request'
 
 export async function readWorkbookImport(request: IncomingMessage): Promise<WorkbookImportInput> {
@@ -16,7 +17,9 @@ export async function readWorkbookImport(request: IncomingMessage): Promise<Work
   const reconcileOnly = 'reconcileOnly' in value ? value.reconcileOnly : undefined
   if ((expectedProjectId !== undefined && (typeof expectedProjectId !== 'number' || !Number.isSafeInteger(expectedProjectId) || expectedProjectId <= 0)) ||
       (reconcileOnly !== undefined && typeof reconcileOnly !== 'boolean')) throw new RequestError('Choose valid workbook import options.')
-  return { fileName: value.fileName, dataBase64: value.dataBase64, expectedProjectId, reconcileOnly }
+  if (reconcileOnly && expectedProjectId === undefined) throw new RequestError('Choose the project before annotating its workbook.')
+  return { fileName: value.fileName, dataBase64: value.dataBase64, expectedProjectId, reconcileOnly,
+    ...(!('movement' in value) || value.movement === undefined ? {} : { movement: readMovementBatch(value.movement) }) }
 }
 
 export async function readProjectWorkbookInput(request: IncomingMessage): Promise<ProjectWorkbookInput> {

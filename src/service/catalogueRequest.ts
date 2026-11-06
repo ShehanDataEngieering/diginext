@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http'
-import type { ItemInput, ProjectInput, ProjectStatus } from '../shared/ipc'
+import type { ItemInput, ProjectInput, ProjectStatusChangeInput } from '../shared/ipc'
+import { readMovementBatch } from './unitRequest'
 import { readJson, RequestError } from './request'
 
 export async function readItemInput(request: IncomingMessage): Promise<ItemInput> {
@@ -25,10 +26,10 @@ export async function readProjectInput(request: IncomingMessage): Promise<Projec
   return { name: fields.name, location: fields.location, updatedBy: fields.updatedBy, lastUpdatedDate: fields.lastUpdatedDate }
 }
 
-export async function readProjectStatus(request: IncomingMessage): Promise<ProjectStatus> {
+export async function readProjectStatus(request: IncomingMessage): Promise<ProjectStatusChangeInput> {
   const input = await readJson(request)
   if (!input || typeof input !== 'object' || !('status' in input) || (input.status !== 'active' && input.status !== 'completed')) {
     throw new RequestError('Project status must be active or completed.')
   }
-  return input.status
+  return { status: input.status, ...(!('movement' in input) || input.movement === undefined ? {} : { movement: readMovementBatch(input.movement) }) }
 }

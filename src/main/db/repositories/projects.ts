@@ -52,7 +52,7 @@ export async function updateProject(db: DatabaseAdapter, id: number, input: Proj
   return toProject(row as unknown as ProjectRow)
 }
 
-export async function setProjectStatus(db: DatabaseAdapter, id: number, status: ProjectStatus): Promise<Project> {
+export async function setProjectStatus(db: DatabaseAdapter, id: number, status: ProjectStatus, movementDate?: string): Promise<Project> {
   if (status === 'completed') {
     // Archiving = closing the site, so its gear must come back to the available
     // pool — and unlike the old "just flip the flag" behaviour, that return is
@@ -66,10 +66,11 @@ export async function setProjectStatus(db: DatabaseAdapter, id: number, status: 
       )
       const unitIds = (rows as { id: number }[]).map((r) => Number(r.id))
       if (unitIds.length > 0) {
+        if (!movementDate) throw new Error('An actual return event date is required to archive assigned equipment.')
         await moveUnits(tx, {
           unitIds,
           toProjectId: null,
-          date: new Date().toISOString().slice(0, 10),
+          date: movementDate,
           transferredBy: null,
           authorizedBy: null,
           notes: 'Returned to stock on project archive'

@@ -1,4 +1,4 @@
-import type { DashboardRollup, Item, ItemInput, ItemUnitDeleteResult, ItemUnitFilter, ItemUnitInput, ItemUnitSaveResult, ItemUnitWithDetails, MoveUnitsInput, MoveUnitsResult, Project, ProjectInput, ProjectStatus, Transfer } from '../../shared/ipc'
+import type { DashboardRollup, Item, ItemInput, ItemUnitDeleteResult, ItemUnitFilter, ItemUnitInput, ItemUnitSaveResult, ItemUnitWithDetails, MoveUnitsInput, MoveUnitsResult, Project, ProjectInput, ProjectStatus, UnitMovementBatchInput, Transfer } from '../../shared/ipc'
 import { isDashboard, readItem, readProject, readUnit, readPhotoRemovals, readTransfer } from './inventoryResults'
 
 const UNAVAILABLE = 'Inventory service is unavailable. Check your connection and try again.'
@@ -78,8 +78,8 @@ export async function updateProject(accessToken: string, id: number, input: Proj
   return readProject(await requestInventory(accessToken, `/v1/projects/${encodeURIComponent(String(id))}`, 'PUT', input))
 }
 
-export async function setProjectStatus(accessToken: string, id: number, status: ProjectStatus): Promise<Project> {
-  return readProject(await requestInventory(accessToken, `/v1/projects/${encodeURIComponent(String(id))}/status`, 'PATCH', { status }))
+export async function setProjectStatus(accessToken: string, id: number, status: ProjectStatus, movement?: UnitMovementBatchInput): Promise<Project> {
+  return readProject(await requestInventory(accessToken, `/v1/projects/${encodeURIComponent(String(id))}/status`, 'PATCH', { status, movement }))
 }
 
 export async function listItemUnits(accessToken: string, filter: ItemUnitFilter = {}): Promise<ItemUnitWithDetails[]> {

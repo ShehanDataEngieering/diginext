@@ -1,3 +1,4 @@
+import { UnitMovementFields, newUnitMovement, movementForUnits } from '@/components/UnitMovementFields'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Download, Upload } from 'lucide-react'
@@ -42,6 +43,7 @@ export function HandoverFlowPage({
 }: {
   projectSeed?: { projectId: number; nonce: number } | null
 } = {}): React.JSX.Element {
+  const [movement, setMovement] = useState(newUnitMovement)
   const [projects, setProjects] = useState<Project[]>([])
   const [projectId, setProjectId] = useState('')
   const [units, setUnits] = useState<ItemUnitWithDetails[]>([])
@@ -172,6 +174,7 @@ export function HandoverFlowPage({
   // banner / completed-handover reference (used by Cancel); the post-submit path
   // keeps those so the "Download to Excel" action stays available.
   function resetForm(clearStatus = true): void {
+    setMovement(newUnitMovement())
     setProjectId('')
     setUnits([])
     setUnitStates({})
@@ -222,6 +225,7 @@ export function HandoverFlowPage({
       const createdHandover = await window.api.handovers.create({
         projectId: numericProjectId,
         handoverDate,
+        movement: movementForUnits({ ...movement, eventDate: handoverDate }, units),
         handedOverBy: handedOverBy.trim() || null,
         receivedBy: receivedBy.trim() || null,
         notes: notes.trim() || null,
@@ -353,6 +357,8 @@ export function HandoverFlowPage({
           <Input id="handover-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
       </div>
+
+      {projectId && <section aria-label="Handover movement"><UnitMovementFields value={{ ...movement, eventDate: handoverDate }} onChange={setMovement} hideDate /></section>}
 
       {/* Import the filled-in Excel sheet from the site lead */}
       {projectId && (

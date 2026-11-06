@@ -1,3 +1,4 @@
+import { movementFixtures } from '../support/movementFixtures'
 import assert from 'node:assert/strict'
 import { request as httpRequest, type IncomingMessage } from 'node:http'
 import { test } from 'node:test'
@@ -21,8 +22,9 @@ async function fixture() {
     account = await createTestAccount()
     const { token } = await signInTestAccount(account.email, account.password)
     service = await startTestService(database.db)
-    const request = (path: string, method = 'GET', body?: string) => fetch(`${service!.url}${path}`, {
-      method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body,
+    const fixtureInputs = movementFixtures(async () => { const response = await fetch(`${service!.url}/v1/item-units`, { headers: { Authorization: `Bearer ${token}` } }); assert.equal(response.status, 200); return response.json() })
+    const request = async (path: string, method = 'GET', body?: string) => fetch(`${service!.url}${path}`, {
+      method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: await fixtureInputs.text(path, method, body),
       signal: AbortSignal.timeout(15_000)
     })
     const read = async <T>(path: string): Promise<T> => {
@@ -150,7 +152,7 @@ test('workbook HTTP import rolls back earlier project stock assignment and trans
       assert.equal(unit.assignedProjectId, target.id, 'every reconciled unit must land at the target project')
       assert.equal(unit.status, 'In Use')
     }
-    assert.deepEqual(after.units.find((unit) => unit.id === moved.id), { ...moved, assignedProjectId: target.id, projectName: target.name },
+    assert.deepEqual(after.units.find((unit) => unit.id === moved.id), { ...moved, movementRevision: 2, assignedProjectId: target.id, projectName: target.name },
       'import transfer must preserve the existing unit identity and metadata')
     assert.equal(after.units.filter((unit) => unit.itemName === 'Ear Muffs' && unit.serialId === null).length, 2)
     for (const [serial, remarks] of [['WB-ROLLBACK-NEW', 'Added before controlled failure'], ['WB-ROLLBACK-FAIL', 'Controlled import failure']]) {

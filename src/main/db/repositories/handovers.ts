@@ -132,7 +132,7 @@ function appendCondition(remarks: string | null, condition: string | null, date:
  * the project completed. Either the whole close-out lands or none of it does —
  * no more half-applied handovers leaving gear stranded on a "completed" site.
  */
-export async function createHandover(db: DatabaseAdapter, input: HandoverInput): Promise<Handover> {
+export async function createHandover(db: DatabaseAdapter, input: HandoverInput, recordMovement?: (tx: DatabaseAdapter, id: number, target: number | null) => Promise<void>): Promise<Handover> {
   const handoverId = await db.transaction(async (tx) => {
     // Unit saves acquire the unit row before photo locks. Match that order
     // before signature protection or handover-item foreign-key checks.
@@ -180,6 +180,8 @@ export async function createHandover(db: DatabaseAdapter, input: HandoverInput):
       // whole handover — surfaced to the operator when they hit Complete.
       const serialId = item.serialId !== undefined ? item.serialId : unit.serial_id
 
+      const target = item.action === HANDOVER_ACTIONS.transfer ? item.transferProjectId : null
+      if (recordMovement) await recordMovement(tx, item.itemUnitId, target)
       if (item.action === HANDOVER_ACTIONS.return) {
         await tx.query(
           `UPDATE item_units SET assigned_project_id = NULL, status = 'Available', serial_id = ?, remarks = ?, audit_date = ? WHERE id = ?`,

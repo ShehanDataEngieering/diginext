@@ -25,8 +25,8 @@ test('native photo upload gallery and view use authenticated service operations'
     const imported = await desktop.page.evaluate((source) => window.api.photos.import(source), path)
     await desktop.page.evaluate(async (reference) => {
       const item = await window.api.items.create({ category: 'Test', name: 'Photo service kit', initialStock: 0 })
-      await window.api.itemUnits.create({ itemId: item.id, serialId: 'SERVICE-PHOTO-1', assignedProjectId: null,
-        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] })
+      await window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'SERVICE-PHOTO-1', assignedProjectId: null,
+        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
     }, imported.reference)
     await desktop.page.getByRole('button', { name: /^Item units/ }).click()
     const row = desktop.page.getByRole('row').filter({ hasText: 'SERVICE-PHOTO-1' })
@@ -111,8 +111,8 @@ test('native photo-log removal preserves a photo still used by a unit gallery', 
     const imported = await desktop.page.evaluate((source) => window.api.photos.import(source), path)
     const entry = await desktop.page.evaluate(async (reference) => {
       const item = await window.api.items.create({ category: 'Test', name: 'Shared photo kit', initialStock: 0 })
-      await window.api.itemUnits.create({ itemId: item.id, serialId: 'SHARED-PHOTO-1', assignedProjectId: null,
-        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] })
+      await window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'SHARED-PHOTO-1', assignedProjectId: null,
+        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       return window.api.photoLog.create({ label: 'Shared overview', photoEvidenceRef: reference, projectId: null })
     }, imported.reference)
     await desktop.page.evaluate((id) => window.api.photoLog.delete(id), entry.id)
@@ -140,8 +140,8 @@ test('native gallery edits and unit deletion clean their objects through the ser
     }
     const unit = await desktop.page.evaluate(async (refs) => {
       const item = await window.api.items.create({ category: 'Test', name: 'Service gallery cleanup', initialStock: 0 })
-      return window.api.itemUnits.create({ itemId: item.id, serialId: 'GALLERY-CLEANUP-1', assignedProjectId: null,
-        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: refs[0], photoRefs: refs })
+      return window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'GALLERY-CLEANUP-1', assignedProjectId: null,
+        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: refs[0], photoRefs: refs }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
     }, photos.map((photo) => photo.reference))
     const edited = await desktop.page.evaluate(({ unit, reference }) => window.api.itemUnits.update(unit.id, {
       itemId: unit.itemId, serialId: unit.serialId, assignedProjectId: unit.assignedProjectId, status: unit.status,
@@ -173,8 +173,8 @@ test('native workbook exports read photos through the service without client Sto
     const project = await desktop.page.evaluate(async (reference) => {
       const project = await window.api.projects.create({ name: 'Photo export service site', location: null, updatedBy: null, lastUpdatedDate: null })
       const item = await window.api.items.create({ category: 'Test', name: 'Exported photo kit', initialStock: 0 })
-      await window.api.itemUnits.create({ itemId: item.id, serialId: 'EXPORT-PHOTO-1', assignedProjectId: project.id,
-        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] })
+      await window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'EXPORT-PHOTO-1', assignedProjectId: project.id,
+        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       return project
     }, imported.reference)
     // Control only main's external Storage transport. The real service and its
@@ -248,8 +248,8 @@ test('native photo read failures stay visible and retry the original private obj
     const imported = await desktop.page.evaluate((source) => window.api.photos.import(source), path)
     await desktop.page.evaluate(async (reference) => {
       const item = await window.api.items.create({ category: 'Test', name: 'Retried photo kit', initialStock: 0 })
-      await window.api.itemUnits.create({ itemId: item.id, serialId: 'RETRY-PHOTO-1', assignedProjectId: null,
-        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] })
+      await window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'RETRY-PHOTO-1', assignedProjectId: null,
+        status: 'Available', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
     }, imported.reference)
     failReads = true
     await desktop.page.getByRole('button', { name: /^Item units/ }).click()
@@ -444,6 +444,7 @@ test('native handovers reject a signature reference retired by photo cleanup', {
       await window.api.photoLog.delete(entry.id)
       try {
         const handover = await window.api.handovers.create({ projectId: project.id, handoverDate: '2026-11-05',
+          movement: { requestId: crypto.randomUUID(), eventDate: '2026-11-05', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '', sources: [] },
           handedOverBy: null, receivedBy: null, notes: null, signatureRef: reference, items: [] })
         return { handover, error: null, projectId: project.id }
       } catch (error) { return { handover: null, error: error instanceof Error ? error.message : String(error), projectId: project.id } }
@@ -470,8 +471,8 @@ test('native handover and unit photo save use a consistent lock order', { timeou
     const { unit, project } = await desktop.page.evaluate(async (reference) => {
       const project = await window.api.projects.create({ name: 'Concurrent handover site', location: null, updatedBy: null, lastUpdatedDate: null })
       const item = await window.api.items.create({ category: 'Test', name: 'Concurrent signature kit', initialStock: 0 })
-      const unit = await window.api.itemUnits.create({ itemId: item.id, serialId: 'CONCURRENT-SIGNATURE-1', assignedProjectId: project.id,
-        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] })
+      const unit = await window.api.itemUnits.create({ ...({ itemId: item.id, serialId: 'CONCURRENT-SIGNATURE-1', assignedProjectId: project.id,
+        status: 'In Use', auditDate: null, remarks: null, photoEvidenceRef: reference, photoRefs: [reference] }), movement: { requestId: crypto.randomUUID(), expectedRevision: 0, fromProjectId: null, eventDate: '2026-11-01', eventOrder: 1, assignedBy: { kind: 'name', name: 'Synthetic responsible person' }, reason: '' } })
       return { unit, project }
     }, imported.reference)
     await desktop.database.db.exec(`CREATE FUNCTION hold_handover_insert() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -482,7 +483,7 @@ test('native handover and unit photo save use a consistent lock order', { timeou
       completing = desktop.page.evaluate(async (input) => {
         try { await window.api.handovers.create(input); return { error: null } }
         catch (error) { return { error: error instanceof Error ? error.message : String(error) } }
-      }, { projectId: project.id, handoverDate: '2026-11-05', handedOverBy: null, receivedBy: null, notes: null,
+      }, { projectId: project.id, handoverDate: '2026-11-05', movement: { requestId: crypto.randomUUID(), eventDate: '2026-11-05', eventOrder: 1, assignedBy: { kind: 'name' as const, name: 'Synthetic responsible person' }, reason: '', sources: [{ unitId: unit.id, expectedRevision: unit.movementRevision, fromProjectId: project.id }] }, handedOverBy: null, receivedBy: null, notes: null,
         signatureRef: imported.reference, items: [{ itemUnitId: unit.id, condition: 'Good', action: HANDOVER_ACTIONS.return, transferProjectId: null }] })
       const deadline = Date.now() + 15_000
       let handoverPid: number | undefined

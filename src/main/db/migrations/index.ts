@@ -1,3 +1,4 @@
+import { addUnitProjectHistory } from './unitProjectHistory'
 import { protectPrivateInventory } from './privateInventoryPolicy'
 import type { DatabaseAdapter } from '../adapter'
 import { applySchema } from '../schema'
@@ -163,5 +164,6 @@ export const migrations: Migration[] = [
       `)
     }
   },
-  { version: 6, name: 'restrict inventory to trusted service roles', up: protectPrivateInventory }
+  { version: 6, name: 'restrict inventory to trusted service roles', up: protectPrivateInventory },
+  { version: 7, name: 'private unit project stays and operation receipts', up: addUnitProjectHistory }
 ]

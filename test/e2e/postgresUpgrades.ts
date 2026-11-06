@@ -4,7 +4,6 @@ import { expect } from 'playwright/test'
 import { applySchema } from '../../src/main/db/schema'
 import { createItem } from '../../src/main/db/repositories/items'
 import { createProject } from '../../src/main/db/repositories/projects'
-import { createItemUnit, moveUnits } from '../../src/main/db/repositories/itemUnits'
 import { launchTestDesktop } from '../support/desktop'
 
 test('native startup upgrades a released inventory and preserves it across a full app restart', { timeout: 180_000 }, async () => {
@@ -13,10 +12,12 @@ test('native startup upgrades a released inventory and preserves it across a ful
     await db.query('INSERT INTO schema_migrations (version, name) VALUES (?, ?)', [1, 'initial schema'])
     const item = await createItem(db, { category: 'Legacy', name: 'Harness', initialStock: 0 })
     const project = await createProject(db, { name: 'Existing Site', location: null, updatedBy: null, lastUpdatedDate: null })
-    const unit = await createItemUnit(db, { itemId: item.id, serialId: 'LEGACY-E2E-001', assignedProjectId: null,
-      auditDate: '2026-10-01', remarks: 'Recorded before upgrade', status: 'Available', photoEvidenceRef: null })
-    await moveUnits(db, { unitIds: [unit.id], toProjectId: project.id, date: '2026-10-02',
-      transferredBy: 'Test lead', authorizedBy: null, notes: 'Existing movement' })
+    // Populate the released schema directly; today's repository requires migration 7.
+    await db.query(`INSERT INTO item_units (item_id, serial_id, assigned_project_id, audit_date, remarks, status)
+      VALUES (?, ?, ?, ?, ?, ?)`, [item.id, 'LEGACY-E2E-001', project.id, '2026-10-01', 'Recorded before upgrade', 'In Use'])
+    await db.query(`INSERT INTO transfers (date, item_id, serial_id, qty, from_project_id, to_project_id, transferred_by, authorized_by, notes, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, ['2026-10-02', item.id, 'LEGACY-E2E-001', 1, null, project.id, 'Test lead', null, 'Existing movement', 'Completed'])
+    await db.query('UPDATE items SET initial_stock = 1 WHERE id = ?', [item.id])
   } })
   try {
     const page = desktop.page
@@ -36,6 +37,6 @@ test('native startup upgrades a released inventory and preserves it across a ful
     const after = await restartedPage.evaluate(() => window.api.itemUnits.list())
     assert.deepEqual(after, before)
     assert.deepEqual(await restartedPage.evaluate(() => window.api.transfers.list()), transfers)
-    assert.deepEqual((await desktop.database.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [1, 2, 3, 4, 5, 6])
+    assert.deepEqual((await desktop.database.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [1, 2, 3, 4, 5, 6, 7])
   } catch (error) { throw desktop.redact(error) } finally { await desktop.cleanup() }
 })

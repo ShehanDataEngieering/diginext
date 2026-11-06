@@ -55,7 +55,7 @@ const items: Item[] = [{ id: 1, category: 'Safety', name: 'Harness', initialStoc
 
 function unit(over: Partial<ItemUnitWithDetails>): ItemUnitWithDetails {
   return {
-    id: 1, itemId: 1, serialId: 'X-1', assignedProjectId: project.id, auditDate: '2026-06-01',
+    movementRevision: 0, removedFromInventory: false, id: 1, itemId: 1, serialId: 'X-1', assignedProjectId: project.id, auditDate: '2026-06-01',
     remarks: null, status: 'In Use', photoEvidenceRef: null,
     itemCategory: 'Safety', itemName: 'Harness', projectName: project.name,
     retiredFromProjectName: null, retiredFromProjectId: null, photoRefs: [],

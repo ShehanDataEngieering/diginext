@@ -38,6 +38,9 @@ export const IPC_CHANNELS = {
   itemUnitsUpdate: 'item-units:update',
   itemUnitsDelete: 'item-units:delete',
   itemUnitsMove: 'item-units:move',
+  itemUnitsHistory: 'item-units:history',
+  itemUnitsCorrect: 'item-units:correct',
+  itemUnitsByProject: 'item-units:by-project',
 
   dashboardRollup: 'dashboard:rollup',
 
@@ -99,6 +102,7 @@ export interface BackupInfo {
 // ----------------------------------------------------------------------------
 
 export type ProjectStatus = 'active' | 'completed'
+export interface ProjectStatusChangeInput { status: ProjectStatus; movement?: UnitMovementBatchInput }
 
 export interface Project {
   id: number
@@ -142,6 +146,8 @@ export interface ItemInput {
 export type UnitStatus = 'In Use' | 'Available' | 'Retired-Damaged'
 
 export interface ItemUnit {
+  removedFromInventory: boolean
+  movementRevision: number
   id: number
   itemId: number
   serialId: string | null
@@ -162,7 +168,61 @@ export interface ItemUnit {
   retiredFromProjectId: number | null
 }
 
+export interface UnitAssignmentInput {
+  requestId: string
+  expectedRevision: number
+  fromProjectId: number | null
+  eventDate: string
+  eventOrder: number
+  assignedBy: AssignedBy
+  reason: string
+}
+
+export interface UnitMovement extends Omit<UnitAssignmentInput, 'eventDate' | 'assignedBy'> {
+  eventDate: string | null
+  assignedBy: AssignedBy | null
+  id: number
+  toProjectId: number | null
+  entryActor: string | null
+  entryTime: string | null
+}
+
+export interface UnitProjectStay {
+  projectId: number
+  projectName: string
+  arrival: UnitMovement
+  departure: UnitMovement | null
+  days: number | null
+}
+
+export interface UnitCorrectionInput {
+  requestId: string
+  expectedRevision: number
+  movementId: number
+  replacement: (Omit<UnitAssignmentInput, 'requestId' | 'expectedRevision'> & { toProjectId: number | null }) | null
+  reason: string
+}
+
+export interface UnitCorrection extends UnitCorrectionInput {
+  id: number
+  entryActor: string
+  entryTime: string
+}
+
+export interface UnitHistory {
+  earlierHistoryUnknown: boolean
+  originalMovements: UnitMovement[]
+  corrections: UnitCorrection[]
+  unit: ItemUnitWithDetails
+  revision: number
+  today: string
+  movements: UnitMovement[]
+  stays: UnitProjectStay[]
+  totals: { projectId: number; projectName: string; knownDays: number; incomplete: boolean }[]
+}
+
 export interface ItemUnitInput {
+  movement?: UnitAssignmentInput
   itemId: number
   serialId: string | null
   assignedProjectId: number | null
@@ -183,7 +243,12 @@ export interface ItemUnitInput {
 // updated and a matching transfer-log row is written, all-or-nothing. Backs
 // the "assign units", "bulk transfer out", and single-unit transfer flows so a
 // mid-batch failure can't leave units half-moved with no audit record.
+export interface UnitMovementBatchInput extends Omit<UnitAssignmentInput, 'expectedRevision' | 'fromProjectId'> {
+  sources: { unitId: number; expectedRevision: number; fromProjectId: number | null }[]
+}
+
 export interface MoveUnitsInput {
+  movement?: UnitMovementBatchInput
   unitIds: number[]
   toProjectId: number | null
   date: string
@@ -317,6 +382,7 @@ export interface WorkbookFile {
 }
 
 export interface WorkbookImportInput extends WorkbookFile {
+  movement?: UnitMovementBatchInput
   expectedProjectId?: number
   reconcileOnly?: boolean
 }
@@ -411,6 +477,7 @@ export interface Handover {
 }
 
 export interface HandoverInput {
+  movement?: UnitMovementBatchInput
   projectId: number
   handoverDate: string
   handedOverBy: string | null
