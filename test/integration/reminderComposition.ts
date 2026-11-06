@@ -19,7 +19,13 @@ test('both guards release no-effect admission denial and preserve healthy author
   assert.equal((await r.read<KitCapabilities>('/v1/kit-reviewers','staff')).canReview,false,'reminder appointment grants no kit powers')
   await r.create('/v1/kit-reviewers',{requestId:randomUUID(),subject:r.ordinary.id,designated:true,reason:'Independent kit staff'})
   const body={password:'Composition-owned-password-30!'}
-  for(const [id,actor] of [[target,'ordinary'],[r.ordinary.id,'staff']] as const)for(const [method,suffix,input] of [['PATCH','/password',body],['PATCH','/disabled',{disabled:true}],['DELETE','',undefined]] as const)assert.equal((await r.request(`/v1/users/${id}${suffix}`,method,input,actor)).status,403,'either protected set denies ordinary takeover')
+  for(const [id,actor] of [[target,'ordinary'],[r.ordinary.id,'staff']] as const)for(const [method,suffix,input] of [['PATCH','/password',body],['PATCH','/disabled',{disabled:true}],['DELETE','',undefined]] as const){
+   const denied=await r.request(`/v1/users/${id}${suffix}`,method,input,actor)
+   // A pending response after a no-effect denial must not hide the recovery
+   // assertion behind the ordinary403 assertion below.
+   if(denied.status===409)assert.equal((await r.request(`/v1/users/${id}/password`,'PATCH',body)).status,200,'healthy authorized retry follows a no-effect inner denial')
+   assert.equal(denied.status,403,'either protected set denies ordinary takeover')
+  }
   assert.equal(effects,0,'admission denial never starts the real provider mutation')
   assert.equal((await r.request(`/v1/users/${target}/password`,'PATCH',body)).status,200,'healthy authorized retry follows a no-effect inner denial')
   assert.equal(effects,1,'both guards surround exactly one actual provider effect')
