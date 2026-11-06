@@ -1,3 +1,4 @@
+import { enforceKitMovement, assertNoKitHold } from './kitChecks'
 import type { IncomingMessage } from 'node:http'
 import { setProjectStatus } from '../main/db/repositories/projects'
 import type { DatabaseAdapter } from '../main/db/adapter'
@@ -9,7 +10,7 @@ import type { ServiceOperation } from './operation'
 import { readJson, readQueryId, RequestError } from './request'
 import { createUserManagement, type UserManagementConfig } from './userManagement'
 
-function civilToday(now: () => number): string {
+export function civilToday(now: () => number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now()))
 }
 
@@ -53,7 +54,7 @@ function buildHistory(unit: ItemUnitWithDetails, revision: number, rows: Record<
   return { unit, revision, today, earlierHistoryUnknown, originalMovements, corrections, movements, stays, totals }
 }
 // Unit, gallery and movement rows are read in one PostgreSQL MVCC snapshot.
-const HISTORY_SELECT = `SELECT u.*, i.category AS item_category, i.name AS item_name,
+export const HISTORY_SELECT = `SELECT u.*, i.category AS item_category, i.name AS item_name,
   p.name AS project_name, rp.name AS retired_from_project_name,
   COALESCE((SELECT jsonb_agg(photo_ref ORDER BY sort_order, id) FROM item_unit_photos WHERE item_unit_id = u.id), '[]'::jsonb) AS photo_refs,
   COALESCE((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.id) FROM item_unit_movements m WHERE m.item_unit_id = u.id), '[]'::jsonb) AS movements,
@@ -63,7 +64,7 @@ const HISTORY_SELECT = `SELECT u.*, i.category AS item_category, i.name AS item_
   LEFT JOIN projects p ON p.id = u.assigned_project_id
   LEFT JOIN projects rp ON rp.id = u.retired_from_project_id`
 
-function historyFromRow(row: Record<string, unknown>, today: string): UnitHistory {
+export function historyFromRow(row: Record<string, unknown>, today: string): UnitHistory {
   const unit = toItemUnitWithDetails(row as unknown as Parameters<typeof toItemUnitWithDetails>[0], row.photo_refs as string[])
   return buildHistory(unit, Number(row.movement_revision), row.movements as Record<string, unknown>[], row.corrections as Record<string, unknown>[], row.projects as Record<string, unknown>[], today, row.history_incomplete === true)
 }
@@ -106,6 +107,7 @@ export async function appendUnitMovement(tx: DatabaseAdapter, id: number, toProj
   const last = history.movements.at(-1)
   if (last && last.eventDate !== null && (event.eventDate < last.eventDate || event.eventDate === last.eventDate && event.eventOrder <= last.eventOrder)) throw new RequestError('Conflicting history: save an audited correction before this move.', 409)
   if (event.eventDate > history.today) throw new RequestError('Event date cannot be in the future.')
+  await enforceKitMovement(tx, history.unit, toProjectId, { ...event, assignedBy: person }, actor)
   await tx.query(`INSERT INTO item_unit_movements
     (item_unit_id, request_id, request_payload, expected_revision, from_project_id, to_project_id, event_date, event_order, assigned_by, reason, entry_actor)
     VALUES (?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)`,
@@ -182,6 +184,12 @@ async function correctUnit(db: DatabaseAdapter, id: number, input: UnitCorrectio
     if (history.unit.removedFromInventory && source !== null) throw new RequestError('A correction cannot reassign removed inventory.', 409)
     await tx.query(`INSERT INTO item_unit_movement_corrections (item_unit_id, movement_id, request_id, request_payload, replacement, reason, entry_actor)
       VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?)`, [id, input.movementId, input.requestId, JSON.stringify(input), JSON.stringify(replacement), input.reason, actor])
+    if (source !== history.unit.assignedProjectId) {
+      if (source !== null) await assertNoKitHold(tx, id)
+      const valuable = await tx.queryOne('SELECT is_valuable FROM item_units WHERE id = ?', [id])
+      if (valuable?.is_valuable === true) throw new RequestError('Record the actual valuable-kit movement with its condition check before changing its current assignment by correction.', 409)
+    }
+
     const status = source === null && history.unit.status === 'Retired-Damaged' ? 'Retired-Damaged' : source === null ? 'Available' : 'In Use'
     await tx.query('UPDATE item_units SET assigned_project_id = ?, status = ?, movement_revision = movement_revision + 1 WHERE id = ?', [source, status, id])
     return getUnitHistory(tx, id, now)

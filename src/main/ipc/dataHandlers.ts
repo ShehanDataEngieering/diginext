@@ -1,5 +1,13 @@
 import type { DeadlineInput, ReminderDesignationInput } from '../../shared/ipc'
 import { deadlineHistory, saveDeadline, reminderAuthority, designateReminderMaintainer } from '../service/deadlineClient'
+import { openBillOriginal } from '../photos/billOriginalViewer'
+import { readBillOriginal, uploadBillOriginal } from '../service/billOriginalClient'
+import type { KitChecklistInput, KitMoveInput } from '../../shared/ipc'
+import { setKitChecklist, moveValuableUnit } from '../service/valuableClient'
+import type { KitReviewerInput } from '../../shared/ipc'
+import { getKitReviewers, setKitReviewer } from '../service/valuableClient'
+import { listValuableUnits, setValuableUnit } from '../service/valuableClient'
+import type { ValuableDesignationInput } from '../../shared/ipc'
 import { app, dialog, ipcMain } from 'electron'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -7,7 +15,7 @@ import type { DesktopSessions } from '../auth/desktopSessions'
 import { listUsers, createUser, deleteUser, setUserPassword, setUserDisabled } from '../service/userClient'
 import { IPC_CHANNELS } from '../../shared/ipc'
 import type {
-  MaintenanceInput, MaintenanceEditInput,
+  BillContextSelectionInput, MaintenanceInput, MaintenanceEditInput,
   CreateUserInput,
   ExportProjectResult,
   HandoverInput,
@@ -41,7 +49,7 @@ import {
   listTransfers as listServiceTransfers
 } from '../service/inventoryClient'
 import { unitHistory, projectUnitHistory, correctUnitHistory } from '../service/unitStayClient'
-import { maintenanceHistory, createMaintenance, editMaintenance } from '../service/maintenanceClient'
+import { selectBillContext, billContextHistory, maintenanceHistory, createMaintenance, editMaintenance } from '../service/maintenanceClient'
 import { vehicleHistory, moveVehicle, correctVehicle, projectVehicles } from '../service/vehicleStayClient'
 import { listVehicles, createVehicle, getVehicle } from '../service/vehicleClient'
 import { listHandovers as listServiceHandovers, createHandover as createServiceHandover } from '../service/handoverClient'
@@ -92,6 +100,11 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   handleProtected(IPC_CHANNELS.reminderDesignation, ({ accessToken }, input: ReminderDesignationInput) => designateReminderMaintainer(accessToken, input))
   handleProtected(IPC_CHANNELS.deadlinesHistory, ({ accessToken }, id: number) => deadlineHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.deadlinesSave, ({ accessToken }, id: number, input: DeadlineInput) => saveDeadline(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.billOriginalOpen, ({ accessToken }, v: number, b: number) => openBillOriginal(accessToken, v, b))
+  handleProtected(IPC_CHANNELS.billOriginalRead, ({ accessToken }, v: number, b: number) => readBillOriginal(accessToken, v, b))
+  handleProtected(IPC_CHANNELS.billOriginalUpload, ({ accessToken }, v: number, b: number, source: string) => uploadBillOriginal(accessToken, v, b, source))
+  handleProtected(IPC_CHANNELS.billContextSelect, ({ accessToken }, id: number, billId: number, input: BillContextSelectionInput) => selectBillContext(accessToken, id, billId, input))
+  handleProtected(IPC_CHANNELS.billContextHistory, ({ accessToken }, id: number) => billContextHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.maintenanceHistory, ({ accessToken }, id: number) => maintenanceHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.maintenanceEdit, ({ accessToken }, id: number, billId: number, input: MaintenanceEditInput) => editMaintenance(accessToken, id, billId, input))
   handleProtected(IPC_CHANNELS.maintenanceCreate, ({ accessToken }, id: number, input: MaintenanceInput) => createMaintenance(accessToken, id, input))
@@ -110,6 +123,12 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   )
   handleProtected(IPC_CHANNELS.itemsDelete, ({ accessToken }, id: number) => deleteServiceItem(accessToken, id))
 
+  handleProtected(IPC_CHANNELS.kitReviewersGet, ({ accessToken }) => getKitReviewers(accessToken))
+  handleProtected(IPC_CHANNELS.kitReviewersSet, ({ accessToken }, input: KitReviewerInput) => setKitReviewer(accessToken, input))
+  handleProtected(IPC_CHANNELS.valuableChecklist, ({ accessToken }, id: number, input: KitChecklistInput) => setKitChecklist(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.valuableMove, ({ accessToken }, id: number, input: KitMoveInput) => moveValuableUnit(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.valuableList, ({ accessToken }) => listValuableUnits(accessToken))
+  handleProtected(IPC_CHANNELS.valuableSet, ({ accessToken }, id: number, input: ValuableDesignationInput) => setValuableUnit(accessToken, id, input))
   handleProtected(IPC_CHANNELS.itemUnitsCorrect, ({ accessToken }, id: number, input: UnitCorrectionInput) => correctUnitHistory(accessToken, id, input))
   handleProtected(IPC_CHANNELS.itemUnitsHistory, ({ accessToken }, id: number) => unitHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.itemUnitsByProject, ({ accessToken }, id: number) => projectUnitHistory(accessToken, id))

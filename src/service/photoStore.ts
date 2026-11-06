@@ -7,7 +7,7 @@ export type PhotoStorageConfig = PrivateStorageConfig
 
 function photoMimeType(reference: string): string | null {
   const extension = extname(reference).toLowerCase()
-  if (!reference || reference !== basename(reference) || /[\\\u0000-\u001f]/.test(reference) || !Object.hasOwn(PHOTO_MIME_BY_EXTENSION, extension)) return null
+  if (reference.startsWith('bill-original-') || !reference || reference !== basename(reference) || /[\\\u0000-\u001f]/.test(reference) || !Object.hasOwn(PHOTO_MIME_BY_EXTENSION, extension)) return null
   return PHOTO_MIME_BY_EXTENSION[extension]
 }
 

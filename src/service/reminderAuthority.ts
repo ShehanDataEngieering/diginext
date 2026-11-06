@@ -1,8 +1,13 @@
-import { AccountProviderRejectedError } from './userManagement'
+import { AccountActionNotApplied } from './userManagement'
 import { randomUUID } from 'node:crypto'
 import type { VerifiedPrincipal } from '../main/auth/verifySession'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import { RequestError } from './request'
+
+export async function reminderAccountRevision(db: DatabaseAdapter, subject: string): Promise<{version:string|null;changing:boolean}> {
+  const row=await db.queryOne('SELECT reservation, in_flight FROM kit_account_actions WHERE subject = ?', [subject])
+  return {version:row?String(row.reservation):null,changing:row?.in_flight===true}
+}
 
 export interface ReminderAuthorityConfig { owner: { issuer: string; subject: string } }
 export function isReminderOwner(config: ReminderAuthorityConfig | undefined, principal: VerifiedPrincipal | undefined): boolean {
@@ -10,6 +15,8 @@ export function isReminderOwner(config: ReminderAuthorityConfig | undefined, pri
 }
 export async function canMaintainReminders(db: DatabaseAdapter, config: ReminderAuthorityConfig | undefined, principal: VerifiedPrincipal | undefined): Promise<boolean> {
   if (!config?.owner.subject || !principal || principal.issuer !== config.owner.issuer) return false
+  const kit=await reminderAccountRevision(db,principal.subject)
+  if(kit.changing || ('accountVersion' in principal && principal.accountVersion!==kit.version))return false
   const state = await db.queryOne('SELECT reservation, unavailable FROM reminder_account_lifecycle WHERE issuer = ? AND subject = ?', [principal.issuer, principal.subject])
   if (state?.reservation || state?.unavailable) return false
   if (isReminderOwner(config, principal)) return true
@@ -48,7 +55,7 @@ export async function withReminderAccountAction<T>(db: DatabaseAdapter, config: 
   try { result = await action() } catch (e) {
     // Input/conflict errors and explicit provider refusals are confirmed failures. Network/provider
     // failures may have taken effect: do not open a concurrent designation window.
-    if (e instanceof AccountProviderRejectedError || (e instanceof RequestError && [400,404,409].includes(e.status))) await db.query('UPDATE reminder_account_lifecycle SET reservation = NULL WHERE issuer = ? AND subject = ? AND reservation = ?', [target.issuer,target.subject,reservation])
+    if (e instanceof AccountActionNotApplied) await db.query('UPDATE reminder_account_lifecycle SET reservation = NULL WHERE issuer = ? AND subject = ? AND reservation = ?', [target.issuer,target.subject,reservation])
     throw e
   }
   await db.query('UPDATE reminder_account_lifecycle SET reservation = NULL, unavailable = COALESCE(?, unavailable) WHERE issuer = ? AND subject = ? AND reservation = ?', [unavailable ?? null,target.issuer,target.subject,reservation])

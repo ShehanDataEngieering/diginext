@@ -29,6 +29,8 @@ test('confirmed provider rejection permits ordinary account retry while uncertai
   try{
     const path=`/v1/users/${r.staff.id}/password`,body={password:'Confirmed-provider-retry-30!'}
     assert.equal((await r.request(path,'PATCH',body,'ordinary')).status,503,'real provider rejects invalid admin credentials without false success')
+    assert.equal(puts,1,'qualified gateway rejection is one real attempted PUT')
+    assert.equal((await signInTestAccount(r.staff.email,r.staff.password)).userId,r.staff.id,'original credentials prove the qualified gateway rejection made no password change')
     reject=false
     assert.equal((await r.request(path,'PATCH',body,'ordinary')).status,200,'confirmed provider rejection must preserve ordinary account retry')
     lose=true

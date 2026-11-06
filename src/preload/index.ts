@@ -1,9 +1,13 @@
 import type { DeadlineHistory, DeadlineInput, ReminderAuthorityState, ReminderDesignationInput } from '../shared/ipc'
+import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
+import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
+import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import {
   AppUser,
   BackupInfo,
-  MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
+  BillOriginal, BillOriginalContent,
+  BillContextSelectionInput, BillContextHistory, MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   CreateUserInput,
   DashboardRollup,
   ExportProjectResult,
@@ -35,6 +39,16 @@ import {
 // Extended by later milestones with typed IPC calls (item/project CRUD, Excel
 // export/import) — keeps the renderer free of direct Node/Electron access.
 const api = {
+  kitReviewers: {
+    get: (): Promise<KitCapabilities> => ipcRenderer.invoke(IPC_CHANNELS.kitReviewersGet),
+    set: (input: KitReviewerInput): Promise<KitCapabilities> => ipcRenderer.invoke(IPC_CHANNELS.kitReviewersSet, input)
+  },
+  valuable: {
+    checklist: (id: number, input: KitChecklistInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableChecklist, id, input),
+    move: (id: number, input: KitMoveInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableMove, id, input),
+    list: (): Promise<ValuableUnit[]> => ipcRenderer.invoke(IPC_CHANNELS.valuableList),
+    set: (id: number, input: ValuableDesignationInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableSet, id, input)
+  },
   auth: {
     verifySession: (token: string): Promise<boolean> =>
       ipcRenderer.invoke(IPC_CHANNELS.authVerifySession, token),
@@ -81,7 +95,14 @@ const api = {
     history: (id: number): Promise<DeadlineHistory> => ipcRenderer.invoke(IPC_CHANNELS.deadlinesHistory, id),
     save: (id: number, input: DeadlineInput): Promise<DeadlineHistory> => ipcRenderer.invoke(IPC_CHANNELS.deadlinesSave, id, input)
   },
+  billOriginals: {
+    open: (v: number, b: number): Promise<BillOriginal | null> => ipcRenderer.invoke(IPC_CHANNELS.billOriginalOpen, v, b),
+    upload: (v: number, b: number, source: string): Promise<BillOriginal> => ipcRenderer.invoke(IPC_CHANNELS.billOriginalUpload, v, b, source),
+    read: (v: number, b: number): Promise<BillOriginalContent | null> => ipcRenderer.invoke(IPC_CHANNELS.billOriginalRead, v, b)
+  },
   maintenance: {
+    selectContext: (id: number, billId: number, input: BillContextSelectionInput): Promise<BillContextHistory> => ipcRenderer.invoke(IPC_CHANNELS.billContextSelect, id, billId, input),
+    context: (id: number): Promise<BillContextHistory> => ipcRenderer.invoke(IPC_CHANNELS.billContextHistory, id),
     edit: (id: number, billId: number, input: MaintenanceEditInput): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceEdit, id, billId, input),
     history: (id: number): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceHistory, id),
     create: (id: number, input: MaintenanceInput): Promise<MaintenanceHistory> => ipcRenderer.invoke(IPC_CHANNELS.maintenanceCreate, id, input)

@@ -2,14 +2,15 @@ import { adminEmails } from '../main/auth/verifySession'
 import type { AppUser } from '../shared/ipc'
 import { RequestError } from './request'
 
-/** The provider explicitly refused the request; no ambiguous network outcome. */
-export class AccountProviderRejectedError extends Error {}
+export interface UserManagementConfig { url: string; key: string; fetch?: typeof globalThis.fetch; onMutationStart?: () => void }
 
-export interface UserManagementConfig { url: string; key: string; fetch?: typeof globalThis.fetch }
+/** Local validation or an explicit provider no-write rejection, never a lost response. */
+export class AccountActionNotApplied extends RequestError {}
 
 /** Privileged Auth I/O belongs exclusively to the trusted runtime. */
 export function createUserManagement(config: UserManagementConfig) {
   async function provider(path: string, method = 'GET', body?: unknown, missingAsNull = false): Promise<unknown> {
+    if (['PUT','DELETE'].includes(method)) config.onMutationStart?.()
     const response = await (config.fetch ?? globalThis.fetch)(`${config.url}/auth/v1/admin/users${path}`, {
       method, headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(10_000)
@@ -18,11 +19,12 @@ export function createUserManagement(config: UserManagementConfig) {
     if (!response.ok) {
       // Inspect only the provider's machine code; never forward its body/password/config.
       const failure: unknown = await response.json().catch(() => null)
-      if (response.status === 422 && failure && typeof failure === 'object' && ['email_exists', 'user_already_exists'].includes(String(
-            'error_code' in failure ? failure.error_code : 'code' in failure ? failure.code : ''))) {
+      const code = failure && typeof failure === 'object' ? String('error_code' in failure ? failure.error_code : 'code' in failure ? failure.code : '') : ''
+      if (response.status === 404 && code === 'user_not_found') throw new AccountActionNotApplied('Account provider rejected a missing account.', 503)
+      if (response.status === 422 && ['email_exists', 'user_already_exists'].includes(code)) {
         throw new RequestError('An account with this email already exists.', 409)
       }
-      if ([400,401,403,404,409,422,429].includes(response.status)) throw new AccountProviderRejectedError('Account provider rejected the request.')
+      if (response.status === 401 && failure && typeof failure === 'object' && 'message' in failure && failure.message === 'Invalid API key') throw new AccountActionNotApplied('Account gateway rejected the credentials before mutation.', 503)
       throw new Error('Account provider request failed.')
     }
     return response.status === 204 ? null : response.json()
@@ -48,7 +50,7 @@ export function createUserManagement(config: UserManagementConfig) {
     }
   }
   function passwordInput(password: string): void {
-    if (typeof password !== 'string' || password.length < 8) throw new RequestError('Password must be at least 8 characters.')
+    if (typeof password !== 'string' || password.length < 8) throw new AccountActionNotApplied('Password must be at least 8 characters.')
   }
   async function createUser(email: string, password: string): Promise<AppUser> {
     if (typeof email !== 'string' || !email.trim()) throw new RequestError('Email is required.')
@@ -62,7 +64,7 @@ export function createUserManagement(config: UserManagementConfig) {
   }
   async function deleteUser(id: string): Promise<null> {
     const existing = await listUsers()
-    if (existing.length <= 1) throw new RequestError('Cannot delete the last remaining user — at least one account must stay.', 409)
+    if (existing.length <= 1) throw new AccountActionNotApplied('Cannot delete the last remaining user — at least one account must stay.', 409)
     await provider(`/${encodeURIComponent(id)}`, 'DELETE')
     return null
   }

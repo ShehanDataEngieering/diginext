@@ -1,6 +1,11 @@
 import { resolveReminderAuthorityOperation } from './reminderAuthorityOperations'
 import { resolveDeadlineOperation } from './deadlineOperations'
 import { rememberReminderOwner, type ReminderAuthorityConfig } from './reminderAuthority'
+import { resolveBillOriginalOperation } from './billOriginalOperations'
+import { resolveBillContextOperation } from './billContextOperations'
+import { resolveKitReviewerOperation } from './kitAuthority'
+import type { ProviderPrincipal } from '../shared/ipc'
+import { resolveValuableOperation } from './valuableOperations'
 import { resolveMaintenanceOperation } from './maintenanceOperations'
 import { createServer } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
@@ -20,6 +25,7 @@ import { PhotoReferenceUnavailableError } from '../main/db/repositories/photoObj
 
 interface InventoryServiceOptions {
   reminders?: ReminderAuthorityConfig
+  kitAuthority?: ProviderPrincipal
   db: DatabaseAdapter
   auth: SupabaseSessionConfig
   now?: () => number
@@ -35,14 +41,18 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Cache-Control', 'no-store')
     try {
       const operation = resolveReminderAuthorityOperation(request, options.reminders, options.accounts)
-        ?? resolveDeadlineOperation(request, options.reminders, options.now)
-        ?? resolveUserOperation(request, options.accounts, options.reminders)
+        ?? resolveDeadlineOperation(request, options.reminders, options.now, options.accounts)
+        ?? resolveKitReviewerOperation(request, options.accounts, options.kitAuthority)
+        ?? resolveValuableOperation(request, options.now, options.accounts, options.kitAuthority, photos)
+        ?? resolveUserOperation(request, options.accounts, options.kitAuthority, options.reminders)
         ?? await resolvePhotoOperation(request, photos)
         ?? await resolveWorkbookOperation(request, photos, options.accounts, options.now)
         ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)
         ?? resolveUnitStayOperation(request, options.now, options.accounts)
+        ?? await resolveBillContextOperation(request, options.now)
         ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
-        ?? await resolveMaintenanceOperation(request)
+        ?? await resolveBillOriginalOperation(request, options.storage)
+        ?? await resolveMaintenanceOperation(request, options.now)
         ?? await resolveVehicleOperation(request)
         ?? await resolveInventoryOperation(request, options.accounts, options.now)
       if (!operation) {

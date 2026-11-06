@@ -24,7 +24,7 @@ async function main(): Promise<void> {
       }
     } else if (fixture.kind === 'auth-intent' && fixture.id === fixture.email && /^diginext-test-[a-f0-9-]{36}@example\.com$/.test(fixture.email ?? '')) {
       await cleanupAuthIntent(fixture.email!)
-    } else if (fixture.kind === 'photo' && /^photo-\d+-(?:[a-f0-9]{8}|[a-f0-9]{32})\.(png|jpe?g|gif|webp|bmp)$/.test(fixture.id)) {
+    } else if (fixture.kind === 'photo' && /^(?:photo-\d+-(?:[a-f0-9]{8}|[a-f0-9]{32})\.(png|jpe?g|gif|webp|bmp)|bill-original-[a-f0-9-]+\.(pdf|png|jpe?g|gif|webp|bmp))$/.test(fixture.id)) {
       await removeTestPhoto(fixture.id)
     } else { throw new Error('Unrecognized owned fixture; refusing cleanup.') }
     unlinkSync(path)

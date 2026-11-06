@@ -1,5 +1,6 @@
 import { VehicleDeadlines } from '@/components/VehicleDeadlines'
 import { Maintenance } from '@/components/Maintenance'
+import { HistoricalBillContext } from '@/components/BillContext'
 import { VehicleStays } from '@/components/VehicleStays'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Car, Plus } from 'lucide-react'
@@ -14,6 +15,7 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
   const [vehicle, setVehicle] = useState<Vehicle | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [contextRefresh, setContextRefresh] = useState(0)
   useEffect(() => {
     let cancelled = false
     setVehicle(null)
@@ -37,8 +39,9 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
         {[['Registration number', vehicle.registrationNumber], ['Vehicle type', vehicle.vehicleType], ['Owner', vehicle.owner]].map(([label, value]) =>
           <div key={label}><dt className="text-xs text-[#6E6E73]">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value}</dd></div>)}
       </dl>
-      <VehicleStays id={vehicle.id} />
-      <Maintenance key={vehicle.id} vehicleId={vehicle.id} />
+      <VehicleStays id={vehicle.id} onSaved={() => setContextRefresh(n => n + 1)} />
+      <Maintenance key={vehicle.id} vehicleId={vehicle.id} onSaved={() => setContextRefresh(n => n + 1)} />
+      <HistoricalBillContext key={`context-${vehicle.id}`} vehicleId={vehicle.id} refresh={contextRefresh} />
       <VehicleDeadlines key={vehicle.id} vehicleId={vehicle.id} />
     </>}
   </div>

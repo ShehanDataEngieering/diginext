@@ -5,6 +5,8 @@
 **Proposed triage:** needs-info; this partial documentation release does not close the decision or release dependent implementation.
 **Coverage:** User stories 31, 32, 33; Interview Q19, Q22, Q27.
 
+**Current implementation sequencing:** The coordinator's [bounded phone-software release](../../implementation/phone-release-gates.md) permits Ticket 25 to implement confirmed website/QR/service behavior locally. It does not resolve any hardware input, release Ticket 24, waive actual phone-camera checks or mark either Ticket 23 or 25 complete. Earlier statements about dependent implementation being unreleased describe those partial-answer checkpoints; final acceptance blockers remain.
+
 ## What to build
 
 Record the physical scanner and printing inputs needed for an interoperable desktop/phone scanning workflow.

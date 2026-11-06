@@ -1,3 +1,5 @@
+import { lockKitCapabilities, verifyActiveKitActor } from './kitAuthority'
+import type { UserManagementConfig } from './userManagement'
 import type { IncomingMessage } from 'node:http'
 import { isDeepStrictEqual } from 'node:util'
 import type { DatabaseAdapter } from '../main/db/adapter'
@@ -28,14 +30,16 @@ async function history(db: DatabaseAdapter, id: number, config: ReminderAuthorit
     insurance: { records: insurance, daysRemaining: ins ? (Date.parse(ins.facts.deadline) - Date.parse(today)) / 86400000 : null, status: !ins ? 'not-recorded' : ins.facts.kind === 'insurance' && ins.facts.startDate > today ? 'not-started' : ins.facts.deadline < today ? 'expired' : 'active' },
     inspection: { records: inspection, daysRemaining: inspect ? (Date.parse(inspect.facts.deadline) - Date.parse(today)) / 86400000 : null, status: !inspect ? 'not-recorded' : inspect.facts.deadline < today ? 'overdue' : 'due' } }
 }
-export function resolveDeadlineOperation(request: IncomingMessage, config?: ReminderAuthorityConfig, now: () => number = Date.now): ServiceOperation | null {
+export function resolveDeadlineOperation(request: IncomingMessage, config?: ReminderAuthorityConfig, now: () => number = Date.now, accounts?: UserManagementConfig): ServiceOperation | null {
   const match = /^\/v1\/vehicles\/([1-9]\d*)\/deadlines$/.exec(request.url?.split('?')[0] ?? '')
   if (!match || !['GET','POST'].includes(request.method ?? '')) return null
   const id = readQueryId(match[1])
   return { kind: 'deadlines', successStatus: request.method === 'POST' ? 201 : 200, execute: async (db, actor, principal) => {
     if (request.method === 'GET') return history(db, id, config, principal, now)
+    principal = await verifyActiveKitActor(db, principal, accounts)
     const input = readInput(await readJson(request))
     return db.transaction(async tx => {
+      await lockKitCapabilities(tx)
       await tx.query('SELECT id FROM reminder_authority_guard WHERE id = 1 FOR UPDATE')
       await requireReminderMaintainer(tx, config, principal)
       if (!await tx.queryOne('SELECT id FROM vehicles WHERE id = ? FOR UPDATE', [id])) throw new RequestError('Vehicle not found.', 404)

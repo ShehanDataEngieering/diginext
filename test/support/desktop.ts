@@ -46,7 +46,7 @@ function displayEnvironment(): NodeJS.ProcessEnv {
   return result
 }
 
-export async function launchTestDesktop(options: { reminderOwner?: boolean; packaged?: boolean; prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; accountsFetch?: typeof globalThis.fetch; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
+export async function launchTestDesktop(options: { reminderOwner?: boolean; kitOwner?: boolean; packaged?: boolean; prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; accountsFetch?: typeof globalThis.fetch; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
   const values = loadTestEnvironment()
   const environment = displayEnvironment()
   const database = await createTestDatabase()
@@ -83,7 +83,7 @@ export async function launchTestDesktop(options: { reminderOwner?: boolean; pack
     await options.prepareDatabase?.(database.db)
     await upgradePostgresDatabase(database.db)
     account = await createTestAccount()
-    service = await startTestService(database.db, { reminders: options.reminderOwner ? { owner: { issuer: new URL('/auth/v1', values.SUPABASE_URL).href, subject: account.id } } : undefined, authKey: options.serviceAuthKey, storageFetch: options.storageFetch, accountsFetch: options.accountsFetch })
+    service = await startTestService(database.db, { kitAuthority: options.kitOwner ? { issuer: new URL('/auth/v1', values.SUPABASE_URL).href, subject: account.id } : undefined, reminders: options.reminderOwner ? { owner: { issuer: new URL('/auth/v1', values.SUPABASE_URL).href, subject: account.id } } : undefined, authKey: options.serviceAuthKey, storageFetch: options.storageFetch, accountsFetch: options.accountsFetch })
     // Build outside the running app's bundle. No privileged value is compiled into the renderer.
     let executablePath = require('electron') as string
     let packageDirectory: string | undefined

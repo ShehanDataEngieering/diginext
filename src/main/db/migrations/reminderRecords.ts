@@ -1,6 +1,6 @@
 import type { DatabaseAdapter } from '../adapter'
 
-/** UNRELEASED 13. Register only after checked migrations 10–12 compose. */
+/** Migration13 appends private local records after the checked1–12 composition. */
 export async function addReminderRecords(db: DatabaseAdapter): Promise<void> {
   await db.exec(`
     CREATE TABLE reminder_authority_guard (id INTEGER PRIMARY KEY CHECK (id = 1));

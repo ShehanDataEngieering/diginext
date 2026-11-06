@@ -18,10 +18,10 @@ const plans:Mutant[]=[
  {id:'designation-atomicity',file:designation,before:'return db.transaction(async tx => {',after:'return (async (tx: DatabaseAdapter) => {',extra:[{before:'    })\n  } }\n}',after:'    })(db)\n  } }\n}'}],test:permissions,pattern:'^reminder authority permits',failure:'late designation fault rolls back membership and audit together'},
  {id:'revocation',file:authority,before:'AND subject = ? AND active',after:'AND subject = ?',occurrences:2,test:permissions,pattern:'^reminder authority permits',failure:'revocation removes reminder authority immediately'},
  {id:'protected-lifecycle',file:authority,before:'if (protectedTarget &&',after:'if (false && protectedTarget &&',test:permissions,pattern:'^reminder authority permits',failure:'ordinary staff cannot reset disable or delete protected reminder accounts'},
- {id:'confirmed-provider-retry',file:authority,before:'e instanceof AccountProviderRejectedError || ',after:'',test:'test/integration/reminderLifecycle.ts',pattern:'^confirmed provider',failure:'confirmed provider rejection must preserve ordinary account retry'},
- {id:'uncertain-provider-repeat',file:authority,before:'if (e instanceof AccountProviderRejectedError || (e instanceof RequestError && [400,404,409].includes(e.status)))',after:'if (true)',test:'test/integration/reminderLifecycle.ts',pattern:'^confirmed provider',failure:'uncertain provider outcome holds the account action'},
+ {id:'confirmed-provider-retry',file:authority,before:'if (e instanceof AccountActionNotApplied)',after:'if (false)',test:'test/integration/reminderLifecycle.ts',pattern:'^confirmed provider',failure:'confirmed provider rejection must preserve ordinary account retry'},
+ {id:'uncertain-provider-repeat',file:authority,before:'if (e instanceof AccountActionNotApplied)',after:'if (true)',test:'test/integration/reminderComposition.ts',pattern:'^both guards hold',failure:'unknown effect retains the durable reminder reservation'},
  {id:'configuration-loss',file:'src/service/server.ts',before:'await rememberReminderOwner(options.db, options.reminders, principal)',after:'// configured protection persistence omitted',test:'test/integration/reminderLifecycle.ts',pattern:'^reminder protected accounts',failure:'configuration loss cannot reopen takeover of an already protected account'},
- {id:'designation-race',file:designation,before:'if (lifecycle?.reservation || (input.active && lifecycle?.unavailable))',after:'if (false)',test:permissions,pattern:'^reminder lifecycle reservations',failure:'pending password reset cannot race designation'},
+ {id:'designation-race',file:designation,extra:[{before:'if(actualVersion.changing || actualVersion.version!==targetVersion.version)',after:'if(false)'}],before:'if (lifecycle?.reservation || (input.active && lifecycle?.unavailable))',after:'if (false)',test:permissions,pattern:'^reminder lifecycle reservations',failure:'pending password reset cannot race designation'},
  {id:'completion-date',file:records,before:'!input.completionDate || input.completionDate > h.today',after:'input.completionDate !== null && input.completionDate > h.today',test:http,pattern:'^deadline retries',failure:'completion needs actual date and a new deadline together'},
  {id:'replacement-deadline',file:records,before:' || input.facts.deadline === current?.facts.deadline',after:'',test:http,pattern:'^deadline retries',failure:'completion needs actual date and a new deadline together'},
  {id:'correction-reason',file:records,before:"if (input.action === 'correct' && !input.reason)",after:'if (false)',test:http,pattern:'^deadline retries',failure:'correction requires a reason'},
@@ -50,6 +50,12 @@ const plans:Mutant[]=[
  {id:'premium-rounding',file:records,before:'premium: f.premium',after:'premium: Number(f.premium).toFixed(2)',test:http,pattern:'^deadline retries',failure:'premium precision is preserved without rounding'},
  {id:'expiry-day',file:records,before:'ins.facts.deadline < today',after:'ins.facts.deadline <= today',test:http,pattern:'^deadline civil',failure:'insurance status respects coverage start and expiry day'},
  {id:'authority-stale-read',file:'src/renderer/src/components/ReminderAuthority.tsx',before:'generation.current++; setState(saved)',after:'setState(saved)',test:races,pattern:'^native late real',failure:'late authority read must not replace accepted appointment'}
+ ,{id:'composed-no-effect-propagation',file:'src/service/userOperations.ts',before:'if (!mutationStarted && !(error instanceof AccountActionNotApplied))',after:'if (false)',test:'test/integration/reminderComposition.ts',pattern:'^both guards release',failure:'healthy authorized retry follows a no-effect inner denial'}
+ ,{id:'composed-provider-start',file:'src/service/userManagement.ts',before:"if (['PUT','DELETE'].includes(method)) config.onMutationStart?.()",after:'// actual submission marker omitted',test:'test/integration/reminderComposition.ts',pattern:'^both guards hold',failure:'both designation sets reject the actual unknown target'}
+ ,{id:'composed-kit-boundary',file:'src/service/userOperations.ts',before:'protectKitAccountAction(db, match![1], principal, authority, config, ',after:'((run: () => Promise<T>) => run())(',test:'test/integration/reminderComposition.ts',pattern:'^both guards release',failure:'either protected set denies ordinary takeover'}
+ ,{id:'composed-reminder-boundary',file:'src/service/userOperations.ts',before:"withReminderAccountAction(db, reminders, principal, { issuer: new URL('/auth/v1', config.url).href, subject: match![1] }, () => qualifyNoEffect(action), unavailable)",after:'qualifyNoEffect(action)',test:'test/integration/reminderComposition.ts',pattern:'^both guards release',failure:'either protected set denies ordinary takeover'}
+ ,{id:'completed-target-version',file:designation,before:'if(actualVersion.changing || actualVersion.version!==targetVersion.version)',after:'if(actualVersion.changing)',test:'test/integration/reminderComposition.ts',pattern:'^reminder appointment rejects',failure:'completed account change invalidates the earlier reminder target lookup'}
+ ,{id:'completed-actor-version',file:authority,before:"('accountVersion' in principal && principal.accountVersion!==kit.version)",after:'false',test:'test/integration/reminderComposition.ts',pattern:'^completed Auth action',failure:'completed Auth action rejects stale reminder actor verification'}
 ]
 // Removing both preflight and transactional appointment checks is one permission
 // mutation. Keep valid syntax; their deliberate redundancy is not an exclusion.
@@ -72,10 +78,18 @@ const run=(name:string,files:string[],pattern?:string)=>runHeavyChild({cwd:works
 try{
  copyMutationWorkspace(workspace,identity.inputs)
  if(phase!=='mutate'){
-  const report={identity:identity.inputTreeSha256,scope:'Preliminary9→unreleased13 only; ordered checked10–12 composition and affected final baseline pending',groups:[] as unknown[],complete:false}
-  for(const group of [{name:'records-authority-http',count:7,files:[http,permissions,'test/integration/reminderLifecycle.ts']},{name:'schema',count:2,files:['test/integration/reminderSchema.ts']},{name:'native',count:4,files:[native,'test/e2e/reminderAuthority.ts',races]}]){
+  const report={identity:identity.inputTreeSha256,scope:'Actual checked21 ordered1–13 composition, reminder records and affected account, original, context, upgrade and native boundaries',groups:[] as unknown[],complete:false}
+  for(const group of [
+   {name:'records-authority-http',count:7,files:[http,permissions,'test/integration/reminderLifecycle.ts']},
+   {name:'composed-effects-runtime-preservation',count:8,files:['test/integration/reminderComposition.ts','test/integration/reminderRuntime.ts','test/integration/reminderPreservation.ts']},
+   {name:'schema',count:2,files:['test/integration/reminderSchema.ts']},
+   {name:'affected-kit-accounts',count:8,files:['test/integration/valuableAccounts.ts','test/integration/valuableAccountOutcome.ts']},
+   {name:'affected-upgrades',count:5,files:['test/integration/postgresUpgrades.ts','test/integration/valuableUpgrade.ts']},
+   {name:'native',count:8,files:[native,'test/e2e/reminderAuthority.ts',races,'test/e2e/valuableJourney.ts','test/e2e/billContextProjectRefresh.ts','test/e2e/postgresUpgrades.ts']},
+   {name:'vehicle-register',count:1,files:['test/e2e/vehicles.ts'],pattern:'^native Vehicles register'}
+  ]){
    assert.deepEqual(sourceIdentity().inputs,identity.inputs)
-   const child=run(group.name,group.files)
+   const child=run(group.name,group.files,group.pattern)
    report.groups.push({...group,status:child.result.status,lease:child.lease,logSha256:hash(child.output)});writeFileSync(join(directory,'baseline.json'),JSON.stringify(report,null,2))
    assert.equal(child.result.status,0,`baseline ${group.name} must pass`);assert.match(child.output,new RegExp(`tests ${group.count}\\b`));assert.equal(/(?:skipped|cancelled) [1-9]/.test(child.output),false)
    console.log(`GREEN ${group.name}: ${group.count}`)
@@ -84,7 +98,7 @@ try{
  }
  if(phase!=='baseline'){
   const baseline=JSON.parse(readFileSync(join(directory,'baseline.json'),'utf8'));assert.equal(baseline.complete,true);assert.equal(baseline.identity,identity.inputTreeSha256)
-  const report={identity:identity.inputTreeSha256,scope:'Ticket30 hand-seeded critical record and reminder-capability rules; preliminary composition only',exclusions:['No runtime worker/mail provider/recipient mechanism is implemented or mutated. No fake kit authority is introduced; cross-capability races and ordered1–13 await checked21 composition. Windows/macOS installers and production are not qualified.'],mutations:[] as unknown[],complete:false}
+  const report={identity:identity.inputTreeSha256,scope:'Ticket30 hand-seeded critical rules on the actual checked21 composition;38 retained record/capability rules and6 concrete composition rules',exclusions:['No runtime worker/mail provider/recipient mechanism is implemented or mutated. Actual kit authority and ordered1–13 are exercised; mutation score applies only to these44 named public-operation rules. Windows/macOS installers and production are not qualified.'],mutations:[] as unknown[],complete:false}
   for(const plan of plans){
    assert.deepEqual(sourceIdentity().inputs,identity.inputs)
    const path=join(workspace,plan.file),original=readFileSync(path,'utf8');let transformed=original.replaceAll(plan.before,plan.after);for(const e of plan.extra??[])transformed=transformed.replaceAll(e.before,e.after);writeFileSync(path,transformed)

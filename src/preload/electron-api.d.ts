@@ -1,6 +1,10 @@
 import type { DeadlineHistory, DeadlineInput, ReminderAuthorityState, ReminderDesignationInput } from '../shared/ipc'
+import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
+import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
+import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
 import type {
-  MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
+  BillOriginal, BillOriginalContent,
+  BillContextSelectionInput, BillContextHistory, MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   AppUser,
   BackupInfo,
   CreateUserInput,
@@ -31,6 +35,8 @@ import type {
 } from '../shared/ipc'
 
 interface Api {
+  kitReviewers: { get: () => Promise<KitCapabilities>; set: (input: KitReviewerInput) => Promise<KitCapabilities> }
+  valuable: { checklist: (id: number, input: KitChecklistInput) => Promise<ValuableUnit>; move: (id: number, input: KitMoveInput) => Promise<ValuableUnit>; list: () => Promise<ValuableUnit[]>; set: (id: number, input: ValuableDesignationInput) => Promise<ValuableUnit> }
   auth: {
     verifySession: (token: string) => Promise<boolean>
     clearSession: () => Promise<void>
@@ -61,7 +67,14 @@ interface Api {
     history(id: number): Promise<DeadlineHistory>
     save(id: number, input: DeadlineInput): Promise<DeadlineHistory>
   }
+  billOriginals: {
+    open: (v: number, b: number) => Promise<BillOriginal | null>
+    upload: (v: number, b: number, source: string) => Promise<BillOriginal>
+    read: (v: number, b: number) => Promise<BillOriginalContent | null>
+  }
   maintenance: {
+    selectContext: (id: number, billId: number, input: BillContextSelectionInput) => Promise<BillContextHistory>
+    context: (id: number) => Promise<BillContextHistory>
     edit: (id: number, billId: number, input: MaintenanceEditInput) => Promise<MaintenanceHistory>
     history: (id: number) => Promise<MaintenanceHistory>
     create: (id: number, input: MaintenanceInput) => Promise<MaintenanceHistory>

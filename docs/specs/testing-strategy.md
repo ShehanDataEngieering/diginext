@@ -1,5 +1,7 @@
 # Testing strategy
 
+Current phone sequencing: [bounded Ticket 25 software implementation](../implementation/phone-release-gates.md) may test actual browser camera/decoder/service behavior with owned controlled input and real disposable persistence. Report those results as local software qualification only. Preserve every original criterion and require representative actual iPhone Safari and Android Chrome HTTPS camera/permission/fallback checks before final acceptance; desktop viewport or camera fixtures do not prove physical-phone compatibility. Ticket 23 remains OPEN and Ticket 25 incomplete; checked Ticket 21 safety must be included before final combined qualification.
+
 Current reminder implementation gate: [the coordinator's dependency refinement](../implementation/reminder-release-gates.md) releases Ticket 30's local record workflow while Ticket 29's external sender/integration, private recipients and chosen-provider delivery qualification stay OPEN. Verify real record UI/IPC/HTTP behavior, disposable persistence, account protection, retained history and scoped critical mutations before software acceptance. A capture inbox cannot qualify actual Outlook/Microsoft 365 or hosted delivery; every original software acceptance criterion remains in force. Earlier partial-checkpoint statements that Ticket 30 was unreleased are historical.
 
 Confirmed direction, 4 November 2026: **more end-to-end testing, TDD and mutation testing**. This document defines the approach for implementation; no new feature tests or mutation results are claimed by writing it.
