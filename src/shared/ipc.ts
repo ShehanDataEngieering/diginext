@@ -20,6 +20,9 @@ export const IPC_CHANNELS = {
   projectsUpdate: 'projects:update',
   projectsSetStatus: 'projects:set-status',
 
+  maintenanceHistory: 'maintenance:history',
+  maintenanceCreate: 'maintenance:create',
+  maintenanceEdit: 'maintenance:edit',
   vehiclesList: 'vehicles:list',
   vehiclesCreate: 'vehicles:create',
   vehiclesGet: 'vehicles:get',
@@ -569,4 +572,30 @@ export interface VehicleCorrection extends VehicleCorrectionInput {
   id: number
   entryActor: string
   entryTime: string
+}
+
+/** Invoice facts stay vehicle-owned; project context and attachments are later capabilities. */
+export interface MaintenanceFacts {
+  maintenanceDate: string
+  description: string
+  currency: 'SEK'
+  invoiceTotal: string
+}
+export interface MaintenanceInput extends MaintenanceFacts { requestId: string }
+export interface MaintenanceEditInput extends MaintenanceInput { expectedRevision: number; reason: string }
+export interface MaintenanceEdit extends MaintenanceFacts { revision: number; reason: string; entryActor: string; entryTime: string }
+export interface MaintenanceBill extends MaintenanceFacts {
+  original: MaintenanceFacts & { entryActor: string; entryTime: string }
+  revision: number
+  edits: MaintenanceEdit[]
+  id: number
+  vehicleId: number
+  entryActor: string
+  entryTime: string
+}
+export interface MaintenanceHistory {
+  vehicleId: number
+  bills: MaintenanceBill[]
+  lifetimeTotal: string
+  years: { year: string; total: string }[]
 }

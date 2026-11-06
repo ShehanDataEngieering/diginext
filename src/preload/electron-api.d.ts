@@ -1,4 +1,5 @@
 import type {
+  MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   AppUser,
   BackupInfo,
   CreateUserInput,
@@ -50,6 +51,11 @@ interface Api {
     create: (input: ProjectInput) => Promise<Project>
     update: (id: number, input: ProjectInput) => Promise<Project>
     setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput) => Promise<Project>
+  }
+  maintenance: {
+    edit: (id: number, billId: number, input: MaintenanceEditInput) => Promise<MaintenanceHistory>
+    history: (id: number) => Promise<MaintenanceHistory>
+    create: (id: number, input: MaintenanceInput) => Promise<MaintenanceHistory>
   }
   vehicles: {
     correct: (id: number, input: VehicleCorrectionInput) => Promise<VehicleHistory>
