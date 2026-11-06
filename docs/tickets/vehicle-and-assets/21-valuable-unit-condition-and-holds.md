@@ -1,8 +1,8 @@
 # 21: Track valuable units with movement checks and review holds
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Ready locally, 6 November 2026 — prerequisites satisfied; implementation and acceptance remain pending. Coordinator owns checked integration/release.
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Proposed triage:** ready-for-agent locally; all implementation acceptance criteria remain unchecked.
 **Coverage:** User stories 39, 40, 41, 43, 44, 45, 46, 47, 49, 54; Interview Q3, Q4, Q5, Q6, Q7, Q9, Q10, Q25, Q28.
 
 ## What to build
@@ -26,6 +26,10 @@ Use a complete valuable-kit outgoing/transfer/problematic-return journey and att
 
 ## Blocked by
 
-- 12 — Record every Item Unit move as a dated Project Stay.
-- 13 — Preserve handover evidence and completed exports.
-- 20 — Confirm valuable-kit checklists and review authority.
+None outstanding locally. Satisfied prerequisites:
+
+- 12 — Record every Item Unit move as a dated Project Stay (checked and integrated).
+- 13 — Preserve handover evidence and completed exports (checked and integrated).
+- 20 — Confirm valuable-kit checklists and review authority (decision-complete locally: seven policies and private identity confirmation; checked integration belongs to the coordinator).
+
+Use [Ticket 20](20-valuable-kit-review-decisions.md) for reviewer powers, reasoned exceptions, explicit hold release, staff corrections, indefinite retention and the narrow protected-account lifecycle exception. Trusted authority uses verified issuer plus immutable subject and fails closed if unconfigured. Production identity is private configuration and never an automated-test fixture; use uniquely owned disposable test accounts/issuer/subject. This readiness record supplies no implementation, product-test or software acceptance claim.
