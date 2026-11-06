@@ -1,3 +1,4 @@
+import { resolvePhoneAssignment } from './phoneAssignment'
 import { resolveBillOriginalOperation } from './billOriginalOperations'
 import { resolveBillContextOperation } from './billContextOperations'
 import { resolveMaintenanceOperation } from './maintenanceOperations'
@@ -32,7 +33,8 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('Cache-Control', 'no-store')
     try {
-      const operation = resolveUserOperation(request, options.accounts)
+      const operation = resolvePhoneAssignment(request, options.accounts, options.now)
+        ?? resolveUserOperation(request, options.accounts)
         ?? await resolvePhotoOperation(request, photos)
         ?? await resolveWorkbookOperation(request, photos, options.accounts, options.now)
         ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)

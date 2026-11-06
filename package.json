@@ -77,7 +77,9 @@
     "test:mutation:bill-original-recovery": "node --import tsx test/mutation/billOriginalRecovery.ts",
     "test:service:bill-context": "node --import tsx --test test/integration/billContext.ts test/integration/billContextInvalidation.ts test/integration/billContextMigration.ts test/integration/billContextOriginal.ts",
     "test:desktop:bill-context": "node --import tsx --test test/e2e/billContext.ts test/e2e/billContextProjectRefresh.ts",
-    "test:mutation:bill-context": "node --import tsx test/mutation/billContext.ts"
+    "test:mutation:bill-context": "node --import tsx test/mutation/billContext.ts",
+    "phone:build": "vite build --config phone.vite.config.ts",
+    "test:phone": "node --import tsx --test test/e2e/phone.ts"
   },
   "author": "",
   "license": "UNLICENSED",
@@ -96,6 +98,7 @@
     "clsx": "^2.1.1",
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
+    "jsqr": "1.4.0",
     "lucide-react": "^1.17.0",
     "pg": "^8.21.0",
     "react": "^19.2.7",
