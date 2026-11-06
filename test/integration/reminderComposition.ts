@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { accountGateway } from '../support/accountGateway'
 import { signInTestAccount } from '../support/authAccount'
 import { startTestService } from '../support/service'
-import { reminderFixture } from '../support/reminders'
+import { reminderFixture, insuranceInput } from '../support/reminders'
 import type { ReminderAuthorityState, KitCapabilities } from '../../src/shared/ipc'
 
 test('both guards release no-effect admission denial and preserve healthy authorized retry',{timeout:180000},async()=>{
@@ -151,4 +151,39 @@ test('completed Auth action invalidates an earlier active reminder actor verific
   assert.equal((await pending).status,403,'completed Auth action rejects stale reminder actor verification')
   assert.equal((await r.read<{inspection:{records:unknown[]}}>(`/v1/vehicles/${v.id}/deadlines`)).inspection.records.length,0,'stale actor commits no deadline record')
  }finally{release();await r.cleanup()}
+})
+
+
+test('mismatched reminder owner issuer preserves permitted account actions and persisted protections',{timeout:240000},async()=>{
+ let effects=0
+ const accountsFetch:typeof fetch=async(input,init)=>{if(['PUT','DELETE'].includes(init?.method??''))effects++;return fetch(input,init)}
+ const r=await reminderFixture({both:true,accountsFetch})
+ let mismatch:Awaited<ReturnType<typeof startTestService>>|undefined
+ try{
+  await r.create('/v1/reminder-authority',{requestId:randomUUID(),expectedRevision:0,subject:r.staff.id,active:true})
+  const v=await r.create<{id:number}>('/v1/vehicles',{registrationNumber:'MISMATCH30',vehicleType:'Van',owner:'Diginext'})
+  mismatch=await startTestService(r.database.db,{kitAuthority:{issuer:r.issuer,subject:r.owner.id},reminders:{owner:{issuer:r.issuer+'/mismatched',subject:r.owner.id}},accountsFetch})
+  const request=(path:string,method='GET',body?:unknown,who=0)=>fetch(mismatch!.url+path,{method,headers:{Authorization:`Bearer ${r.sessions[who].token}`,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)})
+  const state=await (await request('/v1/reminder-authority')).json() as ReminderAuthorityState
+  assert.equal(state.canAppoint,false);assert.equal(state.canMaintain,false,'mismatched reminder issuer grants no role powers')
+  assert.equal((await request(`/v1/vehicles/${v.id}/deadlines`,'POST',insuranceInput())).status,403,'mismatched reminder issuer keeps record authority closed')
+  const otherPassword='Mismatch-other-owned-30!'
+  assert.equal((await request(`/v1/users/${r.ordinary.id}/password`,'PATCH',{password:otherPassword},1)).status,200,'mismatched reminder owner issuer preserves ordinary other-account management')
+  r.sessions[2]=await signInTestAccount(r.ordinary.email,otherPassword)
+  for(const id of [r.owner.id,r.staff.id])for(const [method,suffix,body]of [['PATCH','/password',{password:'Denied-mismatch-owned-30!'}],['PATCH','/disabled',{disabled:true}],['DELETE','',undefined]]as const)assert.equal((await request(`/v1/users/${id}${suffix}`,method,body,2)).status,403,'mismatched reminder config retains persisted protected-account restrictions')
+  assert.equal(effects,1,'denied mismatched-config admission starts no provider mutation')
+  assert.equal((await request(`/v1/users/${r.ordinary.id}/disabled`,'PATCH',{disabled:true},1)).status,200)
+  assert.equal((await request(`/v1/users/${r.ordinary.id}/disabled`,'PATCH',{disabled:false},1)).status,200)
+  r.sessions[2]=await signInTestAccount(r.ordinary.email,otherPassword)
+  const selfPassword='Mismatch-self-owned-30!'
+  assert.equal((await request(`/v1/users/${r.staff.id}/password`,'PATCH',{password:selfPassword},1)).status,200,'verified protected target owner can reset itself under mismatched reminder config')
+  r.sessions[1]=await signInTestAccount(r.staff.email,selfPassword)
+  assert.equal((await request(`/v1/users/${r.staff.id}/disabled`,'PATCH',{disabled:true},1)).status,200,'verified protected target owner can disable itself under mismatched reminder config')
+  assert.equal((await r.request(`/v1/users/${r.staff.id}/disabled`,'PATCH',{disabled:false})).status,200,'restored trusted service binding can enable the owned protected target')
+  r.sessions[1]=await signInTestAccount(r.staff.email,selfPassword)
+  assert.equal((await request(`/v1/users/${r.staff.id}`,'DELETE',undefined,1)).status,200,'verified protected target owner can delete itself under mismatched reminder config')
+  assert.equal((await request(`/v1/users/${r.ordinary.id}`,'DELETE')).status,200,'unprotected other-account delete remains available under mismatched reminder config')
+  assert.equal(effects,8,'each permitted mismatched-config lifecycle action invokes the provider exactly once')
+  assert.equal((await (await request('/v1/reminder-authority')).json() as ReminderAuthorityState).canAppoint,false,'permitted lifecycle actions never grant reminder designation authority')
+ }finally{try{await mismatch?.cleanup()}finally{await r.cleanup()}}
 })

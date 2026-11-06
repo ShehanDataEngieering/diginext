@@ -40,7 +40,7 @@ export async function withReminderAccountAction<T>(db: DatabaseAdapter, config: 
     config = { owner: { issuer: target.issuer, subject: '' } }
   }
   const authority = config
-  if (!principal || target.issuer !== config.owner.issuer) throw new RequestError('Account authority configuration is unavailable.', 503)
+  if (!principal || target.issuer !== principal.issuer) throw new RequestError('Account authority configuration is unavailable.', 503)
   const reservation = randomUUID()
   await db.transaction(async tx => {
     await tx.query('SELECT id FROM reminder_authority_guard WHERE id = 1 FOR UPDATE')

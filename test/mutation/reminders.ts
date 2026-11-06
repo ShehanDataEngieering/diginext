@@ -56,6 +56,7 @@ const plans:Mutant[]=[
  ,{id:'composed-reminder-boundary',file:'src/service/userOperations.ts',before:"withReminderAccountAction(db, reminders, principal, { issuer: new URL('/auth/v1', config.url).href, subject: match![1] }, () => qualifyNoEffect(action), unavailable)",after:'qualifyNoEffect(action)',test:'test/integration/reminderComposition.ts',pattern:'^both guards release',failure:'either protected set denies ordinary takeover'}
  ,{id:'completed-target-version',file:designation,before:'if(actualVersion.changing || actualVersion.version!==targetVersion.version)',after:'if(actualVersion.changing)',test:'test/integration/reminderComposition.ts',pattern:'^reminder appointment rejects',failure:'completed account change invalidates the earlier reminder target lookup'}
  ,{id:'completed-actor-version',file:authority,before:"('accountVersion' in principal && principal.accountVersion!==kit.version)",after:'false',test:'test/integration/reminderComposition.ts',pattern:'^completed Auth action',failure:'completed Auth action rejects stale reminder actor verification'}
+ ,{id:'misconfigured-reminder-issuer',file:authority,before:'target.issuer !== principal.issuer',after:'target.issuer !== config.owner.issuer',test:'test/integration/reminderComposition.ts',pattern:'^mismatched reminder owner issuer',failure:'mismatched reminder owner issuer preserves ordinary other-account management'}
 ]
 // Removing both preflight and transactional appointment checks is one permission
 // mutation. Keep valid syntax; their deliberate redundancy is not an exclusion.
@@ -81,7 +82,7 @@ try{
   const report={identity:identity.inputTreeSha256,scope:'Actual checked21 ordered1–13 composition, reminder records and affected account, original, context, upgrade and native boundaries',groups:[] as unknown[],complete:false}
   for(const group of [
    {name:'records-authority-http',count:7,files:[http,permissions,'test/integration/reminderLifecycle.ts']},
-   {name:'composed-effects-runtime-preservation',count:8,files:['test/integration/reminderComposition.ts','test/integration/reminderRuntime.ts','test/integration/reminderPreservation.ts']},
+   {name:'composed-effects-runtime-preservation',count:9,files:['test/integration/reminderComposition.ts','test/integration/reminderRuntime.ts','test/integration/reminderPreservation.ts']},
    {name:'schema',count:2,files:['test/integration/reminderSchema.ts']},
    {name:'affected-kit-accounts',count:8,files:['test/integration/valuableAccounts.ts','test/integration/valuableAccountOutcome.ts']},
    {name:'affected-upgrades',count:5,files:['test/integration/postgresUpgrades.ts','test/integration/valuableUpgrade.ts']},
@@ -98,7 +99,7 @@ try{
  }
  if(phase!=='baseline'){
   const baseline=JSON.parse(readFileSync(join(directory,'baseline.json'),'utf8'));assert.equal(baseline.complete,true);assert.equal(baseline.identity,identity.inputTreeSha256)
-  const report={identity:identity.inputTreeSha256,scope:'Ticket30 hand-seeded critical rules on the actual checked21 composition;38 retained record/capability rules and6 concrete composition rules',exclusions:['No runtime worker/mail provider/recipient mechanism is implemented or mutated. Actual kit authority and ordered1–13 are exercised; mutation score applies only to these44 named public-operation rules. Windows/macOS installers and production are not qualified.'],mutations:[] as unknown[],complete:false}
+  const report={identity:identity.inputTreeSha256,scope:'Ticket30 hand-seeded critical rules on the actual checked21 composition;38 retained record/capability rules and7 concrete composition rules',exclusions:['No runtime worker/mail provider/recipient mechanism is implemented or mutated. Actual kit authority and ordered1–13 are exercised; mutation score applies only to these45 named public-operation rules. Windows/macOS installers and production are not qualified.'],mutations:[] as unknown[],complete:false}
   for(const plan of plans){
    assert.deepEqual(sourceIdentity().inputs,identity.inputs)
    const path=join(workspace,plan.file),original=readFileSync(path,'utf8');let transformed=original.replaceAll(plan.before,plan.after);for(const e of plan.extra??[])transformed=transformed.replaceAll(e.before,e.after);writeFileSync(path,transformed)
