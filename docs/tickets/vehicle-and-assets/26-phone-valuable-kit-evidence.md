@@ -1,8 +1,8 @@
 # 26: Capture valuable-kit evidence in the mobile website
 
-**Status:** Bounded local software implementation released, 6 November 2026; final Ticket 25/device acceptance remains required.
+**Status:** Bounded local software checked-integrated, 6 November 2026; final Ticket 25/device acceptance remains required.
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Proposed triage:** local software integrated; final physical/hosting acceptance blocked.
 **Coverage:** User stories 43, 44, 45, 46, 47, 49, 54; Interview Q3, Q5, Q6, Q7, Q25, Q28.
 
 ## What to build
@@ -10,6 +10,10 @@
 Use the mobile website to scan valuable units and capture required condition photos/checklists for assignment, transfer and return.
 
 The coordinator [permits bounded software work](../../implementation/phone-release-gates.md) from checked21 and checked25 local composition. No target-device, hosting or final acceptance is inferred, and all original criteria remain unchecked.
+
+The [bounded local software record](../../implementation/ticket-26-local-software.md) describes the website implementation, real disposable qualification and remaining physical/hosting gates. It does not complete this ticket or its Ticket 25 dependency.
+
+The [checked integration](../../implementation/ticket-26-integration.md) preserves all 323 qualified technical inputs and the targeted-read correction. Ticket 26 remains incomplete: actual phones, browser versions/access, HTTPS camera and hosting still require acceptance. No original checkbox below is closed by controlled-camera Linux tests.
 
 ## Acceptance criteria
 

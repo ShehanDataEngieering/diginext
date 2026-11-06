@@ -19,7 +19,7 @@ const identity=sourceIdentity(),phase=process.env.DIGINEXT_KIT_ORDERED_PHASE??'b
 const execute=(cwd:string,name:string,files:string[],pattern?:string)=>{
  const fixtures=join(directory,name+'-fixtures');mkdirSync(fixtures)
  const args=['--import','tsx','--test','--test-concurrency=1',...(pattern?['--test-name-pattern='+pattern]:[]),...files]
- const native=files.some(f=>f.startsWith('test/e2e/kit'))
+ const native=files.some(f=>f.startsWith('test/e2e/kit')||f==='test/e2e/phoneValuable.ts')
  const child=runHeavyChild({cwd,directory,name,args:native?['-e',"const r=require('node:child_process').spawnSync('xvfb-run',['-a',process.execPath,...process.argv.slice(1)],{stdio:'inherit'});if(r.signal)process.kill(process.pid,r.signal);else process.exit(r.status??1)",'--',...args]:args,timeout:600000,environment:{DIGINEXT_TEST_CONFIG:process.env.DIGINEXT_TEST_CONFIG,DIGINEXT_TEST_FIXTURE_DIRECTORY:fixtures,PATH:'/home/shehanp12/.cache/diginext-test-tools/usr/bin:'+process.env.PATH,TZ:'Europe/Stockholm'}})
  return {...child,logSha256:hash(child.log),leaseSha256:hash(child.evidencePath)}
 }
@@ -30,15 +30,12 @@ if(phase==='baseline'){
  try{
   copyMutationWorkspace(cwd,identity.inputs)
   const groups=[
-   {name:'review-domain',files:['test/integration/kitReview.ts','test/integration/kitRestoration.ts','test/integration/kitReviewConcurrency.ts','test/integration/kitReviewExport.ts','test/integration/kitReviewSchema.ts','test/integration/kitStaleReview.ts'],count:10},
-   {name:'native-review',files:['test/e2e/kitReview.ts'],count:2},
-   {name:'new-composition',files:['test/integration/kitReviewComposition.ts'],count:4},
-   {name:'account-controls',files:['test/integration/reminderComposition.ts'],pattern:'^both guards release|^both persisted|^mismatched reminder owner',count:3},
-   {name:'phone-http-composition',files:['test/integration/reminderPhoneComposition.ts'],count:1},
-   {name:'history-original-context',files:['test/integration/reminderPreservation.ts','test/integration/billContextOriginal.ts'],count:2},
-   {name:'ordered-upgrades',files:['test/integration/postgresUpgrades.ts','test/integration/valuableUpgrade.ts','test/integration/reminderSchema.ts'],count:7},
-   {name:'maintenance-upgrade',files:['test/integration/maintenance.ts'],pattern:'^migration9 protects',count:1},
-   {name:'phone-read-controls',files:['test/e2e/unknownCode.ts'],pattern:'^known unknown known|^lookup transport failure|^lookup service failure',count:3},
+   {name:'targeted-review-http',files:['test/integration/valuableRead.ts','test/integration/kitReviewTargeted.ts'],count:2},
+   {name:'targeted-browser',files:['test/e2e/phoneTargetedRead.ts'],count:2},
+   {name:'phone-reviewed-release',files:['test/e2e/kitReviewPhone.ts'],count:1},
+   {name:'phone-current-version',files:['test/e2e/phoneValuable.ts'],pattern:'^valuable stale checklist',count:1},
+   {name:'common-phone-account',files:['test/integration/reminderPhoneComposition.ts'],count:1},
+   {name:'native-reviewed-release',files:['test/e2e/kitReview.ts'],pattern:'^reviewer explicitly',count:1},
    {name:'phone-camera-hold',files:['test/e2e/phone.ts'],pattern:'^camera phone saves cannot bypass',count:1}
   ]
   const results: Record<string,unknown>[]=[]
@@ -52,25 +49,32 @@ if(phase==='baseline'){
    console.log(group.name+': '+passed+' fresh cases passed')
   }
   assert.deepEqual(sourceIdentity().inputs,identity.inputs,'Frozen baseline source changed.')
-  write('baseline.json',{scope:'actual checked13 plus ordered14; Linux local software only',inputTreeSha256:identity.inputTreeSha256,freshCases:34,reusedCases:0,groups:results})
+  write('baseline.json',{scope:'checked root38 includes26 plus ordered14: 9 fresh affected cases and 31 scoped cases retained from qualification-1 through an independent exact byte/property proof; no broad replay',inputTreeSha256:identity.inputTreeSha256,freshCases:9,reusedCases:31,distinctCases:40,caseReuseProof:join(directory,'case-reuse.json'),groups:results})
  }finally{rmSync(temp,{recursive:true,force:true})}
 }else if(phase==='mutate'){
  const accepted=JSON.parse(readFileSync(join(directory,'baseline.json'),'utf8'))
  assert.equal(accepted.inputTreeSha256,identity.inputTreeSha256,'Require exact accepted composition baseline.')
  const historical=JSON.parse(readFileSync('output/testing/ticket22/qualification-post-review/mutations.json','utf8')).outcomes as Plan[]
- const freshIds=['current-reviewer-required','native-valuableRelease-session','native-valuableCorrect-session','correction-original-ownership','captured-expected-parts-before-return','release-never-clears-new-hold']
+ const freshIds=['current-reviewer-required','native-valuableRelease-session','native-valuableCorrect-session','correction-original-ownership','captured-expected-parts-before-return','release-never-clears-new-hold','original-checks-visible']
  const composition='test/integration/kitReviewComposition.ts'
- const plans:Plan[]=historical.filter(p=>freshIds.includes(p.id)).map(p=>p.id==='current-reviewer-required'?{...p,test:composition,pattern:'^ordered14 keeps',assertion:'reminder maintenance never grants hold release'}:p)
+ const plans:Plan[]=historical.filter(p=>freshIds.includes(p.id)).map(p=>{
+  if(p.id==='current-reviewer-required')return {...p,test:composition,pattern:'^ordered14 keeps',assertion:'reminder maintenance never grants hold release'}
+  if(p.id==='release-never-clears-new-hold')return {...p,test:'test/integration/kitReviewTargeted.ts',pattern:'^targeted reviewed kit',assertion:'targeted new hold survives an identical old release retry'}
+  if(p.id==='original-checks-visible')return {...p,test:'test/integration/kitReviewTargeted.ts',pattern:'^targeted reviewed kit',assertion:'targeted corrections preserve independently visible original completed checks'}
+  return p
+ })
  plans.push(
   {id:'ordered14-registered-after13',file:'src/main/db/migrations/index.ts',before:"  { version: 14, name: 'immutable private kit review releases and check corrections', up: addKitReviews }",after:'',test:'test/integration/kitReviewSchema.ts',pattern:'^ordered1 through14',assertion:'real late14 ledger failure must roll back all14 DDL'},
-  {id:'no-effect-inner-denial-releases-outer',file:'src/service/userOperations.ts',before:'if (!mutationStarted && !(error instanceof AccountActionNotApplied))',after:'if (false)',test:composition,pattern:'^ordered14 keeps',assertion:'verified kit account owner retains healthy self reset'},
+  {id:'no-effect-inner-denial-releases-outer',file:'src/service/userOperations.ts',before:'if (!mutationStarted && !(error instanceof AccountActionNotApplied))',after:'if (false)',test:'test/integration/reminderComposition.ts',pattern:'^both guards release',assertion:'healthy authorized retry follows a no-effect inner denial'},
   {id:'unknown-reminder-reservation-retained',file:'src/service/reminderAuthority.ts',before:'if (e instanceof AccountActionNotApplied) await db.query',after:'if (true) await db.query',test:composition,pattern:'^ordered14 unknown',assertion:'unknown effect keeps the independent reminder durable hold'},
   {id:'unknown-kit-reservation-retained',file:'src/service/kitAuthority.ts',before:'if (error instanceof AccountActionNotApplied) await settle()',after:'await settle()',test:composition,pattern:'^ordered14 unknown',assertion:'unknown Auth effect cannot release held kit through new route'},
   {id:'correction-current-actor-after-auth-effect',file:'src/service/kitCorrectionOperations.ts',before:'await requireCurrentKitActor(tx, verified)',after:'// regression: stale actor allowed',test:composition,pattern:'^ordered14 completed.*corrections actor',assertion:'completed account effect rejects earlier review actor verification'},
   {id:'release-current-actor-after-auth-effect',file:'src/service/kitAuthority.ts',before:'return !current.changing && current.version === principal.accountVersion',after:'return !current.changing',test:composition,pattern:'^ordered14 completed.*release actor',assertion:'completed account effect rejects earlier review actor verification'},
+  {id:'targeted-reviewed-id-isolation',file:'src/service/valuableOperations.ts',before:'execute: (db) => getValuableUnit(db, id, now)',after:'execute: (db) => getValuableUnit(db, 1, now)',test:'test/integration/kitReviewTargeted.ts',pattern:'^targeted reviewed kit',assertion:'targeted review read isolates the second requested unit'},
+  {id:'reviewed-refresh-never-fleet',file:'src/phone/KitMovement.tsx',before:'const current = await request<ValuableUnit>(root)',after:"const current = (await request<ValuableUnit[]>('valuable-units')).find(s => s.history.unit.id === unit.id)!",test:'test/e2e/kitReviewPhone.ts',pattern:'^targeted phone refresh',assertion:'phone hold release refresh and reassignment never fall back to full fleet reads'},
   {id:'checked-phone-route-preserved',file:'src/service/server.ts',before:'        ?? resolvePhoneAssignment(request, options.accounts, options.now, photos)',after:'',test:'test/integration/reminderPhoneComposition.ts',pattern:'^composed phone assignments',assertion:'composed phone assignment reaches the same authenticated inventory service'}
  )
- assert.equal(plans.length,13)
+ assert.equal(plans.length,16)
  const outcomes: Record<string,unknown>[]=[]
  for(const plan of plans){
   const temp=mkdtempSync(join(tmpdir(),'diginext22-ordered-mutant-')),cwd=join(temp,'source')
@@ -90,5 +94,5 @@ if(phase==='baseline'){
   }finally{rmSync(temp,{recursive:true,force:true})}
  }
  assert.deepEqual(sourceIdentity().inputs,identity.inputs,'Frozen mutation source changed.')
- write('mutations-fresh.json',{scope:'13 fresh executions: 6 requalified original rules and 7 actual composition rules; other original kills require separate exact target/test/property proof',inputTreeSha256:identity.inputTreeSha256,outcomes})
+ write('mutations-fresh.json',{scope:'16 fresh intended executions:7 requalified original22 rules,7 account/ordered/phone composition rules and2 targeted review-read rules. Other17 original kills require separate exact target/test/property proof.',inputTreeSha256:identity.inputTreeSha256,outcomes})
 }else throw new Error('Unknown ordered qualification phase.')
