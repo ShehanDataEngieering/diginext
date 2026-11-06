@@ -2,6 +2,8 @@
 
 Implemented in the dedicated worktree `/home/shehanp12/.t3/worktrees/diginext/feat-ticket-13-historic-0715627a3e298bc4`, branch `feat/ticket-13-historical-handover-evidence`. The initial clean binding was `8e2fd930be6b0dd7c96d1768fc201fa14f16a211`, tree `281ab86c5d823f331748e05e1cd7cc9e84b17a5a`. This same branch fast-forwarded to checked Ticket 12 feature `cb348db24b5de22f5c1911a03ae34d2751e02160`, tree `be47b89b47150cdf2f3c8479013cdc60c6405e99`, then to checked root integration/currency documentation tip `b4a655057a222a64d929680ec63894d496a32518`. Coordinator integration remains separate.
 
+Implementation commit: `7667d4ef6eb7e169d07e7c6274fc63f0f9bf492b`, tree `07836f8109f8f03861ae187eb3a33f4a85d2a0ca`. Its exact staged shipping preflight passed. Closing status documentation changes no technical inputs; final branch/commit/tree and complete artifact hashes are pinned in delivery metadata.
+
 ## Behavior and ownership
 
 The trusted completion operation captures original unit identity, catalogue/project labels, audit dates, remarks, gallery order and cover before applying closeout edits. It separately records the entered serial/date/remarks, handover header, actions, condition, destination, signature and toolbox evidence. The checklist slot is explicitly empty; valuable-kit designation, checklist policy, corrections, reviewers and holds remain outside this ticket.
