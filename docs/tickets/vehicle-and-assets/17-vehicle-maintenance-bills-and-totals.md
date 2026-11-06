@@ -1,6 +1,6 @@
 # 17: Record vehicle-owned maintenance bills and VAT-inclusive totals
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Ready locally — Tickets 14 and 16 satisfied on 6 November 2026. Implementation and software acceptance remain pending; the coordinator owns checked root integration and release to implementation.
 **Type:** Implementation.
 **Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
 **Coverage:** User stories 3, 13, 14, 16, 17, 19; Interview Q11, Q12, Q30.
@@ -25,5 +25,7 @@ Enter bills through the real desktop and read totals/history after reload. Mutat
 
 ## Blocked by
 
-- 14 — Register vehicles and open their detail records.
-- 16 — Confirm maintenance currency and date-based project context.
+None outstanding locally. Satisfied prerequisites:
+
+- 14 — Register vehicles and open their detail records (complete locally).
+- 16 — Confirm maintenance currency and date-based project context (decision-complete on 6 November 2026).
