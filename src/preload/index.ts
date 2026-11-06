@@ -1,3 +1,6 @@
+import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
+import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
+import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import {
   AppUser,
@@ -35,6 +38,16 @@ import {
 // Extended by later milestones with typed IPC calls (item/project CRUD, Excel
 // export/import) — keeps the renderer free of direct Node/Electron access.
 const api = {
+  kitReviewers: {
+    get: (): Promise<KitCapabilities> => ipcRenderer.invoke(IPC_CHANNELS.kitReviewersGet),
+    set: (input: KitReviewerInput): Promise<KitCapabilities> => ipcRenderer.invoke(IPC_CHANNELS.kitReviewersSet, input)
+  },
+  valuable: {
+    checklist: (id: number, input: KitChecklistInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableChecklist, id, input),
+    move: (id: number, input: KitMoveInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableMove, id, input),
+    list: (): Promise<ValuableUnit[]> => ipcRenderer.invoke(IPC_CHANNELS.valuableList),
+    set: (id: number, input: ValuableDesignationInput): Promise<ValuableUnit> => ipcRenderer.invoke(IPC_CHANNELS.valuableSet, id, input)
+  },
   auth: {
     verifySession: (token: string): Promise<boolean> =>
       ipcRenderer.invoke(IPC_CHANNELS.authVerifySession, token),

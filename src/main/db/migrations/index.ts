@@ -1,4 +1,5 @@
 import { addBillOriginals } from './billOriginals'
+import { addValuableKits } from './valuableKits'
 import { addMaintenance } from './maintenance'
 import { addBillContext } from './billContext'
 import { addHandoverEvidence } from './handoverEvidence'
@@ -173,5 +174,6 @@ export const migrations: Migration[] = [
   { version: 8, name: 'immutable private completed handover evidence', up: addHandoverEvidence },
   { version: 9, name: 'private vehicle maintenance bills and audit history', up: addMaintenance },
   { version: 10, name: 'immutable private bill originals and owned cleanup journal', up: addBillOriginals },
-  { version: 11, name: 'private audited historical bill context', up: addBillContext }
+  { version: 11, name: 'private audited historical bill context', up: addBillContext },
+  { version: 12, name: 'private valuable unit checks and review holds', up: addValuableKits }
 ]

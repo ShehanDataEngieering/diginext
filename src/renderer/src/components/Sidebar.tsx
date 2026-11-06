@@ -15,6 +15,7 @@ import type { Project } from '@shared/ipc'
 import { signOut } from '@/auth/supabaseClient'
 
 export type ViewTab =
+  | 'valuable'
   | 'dashboard'
   | 'items'
   | 'projects'
@@ -28,6 +29,7 @@ export type ViewTab =
   | 'project-photos'
 
 const VIEW_ITEMS: { tab: ViewTab; label: string; icon: typeof Gauge }[] = [
+  { tab: 'valuable', label: 'Valuable units', icon: ClipboardCheck },
   { tab: 'dashboard', label: 'Dashboard', icon: Gauge },
   { tab: 'items', label: 'Items', icon: Package },
   { tab: 'projects', label: 'Projects', icon: FolderKanban },

@@ -21,6 +21,21 @@ export async function protectPhotoReferences(db: DatabaseAdapter, references: (s
   }
 }
 
+/** Lock every immutable evidence key, retaining temporarily unreadable originals.
+ * A durable deletion reservation is the only reason a pending capture cannot own a key.
+ */
+export async function protectEvidenceReferences(db: DatabaseAdapter, references: (string | null)[], allowRetired: boolean): Promise<{ owned: string[]; retired: string[] }> {
+  const owned: string[] = [], retired: string[] = []
+  for (const reference of [...new Set(references.filter((r): r is string => !!r))].sort()) {
+    try { await protectPhotoReferences(db, [reference]); owned.push(reference) }
+    catch (error) {
+      if (!allowRetired || !(error instanceof PhotoReferenceUnavailableError)) throw error
+      retired.push(reference)
+    }
+  }
+  return { owned, retired }
+}
+
 /** Mutable galleries and immutable completed evidence share original-byte ownership. */
 async function isPhotoReferenced(db: DatabaseAdapter, reference: string): Promise<boolean> {
   return !!await db.queryOne(`
@@ -29,8 +44,9 @@ async function isPhotoReferenced(db: DatabaseAdapter, reference: string): Promis
     UNION ALL SELECT 1 FROM photo_log WHERE photo_evidence_ref = ?
     UNION ALL SELECT 1 FROM handovers WHERE signature_ref = ?
     UNION ALL SELECT 1 FROM handover_snapshot_photos WHERE reference = ?
+    UNION ALL SELECT 1 FROM kit_check_photos WHERE reference = ?
     LIMIT 1
-  `, [reference, reference, reference, reference, reference])
+  `, [reference, reference, reference, reference, reference, reference])
 }
 
 /** Commit before Storage removal, including retries after ambiguous failures. */

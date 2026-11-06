@@ -94,8 +94,9 @@ export async function buildHandoverWorkbook(
   const workbook = new ExcelJS.Workbook()
   buildHandoverSheet(workbook, handover, unitDataMap)
   const evidence = workbook.addWorksheet('Evidence provenance')
-  evidence.addRow([handover.evidence?.state === 'captured' ? 'Original evidence captured at completion' : 'Legacy: original evidence unavailable; identity and metadata recovered from current records'])
+  evidence.addRow([handover.evidence?.state === 'captured' ? 'Original evidence captured at completion' : handover.evidence?.state === 'pending' ? 'Physical return recorded · original evidence pending' : 'Legacy: original evidence unavailable; identity and metadata recovered from current records'])
   evidence.addRow(['Captured at', handover.evidence?.capturedAt ?? 'Unavailable'])
+  if (handover.evidence?.unavailablePhotoRefs?.length) evidence.addRow(['Unavailable originals at capture', handover.evidence.unavailablePhotoRefs.join(', ')])
   evidence.addRow(['Unit', 'Original Serial/ID', 'Entered Serial/ID', 'Entered audit date', 'Entered remarks', 'Photo order (cover first)'])
   for (const entry of handover.evidence?.units ?? []) evidence.addRow([entry.original?.serialId ?? entry.recovered?.serialId ?? 'Quantity-only unit', entry.original?.serialId ?? '',
     entry.entered?.serialId ?? '', entry.entered?.auditDate ?? '', entry.entered?.remarks ?? '', (entry.original?.photoRefs ?? []).join(', ')])
@@ -110,6 +111,28 @@ export async function buildHandoverWorkbook(
       const imageId = workbook.addImage({ buffer: signature.buffer, extension: signature.extension } as unknown as Parameters<typeof workbook.addImage>[0])
       sheet.addImage(imageId, { tl: { col: 0, row: 1 }, ext: { width: 420, height: 300 } })
     }
+  }
+  const kitEntries = (handover.evidence?.units ?? []).filter((entry) => entry.kitCheck)
+  if (kitEntries.length) {
+    const kits = workbook.addWorksheet('Kit condition checks')
+    kits.addRow(['Unit', 'Check request', 'Checklist version', 'Component', 'Status', 'Missing facts', 'Problems', 'Exception reason', 'Approval actor', 'Entry actor', 'Entry time'])
+    const media = workbook.addWorksheet('Kit overview photos')
+    let photoRow = 2
+    for (const entry of kitEntries) {
+      const check = entry.kitCheck!
+      const answers = check.answers.length ? check.answers : [{ component: 'Checklist not configured', status: 'unchecked' }]
+      for (const answer of answers) kits.addRow([check.original.serialId ?? `Unit #${entry.unitId}`, check.requestId, check.checklist.version, answer.component, answer.status,
+        check.missingFacts.join('; '), check.problems.join('; '), check.exception?.reason ?? '', check.exception?.actor ?? '', check.entryActor, check.entryTime])
+      for (const ref of check.photoRefs) {
+        const photo = await readPhoto(ref)
+        if (!photo) throw new Error('Completed kit overview is unavailable.')
+        media.getCell(`A${photoRow}`).value = `${check.original.serialId ?? 'Quantity-only unit'} · ${check.requestId}`
+        const imageId = workbook.addImage({ buffer: photo.buffer, extension: photo.extension } as unknown as Parameters<typeof workbook.addImage>[0])
+        media.addImage(imageId, { tl: { col: 0, row: photoRow }, ext: { width: 420, height: 300 } })
+        photoRow += 18
+      }
+    }
+    kits.columns.forEach((column) => { column.width = 30 })
   }
   return workbook
 }
@@ -145,8 +168,9 @@ function buildHandoverSheet(
   writeColumnHeaders(sheet)
   sheet.getCell('B5').value = handover.evidence?.state === 'captured'
     ? 'Original evidence captured at completion'
+    : handover.evidence?.state === 'pending' ? 'Physical return recorded · original evidence pending'
     : 'Legacy: original evidence unavailable; values and photos are recovered from current records'
-  if (handover.evidence?.state !== 'captured') {
+  if (handover.evidence?.state === 'legacy') {
     sheet.getCell('G10').value = 'Recovered current photo'
     sheet.getCell('H10').value = 'Recovered current audit date'
     sheet.getCell('I10').value = 'Recovered current remarks'

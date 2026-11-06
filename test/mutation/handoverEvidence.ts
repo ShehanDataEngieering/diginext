@@ -29,7 +29,7 @@ const plans: Mutant[] = [
  { id: 'cleanup-reservation-ignored', file: 'src/main/db/repositories/photoObjects.ts', before: "if (await db.queryOne('SELECT reference FROM photo_object_deletions WHERE reference = ?', [reference]))", after: "if (await db.queryOne('SELECT reference FROM photo_object_deletions WHERE reference = ? AND false', [reference]))", test: http, pattern: '^real cleanup-first', failure: 'cleanup reservation must reject completion' }
 ]
 plans.push(
- { id: 'capture-reference-recheck', file: 'src/service/handoverEvidence.ts', before: 'references.some((reference) => !verifiedReferences.has(reference))', after: 'false', test: http, pattern: '^gallery changes during', failure: 'locked capture must reject newly unverified gallery references' },
+ { id: 'capture-reference-recheck', file: 'src/service/handoverEvidence.ts', before: 'references.some((reference) => !verifiedReferences.verified.has(reference))', after: 'false', test: http, pattern: '^gallery changes during', failure: 'locked capture must reject newly unverified gallery references' },
  { id: 'storage-under-assignment-lock', file: 'src/service/handoverOperations.ts', before: 'verifiedReferences: await validateHandoverPhotos(db, input, photos)', after: 'verifiedReferences: new Set<string>()',
    extra: [{ before: 'const { person, verifiedReferences } = prepared', after: 'const { person } = prepared; const verifiedReferences = await validateHandoverPhotos(tx, input, photos)' }],
    test: http, pattern: '^slow original-byte', failure: 'Storage validation must not hold the global equipment movement lock' }
