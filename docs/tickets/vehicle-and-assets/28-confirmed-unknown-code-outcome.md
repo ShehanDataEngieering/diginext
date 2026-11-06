@@ -1,6 +1,6 @@
 # 28: Implement the client-confirmed unknown-code outcome
 
-**Status:** Bounded local software implementation released, 6 November 2026, from checked phone composition; final Ticket 25 acceptance remains pending. No Ticket 28 acceptance yet.
+**Status:** Bounded local software checked and integrated, 6 November 2026. Ticket 28 remains incomplete pending original Ticket 25/device/hosting acceptance.
 **Type:** Implementation.
 **Proposed triage:** ready-for-agent for the coordinator-released bounded software scope; final acceptance retains Ticket 25 gates.
 **Coverage:** Interview Q21.
@@ -30,3 +30,9 @@ The coordinator [released bounded local software](../../implementation/phone-rel
 - 25 — Scan ordinary units from one mobile website.
 
 Satisfied decision prerequisite: 27 — actual client/team-confirmed A, decision-complete locally. Checked25 local software permits bounded implementation; its original physical/external gates still block final acceptance. All criteria above remain unchecked.
+
+## Bounded local software evidence
+
+See [the local software checkpoint and limits](../../implementation/ticket-28-local-software.md). This records software qualification separately from final acceptance: the original criteria above remain unchecked, Ticket 25 remains incomplete, physical/hosting gates are unwaived and the checked count remains 22/33. Coordinator integration is separate.
+
+The coordinator checked-integrated feature `430cf8ddab91fb556d9288461d640d23ef39c3e9` with all294 tested technical inputs unchanged. See [bounded integration evidence](../../implementation/ticket-28-integration.md); no original criterion is checked off or physical acceptance inferred.
