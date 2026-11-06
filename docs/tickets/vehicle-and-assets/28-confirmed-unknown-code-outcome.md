@@ -30,3 +30,7 @@ The coordinator [released bounded local software](../../implementation/phone-rel
 - 25 — Scan ordinary units from one mobile website.
 
 Satisfied decision prerequisite: 27 — actual client/team-confirmed A, decision-complete locally. Checked25 local software permits bounded implementation; its original physical/external gates still block final acceptance. All criteria above remain unchecked.
+
+## Bounded local software evidence
+
+See [the local software checkpoint and limits](../../implementation/ticket-28-local-software.md). This records software qualification separately from final acceptance: the original criteria above remain unchecked, Ticket 25 remains incomplete, physical/hosting gates are unwaived and the checked count remains 22/33. Coordinator integration is separate.
