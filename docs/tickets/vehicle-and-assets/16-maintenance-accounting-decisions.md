@@ -1,6 +1,6 @@
 # 16: Confirm maintenance currency and date-based project context
 
-**Status:** Open — maintenance currency and ambiguous same-day context confirmed; remaining decisions unanswered (6 November 2026).
+**Status:** Open — maintenance currency, ambiguous same-day context and bill-edit corrections confirmed; remaining decisions unanswered (6 November 2026).
 **Type:** Client/setup decision.
 **Proposed triage:** needs-info; blocking edges determine whether work may start.
 **Coverage:** User stories 13, 14, 17, 18, 19; Interview Q12, Q30.
@@ -17,13 +17,17 @@ On 6 November 2026 the human answered the question “If a maintenance bill’s 
 
 This answer does not specify a requirement to block bill creation until context is selected, or imply arbitrary nonmatching projects, extra authorization, exact time-of-day input, financial allocation or currency conversion.
 
-Foreign-currency conversion/mixed-currency handling, repeat-visit bill presentation and maintenance/history correction policies remain unanswered. Ticket 16 remains open; dependent Tickets 17 and 19 remain blocked until their required remaining answers exist. This documentation records partial decisions, not software acceptance.
+On 6 November 2026 the human answered the question “If a maintenance bill was entered incorrectly, how should staff correct it?” with exactly **“Edit it with a required reason and full audit history (recommended)”**. Staff edit the existing maintenance bill with a required correction reason. Full audit history retains the original and all prior values, following the existing verified actor and Entry Time audit conventions. The vehicle continues owning the bill; amounts remain VAT-inclusive, insurance totals stay separate and each bill counts once.
+
+This bill-edit decision does not authorize erasing the bill or its history, introduce credit-note/adjustment expense categories, require a void-and-replace workflow, or decide automatic reallocation after a Project Stay correction or foreign-currency conversion.
+
+Foreign-currency conversion/mixed-currency handling, repeat-visit bill presentation and the effect of later historical Project Stay corrections on bill context remain unanswered. Ticket 16 remains open; dependent Tickets 17 and 19 remain blocked until their required remaining answers exist. This documentation records partial decisions, not software acceptance.
 
 ## Acceptance criteria
 
 - [ ] Confirm the currency used for maintenance entries and how any mixed-currency display should be handled without silently combining values. **Partial:** currency confirmed as SEK on 6 November 2026; mixed-currency handling remains unanswered.
 - [x] Decide how a maintenance date on an ambiguous same-day handover is presented or resolved; do not silently attribute the cost to two projects. **Confirmed on 6 November 2026:** staff explicitly select the matching historical Project Stay; the vehicle owns the bill and vehicle totals count it once.
-- [ ] Confirm the expected view across repeat visits to the same project and the treatment of maintenance/history corrections.
+- [ ] Confirm the expected view across repeat visits to the same project and the treatment of maintenance/history corrections. **Partial:** maintenance-bill edits confirmed on 6 November 2026 with a required reason and full audit history retaining original/prior values; repeat-visit bill presentation and the effect of later historical Project Stay corrections on bill context remain unanswered.
 - [ ] Keep invoice totals including VAT, vehicle-owned bills, separate insurance totals and date/history-derived project context.
 - [ ] Do not add insurance allocation, daily hire, payback calculations or extra expense categories as defaults.
 - [ ] Reconcile confirmed answers into the specification before dependent cost behaviour is treated as settled.

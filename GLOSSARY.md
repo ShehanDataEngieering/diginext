@@ -70,6 +70,8 @@ _Avoid_: Estimated mileage when describing a captured reading.
 For a maintenance date ambiguous across same-day moves, staff explicitly select one of the vehicle's matching historical Project Stays for context, following the human's exact answer “Staff choose the matching stay (recommended)” on 6 November 2026. Do not silently choose today's project, the first or last matching stay, or attribute the bill to both projects; the vehicle owns the bill and vehicle totals count it once.
 _Avoid_: Project bill, because a Project supplies historical context rather than owning the bill.
 
+**Maintenance Bill Correction**: An edit to an existing Maintenance Bill with a required correction reason and full audit history retaining the original and all prior values, following existing verified actor and Entry Time audit conventions. The human confirmed “Edit it with a required reason and full audit history (recommended)” on 6 November 2026. The bill remains vehicle-owned, VAT-inclusive and counted once, separately from insurance; the effect of later historical Project Stay corrections on bill context remains undecided.
+
 **Maintenance Total**: The sum of VAT-inclusive Maintenance Bill amounts for the stated vehicle and period, separate from insurance premiums.
 
 **Insurance Policy**: A vehicle's insurance company, policy number, coverage dates and premium.
