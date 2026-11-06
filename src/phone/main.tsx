@@ -17,12 +17,21 @@ function App() {
   const pending = useRef<PhoneAssignmentInput | null>(null)
   const uploaded = useRef<string | null>(null)
   const generation = useRef(0)
+  const activeUser = useRef<string | null>(null)
   const stop = useCallback(() => setCamera(false), [])
   const clear = () => { setUnit(null); setConfirmed(false); setPhoto(null); pending.current = null; uploaded.current = null }
   const fail = (e: unknown) => { setMessage(e instanceof ServiceFailure ? e.message : 'Operation failed. Retry online.'); if (e instanceof ServiceFailure && e.status === 401) stop() }
   useEffect(() => {
-    void auth.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = auth.auth.onAuthStateChange((_event, s) => { generation.current++; setSession(s); if (!s) { stop(); clear(); setProjects([]); setProject('') } })
+    const acceptSession = (s: Session | null) => {
+      const nextUser = s?.user.id ?? null
+      if (activeUser.current !== nextUser) {
+        generation.current++; activeUser.current = nextUser
+        stop(); clear(); setProjects([]); setProject(''); setBusy(false)
+      }
+      setSession(s)
+    }
+    void auth.auth.getSession().then(({ data }) => acceptSession(data.session))
+    const { data } = auth.auth.onAuthStateChange((_event, s) => acceptSession(s))
     return () => { generation.current++; data.subscription.unsubscribe() }
   }, [stop])
   const loadProjects = async () => {
@@ -40,6 +49,7 @@ function App() {
       if (matches.length !== 1 || matches[0].serialId !== code) throw new ServiceFailure(409, 'Identity conflict. Use desktop to resolve this Serial/ID.')
       const history = await request<UnitHistory>(`item-units/${matches[0].id}/history`)
       if (current !== generation.current) return
+      if (history.unit.id !== matches[0].id || history.unit.serialId !== code) throw new ServiceFailure(409, 'Identity changed. Scan the current label again.')
       setUnit(history.unit)
       setMessage(history.unit.status === 'Retired-Damaged' || history.unit.removedFromInventory ? 'Retired or removed unit. Use desktop.' : history.unit.assignedProjectId === Number(project) ? 'Already at selected project. No movement saved.' : 'Unit found. Check the movement details before saving.')
     } catch (e) { if (current === generation.current) fail(e) }

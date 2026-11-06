@@ -29,7 +29,11 @@ const plans: Plan[] = [
  { id: 'held-common-boundary',changes:[{file:route,before:movement,after:"if (!await tx.queryOne('SELECT id FROM kit_holds WHERE unit_id = ?', [id])) "+movement}],test:http,pattern:'^phone HTTP denies',failure:'phone held assignment must use trusted hold state, never caller flags' },
  { id: 'pinned-originals',changes:[{file:'src/main/db/repositories/photoObjects.ts',before:'UNION ALL SELECT 1 FROM kit_check_photos WHERE reference = ?',after:'UNION ALL SELECT 1 FROM kit_check_photos WHERE reference = ? AND false'}],test:http,pattern:'^phone HTTP denies',failure:'completed kit originals remain owned after phone denials' },
  { id: 'legacy-transfer-atomic',changes:[{file:route,before:'await moveUnits(tx, {',after:'await Promise.resolve({'}],test:browser,pattern:'^offline, rolled-back',failure:'one transfer only; initial creation has movement history' },
- { id: 'camera-release',changes:[{file:'src/phone/Camera.tsx',before:'stream?.getTracks().forEach(t => t.stop())',after:'void stream'}],test:browser,pattern:'^camera permission,',failure:'camera must release every acquired track on page exit or signout' }
+ { id: 'camera-release',changes:[{file:'src/phone/Camera.tsx',before:'stream?.getTracks().forEach(t => t.stop())',after:'void stream'}],test:browser,pattern:'^camera permission,',failure:'camera must release every acquired track on page exit or signout' },
+ { id: 'same-staff-refresh',changes:[{file:ui,before:'if (activeUser.current !== nextUser) {\n        generation.current++; activeUser.current = nextUser',after:'generation.current++\n      if (activeUser.current !== nextUser) {\n        activeUser.current = nextUser'}],test:'test/e2e/phoneReview.ts',pattern:'^real same-staff Auth',failure:'same-staff refresh must settle the in-flight scan' },
+ { id: 'second-read-identity',changes:[{file:ui,before:'if (history.unit.id !== matches[0].id || history.unit.serialId !== code)',after:'if (false)'}],test:'test/e2e/phoneReview.ts',pattern:'^camera lookup refuses',failure:'camera must reject identity changed by the second public lookup' },
+ { id: 'setup-failure-cleanup',changes:[{file:'test/support/phone.ts',before:'await attempt(async () => { rmSync(directory, { recursive: true, force: true }) })',after:'if (!errors.length) await attempt(async () => { rmSync(directory, { recursive: true, force: true }) })'}],test:'test/integration/phoneCleanup.ts',pattern:'^phone setup failure',failure:'setup failure must remove owned TLS/profile/build resources despite remote cleanup failure' }
+
 ]
 const directory = process.env.DIGINEXT_PHONE_REPORT_DIRECTORY
 assert.ok(directory && isAbsolute(directory), 'select a new absolute owned phone report directory')
@@ -49,13 +53,13 @@ const passed = (output: string) => [...output.matchAll(/^✔ (.+?) \([\d.]+ms\)$
 try {
  copyMutationWorkspace(workspace,identity.inputs)
  if (phase === 'baseline') {
-  const report = { identity:identity.inputTreeSha256, checkedRoot:'8bf2037e99fd0d273ed6daa88ee4118f011a0483', scope:'9 fresh local combined phone cases; prior5 and checked21 scores not added; Linux controlled camera only', groups:[] as any[],complete:false }
+  const report = { identity:identity.inputTreeSha256, checkedRoot:'8bf2037e99fd0d273ed6daa88ee4118f011a0483', scope:'12 fresh local combined cases:3 HTTP+8 browser+1 fixture cleanup; prior5 and checked21 scores not added; Linux controlled camera only', groups:[] as any[],complete:false }
   for (const [name,args,count] of [
    ['types',['--import','tsx','test/support/phoneChecks.ts','--child','types'],0],
    ['bundles',['--import','tsx','test/support/phoneChecks.ts','--child','bundles'],0],
    ['offline',['--import','tsx','test/support/phoneChecks.ts','--child','offline'],0],
    ['phone-http',['--import','tsx','--test',http],3],
-   ['phone-browser',['--import','tsx','--test',browser],6]
+   ['phone-browser-and-cleanup',['--import','tsx','--test','--test-concurrency=1',browser,'test/e2e/phoneReview.ts','test/integration/phoneCleanup.ts'],9]
   ] as [string,string[],number][]) {
    assert.deepEqual(phoneIdentity().inputs,identity.inputs)
    const child=run(name,args)
@@ -69,7 +73,7 @@ try {
  } else {
   const baseline=JSON.parse(readFileSync(join(directory,'baseline.json'),'utf8'));assert.equal(baseline.complete,true);assert.equal(baseline.identity,identity.inputTreeSha256)
   assert.equal(existsSync(join(directory,'mutations.json')),false,'preserve every mutation attempt')
-  const report={identity:identity.inputTreeSha256,scope:'15 scoped phone critical regressions; only intended public assertions; no whole-app or physical acceptance',mutations:[] as any[],complete:false}
+  const report={identity:identity.inputTreeSha256,scope:'18 scoped phone and fixture-cleanup critical regressions; only intended public assertions; no whole-app or physical acceptance',mutations:[] as any[],complete:false}
   for(const plan of plans){
    assert.deepEqual(phoneIdentity().inputs,identity.inputs)
    assert.ok(baseline.groups.some((g:any)=>g.qualifiedTitles.some((title:string)=>new RegExp(plan.pattern).test(title))))
