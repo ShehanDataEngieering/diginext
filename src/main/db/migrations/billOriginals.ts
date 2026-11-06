@@ -16,9 +16,12 @@ export async function addBillOriginals(db: DatabaseAdapter): Promise<void> {
       FOR EACH ROW EXECUTE FUNCTION reject_maintenance_history_change();
     CREATE TABLE bill_original_cleanup (
       id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      bill_id INTEGER NOT NULL REFERENCES maintenance_bills(id) ON DELETE RESTRICT,
+      ready_at TIMESTAMPTZ,
       reference TEXT NOT NULL UNIQUE CHECK (reference ~ '^bill-original-[a-f0-9-]+[.](pdf|png|jpg|jpeg|gif|webp|bmp)$'),
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE INDEX bill_original_cleanup_bill ON bill_original_cleanup(bill_id);
     ALTER TABLE bill_originals ENABLE ROW LEVEL SECURITY;
     REVOKE ALL ON bill_originals FROM PUBLIC, anon, authenticated;
     CREATE POLICY bill_original_service_only ON bill_originals AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

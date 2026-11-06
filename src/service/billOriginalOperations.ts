@@ -39,10 +39,23 @@ export async function resolveBillOriginalOperation(request: IncomingMessage, con
     const store = objects()
     // Durable intent precedes provider effects. A crash or failed cleanup keeps an exact owned key.
     const reference = `bill-original-${randomUUID()}${extension}`
-    await db.query('INSERT INTO bill_original_cleanup (reference) VALUES (?)', [reference])
+    await db.query('INSERT INTO bill_original_cleanup (reference, bill_id) VALUES (?, ?)', [reference, billId])
     async function cleanup(key: string): Promise<void> {
-      if (!await db.queryOne('SELECT bill_id FROM bill_originals WHERE reference = ?', [key])) await store.remove(key)
-      await db.query('DELETE FROM bill_original_cleanup WHERE reference = ?', [key])
+      const removable = await db.transaction(async tx => {
+        const intent = await tx.queryOne('SELECT bill_id, ready_at FROM bill_original_cleanup WHERE reference = ? FOR UPDATE', [key])
+        if (!intent || intent.ready_at === null) return false
+        // Wait for any ambiguous metadata commit on this bill before deciding ownership.
+        await tx.query('SELECT id FROM maintenance_bills WHERE id = ? FOR UPDATE', [intent.bill_id])
+        if (await tx.queryOne('SELECT bill_id FROM bill_originals WHERE reference = ?', [key])) {
+          await tx.query('DELETE FROM bill_original_cleanup WHERE reference = ?', [key])
+          return false
+        }
+        return true
+      })
+      if (removable) {
+        await store.remove(key)
+        await db.query('DELETE FROM bill_original_cleanup WHERE reference = ?', [key])
+      }
     }
     function requireSame(prior: Record<string, unknown>): void {
       if (prior.sha256 !== sha256 || prior.extension !== extension) throw new RequestError('This bill already has an immutable original. It cannot be replaced.', 409)
@@ -66,8 +79,12 @@ export async function resolveBillOriginalOperation(request: IncomingMessage, con
       return await confirm(saved)
     } finally {
       // Never delete an attached object, even after an ambiguous commit acknowledgement.
-      // At most this key plus three old journal entries; unavailable cleanup remains recorded.
-      try { await cleanup(reference) } catch { /* exact private recovery intent retained */ }
+      // Only completed attempts are eligible, regardless of age. At most this key plus three old intents.
+      // A crashed in-flight intent remains private for explicit recovery; age alone never proves completion.
+      try {
+        await db.query('UPDATE bill_original_cleanup SET ready_at = CURRENT_TIMESTAMP WHERE reference = ?', [reference])
+        await cleanup(reference)
+      } catch { /* unconfirmed completion/cleanup keeps its exact private recovery intent */ }
       try {
         const stale = await db.query("SELECT reference FROM bill_original_cleanup WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '1 hour' ORDER BY id LIMIT 3")
         for (const row of stale.rows) { try { await cleanup(String(row.reference)) } catch { /* retain intent */ } }

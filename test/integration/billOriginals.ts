@@ -121,7 +121,7 @@ test('migration10 upgrades released9 transactionally with private original ACL R
   await d.db.exec('ALTER TABLE schema_migrations DROP CONSTRAINT reject10')
   await upgradePostgresDatabase(d.db);await upgradePostgresDatabase(d.db)
   assert.deepEqual((await d.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map(r=>r.version),[2,3,4,5,6,7,8,9,10])
-  await d.db.exec("INSERT INTO vehicles(registration_number,vehicle_type,owner) VALUES('MIG18','Van','Owner'); INSERT INTO maintenance_bills(vehicle_id,request_id,request_payload,maintenance_date,description,currency,invoice_total,entry_actor) SELECT id,'migration18','{}','2025-01-01','Original','SEK',1,'trusted' FROM vehicles; INSERT INTO bill_originals(bill_id,reference,extension,sha256,byte_length,entry_actor) SELECT id,'bill-original-aaaaaaaa.pdf','.pdf',repeat('a',64),1,'trusted' FROM maintenance_bills; INSERT INTO bill_original_cleanup(reference) VALUES('bill-original-bbbbbbbb.pdf')")
+  await d.db.exec("INSERT INTO vehicles(registration_number,vehicle_type,owner) VALUES('MIG18','Van','Owner'); INSERT INTO maintenance_bills(vehicle_id,request_id,request_payload,maintenance_date,description,currency,invoice_total,entry_actor) SELECT id,'migration18','{}','2025-01-01','Original','SEK',1,'trusted' FROM vehicles; INSERT INTO bill_originals(bill_id,reference,extension,sha256,byte_length,entry_actor) SELECT id,'bill-original-aaaaaaaa.pdf','.pdf',repeat('a',64),1,'trusted' FROM maintenance_bills; INSERT INTO bill_original_cleanup(reference,bill_id) SELECT 'bill-original-bbbbbbbb.pdf',id FROM maintenance_bills")
   for(const table of ['bill_originals' ,'bill_original_cleanup']) {
    assert.equal((await d.db.queryOne('SELECT relrowsecurity AS rls FROM pg_class WHERE oid=?::regclass',[table]))?.rls,true,'original tables require deliberate RLS')
    for(const role of ['anon','authenticated']) assert.equal((await d.db.queryOne("SELECT has_table_privilege(?,?,'SELECT,INSERT,UPDATE,DELETE') AS allowed",[role,`${d.schema}.${table}`]))?.allowed,false,'original table client ACL must be revoked')
@@ -160,4 +160,32 @@ test('original HTTP slow provider does not hold bill locks while invoice correct
   assert.equal(saved.bills[0].description,'Corrected during upload');assert.equal(saved.bills[0].original.invoiceTotal,'1250.00');assert.equal(saved.lifetimeTotal,'750.00')
   assert.equal((await r.read<BillOriginalContent>(path)).dataBase64,pdf.toString('base64'))
  }finally{release();try{await uploading;await editing}finally{await r.cleanup()}}
+})
+
+test('original HTTP cleanup preserves an aged upload whose real provider response is still in flight', { timeout: 90000 }, async () => {
+ let release!:()=>void,reached!:()=>void,held=false,reference=''
+ const gate=new Promise<void>(r=>{release=r}),entered=new Promise<void>(r=>{reached=r})
+ const storageFetch:typeof fetch=async(input,init)=>{
+  const url=String(input instanceof Request?input.url:input)
+  const hold=!held&&init?.method==='POST'&&url.includes('/object/photos/bill-original-')
+  if(hold){held=true;reference=new URL(url).pathname.split('/').at(-1)!}
+  const response=await fetch(input,init)
+  // Preserve the actual provider result and bytes; delay only its delivery to the application.
+  if(hold){reached();await gate}
+  return response
+ }
+ const r=await maintenanceFixture({storageFetch})
+ let first:Promise<Response>|undefined
+ try{
+  const {v,path}=await bill(r)
+  const secondBill=await r.create<MaintenanceHistory>(`/v1/vehicles/${v.id}/maintenance`,billInput({description:'Second original'}))
+  const secondPath=`/v1/vehicles/${v.id}/maintenance/${secondBill.bills.at(-1)!.id}/original`
+  first=r.request(path,'POST',upload());await entered
+  // An old creation time alone must never authorize sweeping an active provider operation.
+  await r.database.db.query("UPDATE bill_original_cleanup SET created_at=CURRENT_TIMESTAMP-INTERVAL '2 hours' WHERE reference=?",[reference])
+  assert.equal((await r.request(secondPath,'POST',upload(png,'.png'))).status,201)
+  release();assert.equal((await first).status,201,'in-flight original must survive another request old-intent cleanup')
+  assert.equal((await r.read<BillOriginalContent>(path)).dataBase64,pdf.toString('base64'),'aged active upload must retain its exact original PDF bytes')
+  assert.equal((await r.read<BillOriginalContent>(secondPath)).dataBase64,png.toString('base64'))
+ }finally{release();try{await first}finally{await r.cleanup()}}
 })
