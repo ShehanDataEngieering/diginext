@@ -28,3 +28,5 @@ release*.zip
 
 # Generated test evidence and private fixture ownership records
 /output/testing/
+
+phone-dist/

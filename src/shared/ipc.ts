@@ -261,6 +261,14 @@ export interface UnitMovementBatchInput extends Omit<UnitAssignmentInput, 'expec
   sources: { unitId: number; expectedRevision: number; fromProjectId: number | null }[]
 }
 
+/** Narrow website assignment; metadata is preserved from the locked current unit. */
+export interface PhoneAssignmentInput {
+  serialId: string
+  toProjectId: number
+  movement: UnitAssignmentInput
+  optionalPhotoRef: string | null
+}
+
 export interface MoveUnitsInput {
   movement?: UnitMovementBatchInput
   unitIds: number[]
