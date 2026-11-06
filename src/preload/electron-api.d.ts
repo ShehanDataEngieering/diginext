@@ -1,6 +1,6 @@
 import type {
   BillOriginal, BillOriginalContent,
-  MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
+  BillContextSelectionInput, BillContextHistory, MaintenanceInput, MaintenanceHistory, MaintenanceEditInput,
   AppUser,
   BackupInfo,
   CreateUserInput,
@@ -59,6 +59,8 @@ interface Api {
     read: (v: number, b: number) => Promise<BillOriginalContent | null>
   }
   maintenance: {
+    selectContext: (id: number, billId: number, input: BillContextSelectionInput) => Promise<BillContextHistory>
+    context: (id: number) => Promise<BillContextHistory>
     edit: (id: number, billId: number, input: MaintenanceEditInput) => Promise<MaintenanceHistory>
     history: (id: number) => Promise<MaintenanceHistory>
     create: (id: number, input: MaintenanceInput) => Promise<MaintenanceHistory>

@@ -26,6 +26,8 @@ export const IPC_CHANNELS = {
   maintenanceHistory: 'maintenance:history',
   maintenanceCreate: 'maintenance:create',
   maintenanceEdit: 'maintenance:edit',
+  billContextHistory: 'bill-context:history',
+  billContextSelect: 'bill-context:select',
   vehiclesList: 'vehicles:list',
   vehiclesCreate: 'vehicles:create',
   vehiclesGet: 'vehicles:get',
@@ -607,3 +609,36 @@ export interface MaintenanceHistory {
 export const BILL_ORIGINAL_MIME: Record<string, string> = { ...PHOTO_MIME_BY_EXTENSION, '.pdf': 'application/pdf' }
 export interface BillOriginal { extension: string; sha256: string; byteLength: number; entryActor: string; entryTime: string }
 export interface BillOriginalContent extends BillOriginal { dataBase64: string }
+export interface BillContext {
+  bill: MaintenanceBill
+  status: 'MATCHED' | 'AMBIGUOUS' | 'UNKNOWN' | 'UNMATCHED' | 'UNRESOLVED'
+  stayId: number | null
+  candidates: VehicleStay[]
+  revision: number
+  events: BillContextEvent[]
+}
+export interface BillContextEvent {
+  revision: number
+  status: 'SELECTED' | 'UNRESOLVED'
+  stay: VehicleStay
+  billRevision: number
+  movementRevision: number
+  reason: string
+  entryActor: string
+  entryTime: string
+}
+export interface BillContextSelectionInput {
+  requestId: string
+  expectedBillRevision: number
+  expectedMovementRevision: number
+  expectedContextRevision: number
+  stayId: number
+  reason: string
+}
+export interface BillContextHistory {
+  vehicleId: number
+  movementRevision: number
+  bills: BillContext[]
+  stays: (VehicleStay & { bills: MaintenanceBill[]; total: string })[]
+  projectTotals: { projectId: number; projectName: string; total: string }[]
+}

@@ -37,6 +37,6 @@ test('native startup upgrades a released inventory and preserves it across a ful
     const after = await restartedPage.evaluate(() => window.api.itemUnits.list())
     assert.deepEqual(after, before)
     assert.deepEqual(await restartedPage.evaluate(() => window.api.transfers.list()), transfers)
-    assert.deepEqual((await desktop.database.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    assert.deepEqual((await desktop.database.db.query('SELECT version FROM schema_migrations ORDER BY version')).rows.map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
   } catch (error) { throw desktop.redact(error) } finally { await desktop.cleanup() }
 })

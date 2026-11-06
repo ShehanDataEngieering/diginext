@@ -5,6 +5,7 @@ import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { Sheet, SheetHeader, SheetTitle, SheetBody, SheetFooter, SheetContent } from './ui/sheet'
 import { operationErrorMessage } from '@/lib/errors'
+import { HistoricalBillContext } from './BillContext'
 
 export function StayHistory({ history, projectId, onCorrect }: { history: VehicleHistory; projectId?: number; onCorrect?: (m: VehicleMovement) => void }): React.JSX.Element {
   return <section aria-label="Project stays" className="rounded border p-4 space-y-3">
@@ -28,7 +29,7 @@ export function StayHistory({ history, projectId, onCorrect }: { history: Vehicl
   </section>
 }
 
-export function VehicleStays({ id }: { id: number }): React.JSX.Element {
+export function VehicleStays({ id, onSaved }: { id: number; onSaved?: () => void }): React.JSX.Element {
   const [history, setHistory] = useState<VehicleHistory | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +68,7 @@ export function VehicleStays({ id }: { id: number }): React.JSX.Element {
     try {
       const saved = correcting ? await window.api.vehicles.correct(id, { requestId: form.requestId, expectedRevision: form.expectedRevision,
         movementId: correcting.id, replacement: voiding ? null : form, reason: correctionReason }) : await window.api.vehicles.move(id, form)
-      if (version === generation.current) { setHistory(saved); setForm(null) }
+      if (version === generation.current) { setHistory(saved); setForm(null); onSaved?.() }
     }
     catch (e) { if (version === generation.current) setError(operationErrorMessage(e)) }
     finally { if (version === generation.current) setSaving(false) }
@@ -104,13 +105,25 @@ export function VehicleStays({ id }: { id: number }): React.JSX.Element {
 export function ProjectVehicles({ id }: { id: number }): React.JSX.Element {
   const [rows, setRows] = useState<VehicleHistory[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  async function load(): Promise<void> { setError(null); try { setRows(await window.api.vehicles.byProject(id)) } catch (e) { setError(operationErrorMessage(e)) } }
-  useEffect(() => { void load() }, [id])
+  const [selected, setSelected] = useState<VehicleHistory['vehicle'] | null>(null)
+  const [contextRefresh, setContextRefresh] = useState(0)
+  const generation = useRef(0)
+  async function load(): Promise<void> {
+    const version = ++generation.current
+    setError(null)
+    try {
+      const saved = await window.api.vehicles.byProject(id)
+      if (version !== generation.current) return
+      setRows(saved); setContextRefresh(n => n + 1)
+    } catch (e) { if (version === generation.current) setError(operationErrorMessage(e)) }
+  }
+  useEffect(() => { void load(); return () => { generation.current++ } }, [id])
   return <section aria-label="Project vehicles" className="space-y-4 border p-4"><h3>Project vehicles</h3><Button variant="outline" onClick={load}>Refresh project vehicles</Button>
     {error ? <><p role="alert">{error}</p><Button onClick={load}>Retry project vehicles</Button></> : rows === null ? <p>Loading vehicles…</p> : <>
       <h4>Currently assigned vehicles</h4>{rows.filter((h) => h.currentProjectId === id).map((h) => <p key={h.vehicle.id}>{h.vehicle.registrationNumber}</p>)}
       {!rows.some((h) => h.currentProjectId === id) && <p>No vehicles currently assigned.</p>}
-      {rows.map((h) => <div key={h.vehicle.id}><h4>{h.vehicle.registrationNumber}</h4><StayHistory history={h} projectId={id} /></div>)}
+      {rows.map((h) => <div key={h.vehicle.id}><h4>{h.vehicle.registrationNumber}</h4><StayHistory history={h} projectId={id} /><Button variant="outline" onClick={() => setSelected(h.vehicle)}>Bill context for {h.vehicle.registrationNumber}</Button></div>)}
+      {selected && <div><h4>Bill context · {selected.registrationNumber}</h4><HistoricalBillContext key={selected.id} vehicleId={selected.id} projectId={id} refresh={contextRefresh} /></div>}
     </>}
   </section>
 }
