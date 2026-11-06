@@ -5,6 +5,8 @@
 **Proposed triage:** needs-info; blocking edges determine whether work may start.
 **Coverage:** User stories 22, 23, 24, 25, 26, 27; Interview Q13, Q14, Q15, Q16, Q17.
 
+**Current implementation gate:** After the checked completion/history checkpoint, the coordinator [separated record implementation from outbound delivery setup](../../implementation/reminder-release-gates.md). Ticket 30 may now implement its local record workflow using the confirmed authority/protection/history policies. Earlier checkpoint statements that Ticket 30 was unreleased describe those checkpoints. Ticket 29 remains OPEN, with unchanged decision criteria and no real mail authorization; sender setup, private recipients and actual chosen-provider qualification still gate outbound delivery.
+
 ## What to build
 
 Record the configuration and authority needed to send insurance/inspection reminders and maintain their deadlines. This checkpoint records actual answers without implementing reminders or releasing Ticket 30.

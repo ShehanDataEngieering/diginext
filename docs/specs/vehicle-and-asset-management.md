@@ -1,5 +1,7 @@
 # Vehicle, scanning and valuable-equipment management
 
+Current implementation sequencing: the coordinator's [reminder release-gate refinement](../implementation/reminder-release-gates.md) permits Ticket 30 record-only work using confirmed authority, account-protection and completion/history policies. Ticket 29 remains OPEN for actual sender/integration setup, private recipients and chosen-provider delivery qualification. Earlier partial-checkpoint statements that Ticket 30 was unreleased describe those checkpoints; no outbound setup or software acceptance is implied by this refinement.
+
 Status: agreed product scope with explicit open decisions, 4 November 2026. Terms follow the [Diginext glossary](../../GLOSSARY.md). Testing follows the [confirmed strategy](testing-strategy.md). The [review context](../review-context.md) records existing defects and prerequisites, not completed fixes.
 
 ## Problem Statement

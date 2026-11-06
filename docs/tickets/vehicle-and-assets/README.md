@@ -2,6 +2,8 @@
 
 **Status:** Local implementation in progress, 6 November 2026. No GitHub issues or labels have been created.
 
+**Current reminder frontier:** The completion/history policy checkpoint is checked-integrated at `702a31e`. Under the coordinator's [explicit dependency refinement](../../implementation/reminder-release-gates.md), Ticket 30 is released for isolated record-only implementation because Ticket 14 and Ticket 29's authority/protection/history policy subset are satisfied. Ticket 29 stays OPEN; unavailable sender setup, private recipient provisioning and actual chosen-provider delivery qualification remain outbound-delivery blockers for Ticket 31 and final release. Earlier checkpoint statements about Ticket 30 being unreleased are historical. All original software criteria remain unchecked; the checked count is still **19/33**.
+
 Prepared from the [feature specification](../../specs/vehicle-and-asset-management.md), [domain glossary](../../../GLOSSARY.md), [testing strategy](../../specs/testing-strategy.md) and [code-review context](../../review-context.md). Implementation is authorised locally. Deployment and tracker publication are outside this request.
 
 **Proposed tracker:** GitHub Issues in `ShehanDataEngieering/diginext` (a public repository). Issue bodies are self-contained and exclude private transcripts, environment values and recipient configuration.
@@ -100,10 +102,10 @@ Use native GitHub blocking edges if available, with explicit blocking references
    **Blocked by:** No prerequisite ticket; remaining actual reminder/setup decisions. **Delivers:** Separate Avishka-appointed maintainer authority, protected-account lifecycle and Europe/Stockholm civil 08:00 daily checks including DST. First overdue is deadline +1, then every 7 civil days at Stockholm 08:00. Missed-run/deadline-edit catch-up is one most urgent currently relevant reminder per outstanding deadline, with no backlog burst or obsolete old-deadline notices. Confirmed failures retry automatically; uncertain attempts are held for Avishka/explicit Reminder Maintainer review, with no automatic resend of that attempt. Sender/integration availability is “Neither is set up yet”; actual sender/provider setup, private recipients and actual chosen-provider delivery qualification remain open. Completion date and new insurance expiry/manually entered official inspection deadline are required together, with full prior history and reasoned audited corrections; that workflow question is resolved. Local capture-inbox tests are not actual Outlook acceptance; Ticket 30 is not released.
 
 30. **[Maintain vehicle insurance and official inspection deadlines](30-vehicle-insurance-and-inspection-records.md)**.
-   **Blocked by:** 14, 29. **Delivers:** Open a vehicle to view its insurance details and let authorized staff maintain policies and official next inspection dates.
+   **Blocked by:** None for local record implementation: 14 is checked and 29's record authority/protection/history policy subset is confirmed. **Readiness:** released to the existing isolated lane; software acceptance pending. Remaining 29 setup gates outbound delivery. **Delivers:** Open a vehicle to view its insurance details and let authorized staff maintain policies and official next inspection dates.
 
 31. **[Send hosted advance insurance and inspection reminders](31-hosted-advance-reminder-emails.md)**.
-   **Blocked by:** 30. **Delivers:** Deliver due insurance emails to Finance and inspection emails to Avishka even when all desktop apps and staff computers are off.
+   **Blocked by:** 30 and 29's actual sender/integration, private recipient and delivery setup. **Delivers:** Deliver due insurance emails to Finance and inspection emails to Avishka even when all desktop apps and staff computers are off.
 
 32. **[Repeat weekly overdue reminders until completion](32-overdue-reminders-and-completion.md)**.
    **Blocked by:** 31. **Delivers:** Keep outstanding insurance/inspection deadlines visible through weekly emails and stop the old deadline after authorized completion.

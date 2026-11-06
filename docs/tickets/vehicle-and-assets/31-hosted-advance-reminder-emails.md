@@ -27,3 +27,4 @@ Drive the hosted entry point with a controlled clock and real application persis
 ## Blocked by
 
 - 30 — Maintain vehicle insurance and official inspection deadlines.
+- 29 — Actual approved sender integration, private recipient provisioning and chosen-provider delivery qualification remain open. The [record-only release refinement](../../implementation/reminder-release-gates.md) does not waive this outbound-delivery gate or any acceptance criterion above.
