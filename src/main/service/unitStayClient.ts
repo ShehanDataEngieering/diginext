@@ -14,7 +14,7 @@ function isMovement(value: UnitMovement): boolean {
     (value.assignedBy === null || !!value.assignedBy && typeof value.assignedBy.name === 'string' &&
     (value.assignedBy.kind === 'name' || value.assignedBy.kind === 'account' && typeof value.assignedBy.accountId === 'string'))
 }
-function readHistory(value: unknown, id?: number): UnitHistory {
+export function readHistory(value: unknown, id?: number): UnitHistory {
   const history = value as UnitHistory
   const invalid = () => new Error('Inventory service returned invalid unit history. Refresh and try again.')
   if (!history || typeof history !== 'object' || typeof history.earlierHistoryUnknown !== 'boolean') throw invalid()

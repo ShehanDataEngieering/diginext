@@ -2,6 +2,12 @@
 // process (registers handlers) and the preload (invokes them) so the two
 // sides can't drift out of sync.
 export const IPC_CHANNELS = {
+  kitReviewersGet: 'kit-reviewers:get',
+  kitReviewersSet: 'kit-reviewers:set',
+  valuableChecklist: 'valuable:checklist',
+  valuableMove: 'valuable:move',
+  valuableList: 'valuable:list',
+  valuableSet: 'valuable:set',
   authVerifySession: 'auth:verify-session',
   authClearSession: 'auth:clear-session',
   authIsAdmin: 'auth:is-admin',
@@ -473,15 +479,17 @@ export interface HandoverItemInput {
 }
 
 export interface HandoverEvidence {
-  state: 'captured' | 'legacy'
+  state: 'captured' | 'legacy' | 'pending'
+  unavailablePhotoRefs?: string[]
   capturedAt: string | null
   units: {
     unitId: number
     original: ItemUnitWithDetails | null
     recovered: ItemUnitWithDetails | null
     entered: { serialId: string | null; auditDate: string | null; remarks: string | null } | null
-    // No checklist facts existed in this flow. Future captures may supply answers.
-    checklistAnswers: null
+    // Legacy captures have no checklist facts. New kit checks retain their complete immutable record.
+    checklistAnswers: KitCheck['answers'] | null
+    kitCheck?: KitCheck | null
   }[]
   photoLog: PhotoLogEntry[]
 }
@@ -642,3 +650,31 @@ export interface BillContextHistory {
   stays: (VehicleStay & { bills: MaintenanceBill[]; total: string })[]
   projectTotals: { projectId: number; projectName: string; total: string }[]
 }
+export interface ValuableUnit { history: UnitHistory; valuable: boolean; checklist: KitChecklist; checks: KitCheck[]; holds: KitHold[] }
+export interface ValuableDesignationInput { valuable: boolean; expectedRevision: number }
+
+export interface ProviderPrincipal { issuer: string; subject: string }
+
+export interface KitCapabilities { canAppoint: boolean; canReview: boolean; reviewers: ProviderPrincipal[] }
+export interface KitReviewerInput { requestId: string; subject: string; designated: boolean; reason: string }
+
+export type KitComponentStatus = 'present' | 'missing' | 'damaged' | 'unchecked'
+export interface KitChecklist { version: number; components: string[] }
+export interface KitChecklistInput { expectedVersion: number; components: string[] }
+export interface KitCheckInput {
+  checklistVersion: number
+  photoRefs: string[]
+  overviewConfirmed: boolean
+  answers: { component: string; status: KitComponentStatus }[]
+  exceptionReason: string | null
+}
+export interface KitMoveInput { movement: UnitAssignmentInput; toProjectId: number | null; check: KitCheckInput }
+export interface KitCheck {
+  requestId: string; unitId: number; movement: UnitAssignmentInput; toProjectId: number | null
+  original: ItemUnitWithDetails; checklist: KitChecklist; photoRefs: string[]; overviewConfirmed: boolean
+  answers: { component: string; status: KitComponentStatus }[]; missingFacts: string[]; problems: string[]
+  submittedCheck?: KitCheckInput; unavailablePhotoRefs?: string[]; retiredPhotoRefs?: string[]
+  complete: boolean; exception: { reason: string; actor: string; principal: ProviderPrincipal; entryTime: string } | null
+  entryActor: string; entryPrincipal: ProviderPrincipal | null; entryTime: string
+}
+export interface KitHold { id: number; unitId: number; requestId: string; reasons: string[]; entryActor: string; entryTime: string }

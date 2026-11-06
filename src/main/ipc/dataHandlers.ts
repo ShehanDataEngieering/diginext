@@ -1,5 +1,11 @@
 import { openBillOriginal } from '../photos/billOriginalViewer'
 import { readBillOriginal, uploadBillOriginal } from '../service/billOriginalClient'
+import type { KitChecklistInput, KitMoveInput } from '../../shared/ipc'
+import { setKitChecklist, moveValuableUnit } from '../service/valuableClient'
+import type { KitReviewerInput } from '../../shared/ipc'
+import { getKitReviewers, setKitReviewer } from '../service/valuableClient'
+import { listValuableUnits, setValuableUnit } from '../service/valuableClient'
+import type { ValuableDesignationInput } from '../../shared/ipc'
 import { app, dialog, ipcMain } from 'electron'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -111,6 +117,12 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
   )
   handleProtected(IPC_CHANNELS.itemsDelete, ({ accessToken }, id: number) => deleteServiceItem(accessToken, id))
 
+  handleProtected(IPC_CHANNELS.kitReviewersGet, ({ accessToken }) => getKitReviewers(accessToken))
+  handleProtected(IPC_CHANNELS.kitReviewersSet, ({ accessToken }, input: KitReviewerInput) => setKitReviewer(accessToken, input))
+  handleProtected(IPC_CHANNELS.valuableChecklist, ({ accessToken }, id: number, input: KitChecklistInput) => setKitChecklist(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.valuableMove, ({ accessToken }, id: number, input: KitMoveInput) => moveValuableUnit(accessToken, id, input))
+  handleProtected(IPC_CHANNELS.valuableList, ({ accessToken }) => listValuableUnits(accessToken))
+  handleProtected(IPC_CHANNELS.valuableSet, ({ accessToken }, id: number, input: ValuableDesignationInput) => setValuableUnit(accessToken, id, input))
   handleProtected(IPC_CHANNELS.itemUnitsCorrect, ({ accessToken }, id: number, input: UnitCorrectionInput) => correctUnitHistory(accessToken, id, input))
   handleProtected(IPC_CHANNELS.itemUnitsHistory, ({ accessToken }, id: number) => unitHistory(accessToken, id))
   handleProtected(IPC_CHANNELS.itemUnitsByProject, ({ accessToken }, id: number) => projectUnitHistory(accessToken, id))

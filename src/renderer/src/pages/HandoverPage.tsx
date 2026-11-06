@@ -134,6 +134,7 @@ export function HandoverPage({
               <div>
               <p className="px-3 py-2 text-xs">{handover.evidence?.state === 'captured'
                 ? 'Original evidence captured at completion'
+                : handover.evidence?.state === 'pending' ? 'Physical return recorded · original evidence pending'
                 : 'Legacy: original evidence unavailable; identity and metadata recovered from current records'}</p>
               <table className="w-full border-collapse text-sm">
                 <thead className="bg-[#F5F5F7]">

@@ -21,12 +21,14 @@ function readItem(value: unknown, handoverId: number): HandoverItem {
 function readEvidence(value: unknown): Handover['evidence'] {
   if (!value || typeof value !== 'object') throw new Error(INVALID)
   const evidence = value as NonNullable<Handover['evidence']>
-  if (!['captured', 'legacy'].includes(evidence.state) || !nullableText(evidence.capturedAt) ||
-    (evidence.state === 'captured' ? !evidence.capturedAt : evidence.capturedAt !== null) ||
-    !Array.isArray(evidence.units) || !Array.isArray(evidence.photoLog)) throw new Error(INVALID)
+  if (!['captured', 'legacy', 'pending'].includes(evidence.state) || !nullableText(evidence.capturedAt) ||
+    (evidence.state !== 'legacy' ? !evidence.capturedAt : evidence.capturedAt !== null) ||
+    !Array.isArray(evidence.units) || !Array.isArray(evidence.photoLog) ||
+      evidence.unavailablePhotoRefs !== undefined && (!Array.isArray(evidence.unavailablePhotoRefs) || !evidence.unavailablePhotoRefs.every((r) => typeof r === 'string')) ||
+      evidence.state === 'pending' && !evidence.unavailablePhotoRefs?.length) throw new Error(INVALID)
   for (const entry of evidence.units) {
-    if (!entry || !id(entry.unitId) || entry.checklistAnswers !== null) throw new Error(INVALID)
-    if (evidence.state === 'captured') {
+    if (!entry || !id(entry.unitId) || entry.checklistAnswers !== null && (!Array.isArray(entry.checklistAnswers) || !entry.checklistAnswers.every((a) => a && typeof a.component === 'string' && ['present', 'missing', 'damaged', 'unchecked'].includes(a.status)))) throw new Error(INVALID)
+    if (evidence.state !== 'legacy') {
       const original = readUnit(entry.original)
       if (original.id !== entry.unitId || entry.recovered !== null || !entry.entered ||
         !nullableText(entry.entered.serialId) || !nullableText(entry.entered.auditDate) || !nullableText(entry.entered.remarks)) throw new Error(INVALID)
