@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
 import { BILL_ORIGINAL_MIME, MAX_PHOTO_BYTES, type BillOriginal } from '../shared/ipc'
-import { createPrivateObjectStore, type PrivateStorageConfig } from './privateObjects'
+import { createPrivateObjectStore, PrivateObjectUploadError, type PrivateStorageConfig } from './privateObjects'
 import { matchesImageFormat } from './photoRequest'
 import { readJson, readQueryId, RequestError } from './request'
 import type { ServiceOperation } from './operation'
@@ -65,10 +65,18 @@ export async function resolveBillOriginalOperation(request: IncomingMessage, con
       if (!retained || retained.length !== Number(row.byte_length) || digest(retained) !== sha256) throw new RequestError('The recorded original cannot be read intact. Try again or contact support.', 409)
       return original(row)
     }
+    // No upload has been submitted yet. Once submitted, only positive completion
+    // knowledge (or a definitive no-write rejection) can authorize cleanup.
+    let completionKnown = true
     try {
       const existing = await db.queryOne('SELECT * FROM bill_originals WHERE bill_id = ?', [billId])
       if (existing) { requireSame(existing); return await confirm(existing) }
-      await store.upload(reference, bytes, BILL_ORIGINAL_MIME[extension])
+      completionKnown = false
+      try { await store.upload(reference, bytes, BILL_ORIGINAL_MIME[extension]); completionKnown = true }
+      catch (error) {
+        if (error instanceof PrivateObjectUploadError && error.completion !== 'unconfirmed') completionKnown = true
+        throw error
+      }
       const saved = await db.transaction(async tx => {
         await tx.query('SELECT id FROM maintenance_bills WHERE id = ? FOR UPDATE', [billId])
         const prior = await tx.queryOne('SELECT * FROM bill_originals WHERE bill_id = ?', [billId])
@@ -79,12 +87,15 @@ export async function resolveBillOriginalOperation(request: IncomingMessage, con
       return await confirm(saved)
     } finally {
       // Never delete an attached object, even after an ambiguous commit acknowledgement.
-      // Only completed attempts are eligible, regardless of age. At most this key plus three old intents.
-      // A crashed in-flight intent remains private for explicit recovery; age alone never proves completion.
-      try {
-        await db.query('UPDATE bill_original_cleanup SET ready_at = CURRENT_TIMESTAMP WHERE reference = ?', [reference])
-        await cleanup(reference)
-      } catch { /* unconfirmed completion/cleanup keeps its exact private recovery intent */ }
+      // Promise settlement does not prove remote completion: an upload can land
+      // after its response connection fails. Keep that exact intent unconfirmed.
+      // At most this confirmed key plus three old intents; age never proves completion.
+      if (completionKnown) {
+        try {
+          await db.query('UPDATE bill_original_cleanup SET ready_at = CURRENT_TIMESTAMP WHERE reference = ?', [reference])
+          await cleanup(reference)
+        } catch { /* unconfirmed completion/cleanup keeps its exact private recovery intent */ }
+      }
       try {
         const stale = await db.query("SELECT reference FROM bill_original_cleanup WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '1 hour' ORDER BY id LIMIT 3")
         for (const row of stale.rows) { try { await cleanup(String(row.reference)) } catch { /* retain intent */ } }

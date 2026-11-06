@@ -73,7 +73,8 @@
     "test:mutation:workbooks": "node --import tsx test/mutation/workbookService.ts",
     "test:service:bill-originals": "node --import tsx --test test/integration/billOriginals.ts",
     "test:desktop:bill-originals": "node --import tsx --test test/e2e/billOriginals.ts",
-    "test:mutation:bill-originals": "node --import tsx test/mutation/billOriginals.ts"
+    "test:mutation:bill-originals": "node --import tsx test/mutation/billOriginals.ts",
+    "test:mutation:bill-original-recovery": "node --import tsx test/mutation/billOriginalRecovery.ts"
   },
   "author": "",
   "license": "UNLICENSED",
