@@ -73,6 +73,7 @@ _Avoid_: Project bill, because a Project supplies historical context rather than
 **Maintenance Bill Correction**: An edit to an existing Maintenance Bill with a required correction reason and full audit history retaining the original and all prior values, following existing verified actor and Entry Time audit conventions. The human confirmed “Edit it with a required reason and full audit history (recommended)” on 6 November 2026. The bill remains vehicle-owned, VAT-inclusive and counted once, separately from insurance; the effect of later historical Project Stay corrections on bill context remains undecided.
 
 **Maintenance Total**: The sum of VAT-inclusive Maintenance Bill amounts for the stated vehicle and period, separate from insurance premiums.
+For repeat visits to the same project, maintenance bills are grouped by each separate historical Project Stay with a combined project total across those stays. The human confirmed “Separate stays, plus a combined project total (recommended)” on 6 November 2026. Bills remain vehicle-owned; per-stay/project-context appearances do not duplicate the vehicle total, which counts each bill once. This presentation preserves the already-confirmed separate stays and Project Days arithmetic.
 
 **Insurance Policy**: A vehicle's insurance company, policy number, coverage dates and premium.
 
