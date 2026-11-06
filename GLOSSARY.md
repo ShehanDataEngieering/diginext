@@ -95,4 +95,4 @@ _Avoid_: Annual inspection date inferred only from vehicle age.
 
 **Advance Reminder**: An email sent before a stored insurance expiry or Inspection Deadline according to that vehicle's reminder schedule.
 
-**Overdue Reminder**: A weekly email that continues after an outstanding deadline until completion and the next deadline are recorded.
+**Overdue Reminder**: An email first scheduled for deadline +1 civil day, then every 7 civil days (deadline +1, +8, +15, and so on), at Europe/Stockholm civil 08:00 including DST, until authorized completion and the next deadline are recorded. The exact fourth human answer on 6 November 2026 was “First day after the deadline, then every 7 days (recommended)”. Missed-run/deadline-edit catch-up and any rephasing remain separate pending decisions; nominal slots do not decide them.
