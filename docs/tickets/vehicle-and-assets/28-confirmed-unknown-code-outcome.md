@@ -1,29 +1,32 @@
 # 28: Implement the client-confirmed unknown-code outcome
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Blocked — Ticket 27 decision-complete locally on 6 November 2026; Ticket 25 remains pending. No implementation or software acceptance.
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Proposed triage:** ready-for-agent only after Ticket 25 is complete; not released by the Q21 answer alone.
 **Coverage:** Interview Q21.
 
 ## What to build
 
-Make the mobile website follow the actual client answer when a scanned Serial/ID is absent from inventory.
+Implement only confirmed **A** when a scanned Serial/ID is absent from inventory: show **Asset not found**, skip and continue with the selected project preserved; registration stays on desktop. The actual client/team answer on 6 November 2026 was exactly **A confirmed: show “Asset not found”, skip and continue; register on desktop**; see [Ticket 27](27-client-q21-unknown-code-decision.md). This supersedes Shehan's earlier provisional A preference.
+
+B mobile registration is not selected. No mobile create form, registration fields/permissions, automatic ID minting or identity reservation belongs in this slice. This decision does not resolve Ticket 23's hardware/device/decoder/label inputs or establish browser compatibility.
 
 ## Acceptance criteria
 
-- [ ] Implement the recorded Q21 outcome; do not silently treat the provisional choice as approved.
-- [ ] If A is confirmed, show Asset not found, leave assignments unchanged, keep the selected project and allow the next scan; registration remains on desktop.
-- [ ] If B is confirmed, use the explicitly approved registration fields and permissions before creating a valid unit and applying normal assignment/condition checks; split additional scope if it no longer fits this slice.
+- [ ] Implement the actual client/team-confirmed A outcome recorded in Ticket 27.
+- [ ] Show Asset not found, leave assignments unchanged, keep the selected project and allow the next known-unit scan; registration remains on desktop.
+- [ ] Distinguish a successful lookup with no matching asset from transport, save and authentication failures; report failures accurately without false found results or successful writes.
 - [ ] Never attach an unknown code to an unrelated unit, create duplicate identities or report an assignment before a successful save.
-- [ ] Cover cancellation, failure and retry for the chosen branch without introducing unagreed offline sync.
+- [ ] Cover skip/continue, cancellation, failure and retry for A without introducing unagreed offline sync.
 - [ ] Use one failing behaviour test followed by the smallest working vertical slice; verify outcomes through the real UI/IPC/service path and disposable persistence where applicable.
 - [ ] Supply end-to-end results and a scoped mutation report for changed critical rules; resolve surviving or uncovered non-equivalent critical-rule mutants, classify timeouts separately and justify equivalent exclusions. Keep type checking and the bundle build green.
 
 ## Testing notes
 
-Add the first failing unknown-code end-to-end test only after Q21 is answered, then implement the chosen branch. Mutate accidental registration/assignment, lost project selection and false success.
+After Ticket 25 is complete and the coordinator releases this implementation, begin with one failing A unknown-code journey through the real mobile website/service path. Scan a known unit, an unknown code and another known unit with one selected project. Verify Asset not found for the unknown, no unknown registration/reservation or assignment change, retained project selection and successful continuation; known-unit success requires a real save. Exercise lookup/transport/authentication failures and save failure/retry separately, without converting them into not-found or success. Mutate accidental registration/assignment or ID creation, lost selection, false found/write and failure conflation. No software checks have been executed for this documentation release.
 
 ## Blocked by
 
 - 25 — Scan ordinary units from one mobile website.
-- 27 — Ask the client Q21 about unknown scanned codes.
+
+Satisfied decision prerequisite: 27 — actual client/team-confirmed A, decision-complete locally. Ticket 25 remains the implementation blocker; all criteria above remain unchecked.

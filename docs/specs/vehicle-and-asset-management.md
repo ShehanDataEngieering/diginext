@@ -73,7 +73,7 @@ Staff can mark individual units as valuable. A dedicated view shows their curren
 53. As a member of staff, I want completed handover exports to retain the relevant unit evidence after units have moved away, so that the exported handover remains useful.
 54. As a member of staff, I want the same assignment and review rules enforced from every entry point, so that desktop edits or imports cannot bypass controls that apply to scanning.
 
-Provisional Q21 story, pending client confirmation: As a site worker, I want an unknown code to show “Asset not found” and let me continue, so that known assets can still be scanned while new registrations remain on desktop. This behaviour is not yet a confirmed requirement.
+Confirmed Q21 story, 6 November 2026: As a site worker, I want an unknown code to show “Asset not found” and let me skip and continue with my selected project preserved, so that known assets can still be scanned while new registrations remain on desktop. The actual client/team confirmation supersedes Shehan’s earlier provisional A preference; see [Ticket 27](../tickets/vehicle-and-assets/27-client-q21-unknown-code-decision.md).
 
 ## Implementation Decisions
 
@@ -105,7 +105,7 @@ Provisional Q21 story, pending client confirmation: As a site worker, I want an 
 - The human confirmed **“Any signed-in staff member, with a reason”** for appending a correction to a completed valuable-kit check. Any verified signed-in staff member may append a reasoned correction with trusted actor/Entry Time, retaining original photos/checklist answers and all prior versions. Correction permission grants no reviewer appointment, exception approval or hold-release right, and never automatically clears a hold.
 - The human confirmed **“Keep indefinitely (recommended)”** for completed kit photos, checklists, reviewer decisions and corrections, including retired kits. Retain them indefinitely without automatic expiry or deletion of original history. These policies are recorded in [Ticket 20](../tickets/vehicle-and-assets/20-valuable-kit-review-decisions.md); this documentation records policy without software acceptance.
 - The human confirmed **“Only Avishka or the account owner (recommended)”** for resetting passwords, disabling or deleting Avishka’s and designated reviewers’ protected accounts. Restrict those operations to Avishka or the verified owner of the target protected account. Ordinary signed-in staff management of other accounts is unchanged; no global administrator policy is introduced. This narrow exception prevents account-management/password-reset bypass of reviewer appointment, exception approval and hold-release permissions.
-- Trusted reviewer authority binds to verified provider issuer plus immutable subject, never user_metadata, display names, isAdmin flags, adminEmails or name/email recreation. Fail closed if the trusted runtime principal is not configured. The coordinator’s private configuration confirmation records exactly one existing live account matched through GET-only lookup, with issuer/subject retained outside the repository. Production identity must never be used for automated tests; future implementation uses uniquely owned real disposable account/issuer/subject fixtures. All seven policy answers and identity confirmation are recorded: Ticket 20 is decision-complete locally, Ticket 21 is ready with implementation criteria unchecked, and the local count across lanes is 18/33. Checked root remains 17/33 pending coordinator integration. No production account, role or configuration is changed by this documentation.
+- Trusted reviewer authority binds to verified provider issuer plus immutable subject, never user_metadata, display names, isAdmin flags, adminEmails or name/email recreation. Fail closed if the trusted runtime principal is not configured. The coordinator’s private configuration confirmation records exactly one existing live account matched through GET-only lookup, with issuer/subject retained outside the repository. Production identity must never be used for automated tests; future implementation uses uniquely owned real disposable account/issuer/subject fixtures. At the Ticket 20 decision checkpoint, all seven policy answers and identity confirmation were recorded: Ticket 20 was decision-complete locally, Ticket 21 was ready with implementation criteria unchecked, and the local count across lanes was 18/33 versus checked root 17/33 pending coordinator integration. Ticket 20 has since been integrated; current Q21 readiness is recorded below and in the queue. No production account, role or configuration is changed by this documentation.
 
 ### Architecture and engineering proposals
 
@@ -125,9 +125,17 @@ These proposals make the confirmed behaviour implementable; they are not claims 
 - Generate labels through the existing desktop export/print conventions without introducing the banned native save dialog. Printer dimensions, supported scanner input and code formats need actual hardware confirmation.
 - Track reminder delivery outcomes so failed attempts and completed sends can be distinguished. The delivery provider, retries, overdue anchor, catch-up after downtime and behaviour after deadline edits require explicit implementation decisions before sending real mail.
 
-### Behaviour that needs a decision before implementation
+### Confirmed Q21 unknown-code policy — 6 November 2026
 
-- Q21 unknown-code handling requires the client/team answer. Carry the skip-and-continue behaviour only as a provisional branch; mobile asset registration is not part of the confirmed scope.
+Asked “What has the client/team confirmed for scanning an unknown code? Your earlier preference was provisional, so I need the actual confirmed policy.”, the human answered exactly:
+
+> A confirmed: show “Asset not found”, skip and continue; register on desktop
+
+This is actual client/team confirmation of A. Shehan's earlier A preference was provisional and not client approval; it is now superseded. On a successful lookup with no matching Serial/ID, show **Asset not found**, leave assignments unchanged, skip and continue project-first repeated scanning with the selected project preserved. New-asset registration stays on **desktop**. Do not create/register an unknown asset on the phone, show a mobile create form, add registration fields/permissions, mint automatic IDs or reserve identities. B mobile registration is not selected.
+
+Keep an actual unknown lookup distinct from transport, save and authentication failures: failures remain visible, without false found results or successful writes. Known-unit success still requires a completed assignment/evidence save and applicable transfer/condition checks.
+
+[Ticket 27](../tickets/vehicle-and-assets/27-client-q21-unknown-code-decision.md) is decision-complete; [Ticket 28](../tickets/vehicle-and-assets/28-confirmed-unknown-code-outcome.md) implements only A and remains blocked by pending Ticket 25, with all software criteria unchecked. Known-asset, vehicle and reminder work must not wait for Ticket 27. This answer does not close Ticket 23 or select hardware, additional decoder formats, label layout, minimum versions or universal Chrome/phone compatibility. Local completion is 19/33 across lanes; checked root at supplied base `9782f4e9c93968d75d282646ea0956a6aa83fd6f` is 18/33 until coordinator integration. This records a decision, not software acceptance.
 
 ## Testing Decisions
 
@@ -162,13 +170,15 @@ Acceptance examples to implement as vertical slices:
 | A name/email is recreated or user-editable metadata claims reviewer status | No reviewer authority is granted; authorization requires verified issuer plus immutable subject and fails closed without trusted configuration. |
 | A worker scans a unit held by another project | The current project is shown; cancellation leaves it unchanged; confirmation with required evidence creates one transfer. |
 | A save fails or the same completion request is retried | Failure is visible, no false success appears, and a retry does not create duplicate completed movements. |
+| A successful lookup finds no asset during project-first repeated scanning | Show Asset not found; skip and scan the next known unit with the same project selected. No unknown asset, ID reservation or assignment is created; registration stays on desktop. |
+| A lookup, authentication or save request fails | Report that failure accurately, without treating it as an unknown lookup, a found asset or a successful write. |
 | A printed QR label is decoded on a supported phone or desktop scanner | It resolves the existing Serial/ID; readable text matches that identity. |
 | All desktop apps are closed and an insurance/inspection reminder becomes due | The hosted process sends to the correct configured recipients according to the stored deadline and schedule. |
 | A renewal/inspection is outstanding, then completion and the next deadline are saved | Weekly overdue reminders continue while outstanding; the old deadline stops generating mail after completion. |
 | An anonymous caller or an undesignated staff member requests a protected action | The trusted boundary rejects the request without committing the action or exposing protected data. |
 | Serial search and project filter are combined | The returned units/history match both criteria, rather than ignoring the serial. |
 
-Exact unknown-code acceptance remains blocked on Q21. Add tests for its confirmed answer when the client supplies it.
+Unknown-code policy A is confirmed in Ticket 27. Ticket 28 software acceptance remains pending Ticket 25 and its own real UI/service/persistence checks; this documentation supplies no test results.
 
 ## Out of Scope
 
@@ -178,23 +188,23 @@ Exact unknown-code acceptance remains blocked on Q21. Add tests for its confirme
 - Automatic legal inspection-date calculation from vehicle age.
 - Offline scanning/synchronisation, handheld-to-phone scanner connections, and quantity-entry scanning or automatic identifiers for all quantity-only equipment.
 - Separate native iOS/Android app packages and mandatory app-store distribution for this scanning phase.
-- Mobile registration of unknown assets unless Q21 is explicitly resolved in favour of adding it.
+- Mobile registration of unknown assets: Q21 confirms A, with registration on desktop; B is not selected.
 - Mandatory individual photographs of every kit component.
 - Replacing all existing inventory, import or export workflows, or declaring historical gaps complete without evidence.
 - Selecting a paid database plan, buying scanners/printers, deploying services or sending real reminder emails merely by accepting this specification.
 
 ## Further Notes
 
-All 30 interview questions have recorded answers; Q21 is the sole provisional interview choice. It must be raised with the client/team before unknown-code behaviour is finalised. Other open items below concern setup and implementation and do not erase the confirmed product scope.
+All 30 interview questions now have confirmed answers. Q21 received actual client/team confirmation of A on 6 November 2026, superseding Shehan’s earlier provisional preference. No further Q21 question is required. Other open items below concern setup and implementation and do not erase the confirmed product scope.
 
 | Area | Still needed |
 | --- | --- |
 | Vehicle setup | Initial vehicle/history import. Maintenance monetary entries are SEK only; ambiguous same-day bill context uses staff selection of a matching historical Project Stay; maintenance-bill edits require a reason and full audit history retaining original/prior values; repeat-visit bills are grouped by separate stays with a combined project total. Invalidated stay/date context becomes unresolved and requires explicit audited reselection retaining previous selection/history. Tickets 11 and 16 are decision-complete; the remaining initial setup item does not reopen their decisions. |
-| Scanning | Ticket 23 is open with partial answers: scanner and printer/label dimensions are undecided; ordinary-phone Google-browser use is an intended, untested target. Preserve Android Chrome/iPhone Safari acceptance plus Chrome on iPhone where available. Still needed: representative models/versions/minimum tested versions and physical access, actual camera/decoder and print/scan acceptance, scanner connection/input behaviour/additional barcode formats/terminators, printer/label dimensions/layout, web framework/hosting, repeated/retired code messaging and the return/onward-handover interaction. Q21 remains separate in Ticket 27; Tickets 24/25 are not finally released by these answers. |
+| Scanning | Ticket 23 is open with partial answers: scanner and printer/label dimensions are undecided; ordinary-phone Google-browser use is an intended, untested target. Preserve Android Chrome/iPhone Safari acceptance plus Chrome on iPhone where available. Still needed: representative models/versions/minimum tested versions and physical access, actual camera/decoder and print/scan acceptance, scanner connection/input behaviour/additional barcode formats/terminators, printer/label dimensions/layout, web framework/hosting, repeated/retired code messaging and the return/onward-handover interaction. Q21 is decision-complete separately in Ticket 27 with A selected; Ticket 28 remains blocked by Ticket 25. Tickets 24/25 are not finally released by the hardware answers. |
 | Condition review | Ticket 20 is decision-complete: seven confirmed policies plus the coordinator’s private configuration confirmation of 6 November 2026. No remaining Ticket 20 decision blockers; implementation and checked coordinator integration are separate, with no raw identity published. |
 | Reminders | Sender and Outlook integration, Finance/Avishka recipient addresses, staff designation, settings permissions, completion/history workflow, retry and duplicate rules, overdue anchor and downtime catch-up. |
 | Delivery | Private service boundary, database exposure/grants, migration rollout, staging/test credentials, end-to-end tools and device coverage, mutation runner and agreed score/reporting policy. |
 
 The source meeting, insurance screenshot and interview are linked from the [specification index](README.md). The existing review did not have this specification when it assessed the code. Treat its findings as starting conditions, not as a verdict on implementation of these new requirements.
 
-Follow-up on 4 November 2026: the user preferred a website for phone scanning to avoid maintaining separate native packages. This refines delivery of the existing scanning scope; Q21 remains pending. Browser implementation references: [camera permission and secure contexts](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) and [BarcodeDetector availability](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector).
+Follow-up on 4 November 2026: the user preferred a website for phone scanning to avoid maintaining separate native packages. This refined delivery of the existing scanning scope; at that time Q21 was pending. Its actual client/team confirmation on 6 November 2026 is recorded above. Browser implementation references: [camera permission and secure contexts](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) and [BarcodeDetector availability](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector).
