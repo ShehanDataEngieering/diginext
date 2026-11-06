@@ -2,6 +2,8 @@
 
 **Status:** Local implementation in progress, 6 November 2026. No GitHub issues or labels have been created.
 
+**Current phone frontier:** The coordinator [released bounded Ticket 25 software work](../../implementation/phone-release-gates.md) using the confirmed QR/website/service contract while Ticket 23 remains OPEN. Tickets 10/12 are checked. Final Ticket 25 acceptance still requires agreed formats, representative devices/versions, actual iPhone Safari and Android Chrome HTTPS camera checks, and checked Ticket 21 safety in the combined application. Ticket 24 hardware and Ticket 33 physical acceptance are unchanged; this sequencing change adds no completion to the checked **21/33** count.
+
 **Current reminder frontier:** The completion/history policy checkpoint is checked-integrated at `702a31e`. Under the coordinator's [explicit dependency refinement](../../implementation/reminder-release-gates.md), Ticket 30 is released for isolated record-only implementation because Ticket 14 and Ticket 29's authority/protection/history policy subset are satisfied. Ticket 29 stays OPEN; unavailable sender setup, private recipient provisioning and actual chosen-provider delivery qualification remain outbound-delivery blockers for Ticket 31 and final release. Earlier checkpoint statements about Ticket 30 being unreleased are historical. Its original software criteria remain unchecked; this dependency refinement added no completion to the then-checked 19/33 count. The current checked count appears below.
 
 Prepared from the [feature specification](../../specs/vehicle-and-asset-management.md), [domain glossary](../../../GLOSSARY.md), [testing strategy](../../specs/testing-strategy.md) and [code-review context](../../review-context.md). Implementation is authorised locally. Deployment and tracker publication are outside this request.
@@ -87,7 +89,7 @@ Use native GitHub blocking edges if available, with explicit blocking references
    **Blocked by:** 10, 21, 23. **Delivers:** Print a readable QR label for an existing unit and use a desktop scanner to assign successive units to a selected project.
 
 25. **[Scan ordinary units from one mobile website](25-phone-sign-in-and-known-unit-scanning.md)**.
-   **Blocked by:** 10, 12, 23. **Delivers:** Open one signed-in mobile website on Android or iPhone to select a project, scan known ordinary assets and save assignments online.
+   **Local readiness:** bounded software implementation released; 10/12 checked and existing QR/website/service requirements confirmed. **Final acceptance blocked by:** 23 device/format/access inputs and physical camera checks, plus checked 21 composition for trusted valuable/hold enforcement. **Delivers:** Open one signed-in mobile website on Android or iPhone to select a project, scan known ordinary assets and save assignments online.
 
 26. **[Capture valuable-kit evidence in the mobile website](26-phone-valuable-kit-evidence.md)**.
    **Blocked by:** 21, 25. **Delivers:** Use the mobile website to scan valuable units and capture required condition photos/checklists for assignment, transfer and return.

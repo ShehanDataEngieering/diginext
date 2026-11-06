@@ -1,6 +1,6 @@
 # 25: Scan ordinary units from one mobile website
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Bounded local software implementation released, 6 November 2026; final composition and physical-phone acceptance pending.
 **Type:** Implementation.
 **Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
 **Coverage:** User stories 28, 29, 30, 31, 34, 35, 36, 37, 38, 42; Interview Q1, Q2, Q3, Q18, Q19, Q20, Q23, Q26, Q27.
@@ -8,6 +8,8 @@
 ## What to build
 
 Open one signed-in mobile website on Android or iPhone to select a project, scan known ordinary assets and save assignments online.
+
+The coordinator's [phone release gates](../../implementation/phone-release-gates.md) permit local implementation of the confirmed website/QR behavior while Ticket 23 stays OPEN. This is preliminary software work, not final release or camera/hardware acceptance. Preserve every acceptance criterion below; controlled browser fixtures do not substitute for actual iPhone Safari and Android Chrome checks. Align checked Ticket 21 before final combined qualification so valuable checks and holds cannot be bypassed.
 
 ## Acceptance criteria
 
@@ -27,6 +29,7 @@ Automate the real mobile website/service/persistence known-code journey with con
 
 ## Blocked by
 
-- 10 — Search Item Units and transfers by Serial/ID.
-- 12 — Record every Item Unit move as a dated Project Stay.
-- 23 — Confirm scanner formats, connections and QR label layout.
+- 10 — Search Item Units and transfers by Serial/ID (checked complete).
+- 12 — Record every Item Unit move as a dated Project Stay (checked complete).
+- 23 — Actual formats, representative devices/versions and acceptance access remain open final-acceptance blockers; they do not prevent the explicitly bounded local software work above.
+- Checked Ticket 21 composition is required before final combined qualification of valuable-unit and hold enforcement. Ticket 26 still owns valuable mobile evidence capture.
