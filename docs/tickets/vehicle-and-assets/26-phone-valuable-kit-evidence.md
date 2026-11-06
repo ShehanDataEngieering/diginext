@@ -11,6 +11,8 @@ Use the mobile website to scan valuable units and capture required condition pho
 
 The coordinator [permits bounded software work](../../implementation/phone-release-gates.md) from checked21 and checked25 local composition. No target-device, hosting or final acceptance is inferred, and all original criteria remain unchecked.
 
+The [bounded local software record](../../implementation/ticket-26-local-software.md) describes the website implementation, real disposable qualification and remaining physical/hosting gates. It does not complete this ticket or its Ticket 25 dependency.
+
 ## Acceptance criteria
 
 - [ ] Use the agreed handover/return interaction and checklist definitions; require at least one clear overview photo and completed component checks for valuable movements.

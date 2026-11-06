@@ -12,11 +12,11 @@ import { unitStayFixture } from './unitStays'
  * Browser never receives the service/admin environment. TLS trust bypass is
  * confined to this owned Chromium context and its ephemeral loopback certificate.
  */
-export async function phoneFixture(options: { afterResponse?: (path: string, status: number) => Promise<void>; beforeBrowser?: (directory: string, owned: { authManifest: string }) => Promise<void> } = {}) {
+export async function phoneFixture(options: { kitOwner?: boolean; afterResponse?: (path: string, status: number) => Promise<void>; beforeBrowser?: (directory: string, owned: { authManifest: string }) => Promise<void> } = {}) {
   const values = loadTestEnvironment() // before cert/profile/build/provider effects
   const directory = mkdtempSync(join(tmpdir(), 'diginext-phone25-'))
   let f: Awaited<ReturnType<typeof unitStayFixture>>
-  try { f = await unitStayFixture() } catch { rmSync(directory, { recursive: true, force: true }); throw new Error('Owned Auth/database precondition failed; no feature result.') }
+  try { f = await unitStayFixture(undefined, undefined, undefined, undefined, options.kitOwner) } catch { rmSync(directory, { recursive: true, force: true }); throw new Error('Owned Auth/database precondition failed; no feature result.') }
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
   let https: ReturnType<typeof createServer> | undefined
     const redact = (error: unknown) => {

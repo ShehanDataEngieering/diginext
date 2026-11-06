@@ -3,10 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { createTestDatabase } from './database'
 import { createTestAccount, signInTestAccount } from './authAccount'
 import { startTestService } from './service'
+import { loadTestEnvironment } from './environment'
 import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
 import type { UnitAssignmentInput, UnitHistory } from '../../src/shared/ipc'
 
-export async function unitStayFixture(now?: () => number, prepare?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, afterUpgrade?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, accountsFetch?: typeof globalThis.fetch) {
+export async function unitStayFixture(now?: () => number, prepare?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, afterUpgrade?: (db: import('../../src/main/db/adapter').DatabaseAdapter) => Promise<void>, accountsFetch?: typeof globalThis.fetch, kitOwner = false) {
   const database = await createTestDatabase()
   let account: Awaited<ReturnType<typeof createTestAccount>> | undefined
   let service: Awaited<ReturnType<typeof startTestService>> | undefined
@@ -17,7 +18,7 @@ export async function unitStayFixture(now?: () => number, prepare?: (db: import(
     await afterUpgrade?.(database.db)
     account = await createTestAccount()
     const session = await signInTestAccount(account.email, account.password)
-    service = await startTestService(database.db, { now, accountsFetch })
+    service = await startTestService(database.db, { now, accountsFetch, kitAuthority: kitOwner ? { issuer: `${loadTestEnvironment().SUPABASE_URL}/auth/v1`, subject: account.id } : undefined })
     const request = (path: string, method = 'GET', body?: unknown, authorization = `Bearer ${session.token}`) => fetch(`${service!.url}${path}`, {
       method, headers: { 'Content-Type': 'application/json', Authorization: authorization }, body: body === undefined ? undefined : JSON.stringify(body)
     })

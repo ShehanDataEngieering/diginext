@@ -35,15 +35,7 @@ function testBundle(environment: NodeJS.ProcessEnv, values: Record<string, strin
 
 function displayEnvironment(): NodeJS.ProcessEnv {
   if (process.platform !== 'linux' || process.env.DISPLAY) return { ...process.env }
-  const session = execFileSync('systemctl', ['--user', 'show-environment'], { encoding: 'utf8' })
-  const result = { ...process.env }
-  for (const line of session.split('\n')) {
-    const index = line.indexOf('=')
-    const name = line.slice(0, index)
-    if (['DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XAUTHORITY'].includes(name)) result[name] = line.slice(index + 1)
-  }
-  if (!result.DISPLAY) throw new Error('Native Electron tests need the active desktop DISPLAY (or an explicitly configured X server).')
-  return result
+  throw new Error('Native Electron tests require an explicitly owned DISPLAY, such as xvfb-run; active desktop discovery is disabled.')
 }
 
 export async function launchTestDesktop(options: { kitOwner?: boolean; packaged?: boolean; prepareDatabase?: (db: DatabaseAdapter) => Promise<void>; accountsFetch?: typeof globalThis.fetch; serviceAuthKey?: string; serviceUrl?: string; storageFetch?: typeof globalThis.fetch } = {}) {
