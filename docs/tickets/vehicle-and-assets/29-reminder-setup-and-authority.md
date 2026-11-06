@@ -1,6 +1,6 @@
 # 29: Confirm reminder sender, recipients and update authority
 
-**Status:** OPEN / needs-info — five actual answers recorded, 6 November 2026; remaining reminder decisions are open.
+**Status:** OPEN / needs-info — six actual answers recorded, 6 November 2026; remaining reminder decisions are open.
 **Type:** Client/setup decision; partial documentation checkpoint only.
 **Proposed triage:** needs-info; blocking edges determine whether work may start.
 **Coverage:** User stories 22, 23, 24, 25, 26, 27; Interview Q13, Q14, Q15, Q16, Q17.
@@ -18,6 +18,7 @@ Record the configuration and authority needed to send insurance/inspection remin
 | Which timezone and daily check time should the hosted reminder process use? | “Europe/Stockholm at 08:00 daily” |
 | When should the first overdue reminder be sent, followed by weekly reminders until authorized completion and the next deadline are recorded? | “First day after the deadline, then every 7 days (recommended)” |
 | After missed runs or a deadline edit, how should reminders catch up for each outstanding insurance or inspection deadline? | “Send one most urgent currently relevant reminder; no backlog burst (recommended)” |
+| If an email request times out after the provider may have accepted it, how should the system handle that uncertain outcome? | “Retry confirmed failures; hold uncertain outcomes for Avishka/appointed-staff review (recommended)” |
 
 Avishka and staff she explicitly appoints may maintain all four areas: insurance renewals, inspection deadlines, reminder schedules and recipient settings. Only Avishka appoints/removes this separate Reminder Maintainer capability. Kit reviewer status and ordinary account-management access grant no reminder-maintainer capability automatically; reminder appointment does not grant kit reviewer powers.
 
@@ -28,6 +29,8 @@ The hosted reminder process checks daily at **08:00 Europe/Stockholm civil time*
 The first overdue reminder is scheduled for **deadline +1 civil day**, then every **7 civil days**: deadline +1, +8, +15, and so on, at the confirmed **Europe/Stockholm civil 08:00**, including DST. Continue until authorized completion and the next deadline are recorded. These nominal scheduled slots remain independent of the fifth catch-up answer below.
 
 After missed runs or a deadline edit, re-evaluate the current effective state of each outstanding insurance/inspection deadline and send one most urgent currently relevant catch-up reminder per outstanding deadline. Send no backlog burst or obsolete old-deadline notices. Nominal deadline +1, +8, +15 civil-day slots at Stockholm 08:00 remain independently confirmed; neither last-send-based rephasing nor an exact-once provider guarantee is selected by this answer.
+
+Automatically retry confirmed failures. Hold an uncertain provider attempt for review by Avishka or staff she explicitly appointed as Reminder Maintainers; do not automatically resend that uncertain attempt. Kit reviewer status alone grants no reminder-outcome review authority. This is not an exactly-once provider guarantee, and no retry count, backoff default or last-send-based rephasing is confirmed by this answer.
 
 Avishka's existing live account identity was already privately confirmed by the coordinator for Ticket 20. Do not repeat a production lookup or publish any raw identity, private path/value or identity hash. This sign-in identity does not confirm reminder recipient addresses. Future trusted capabilities must fail closed if unconfigured and bind to verified provider issuer plus immutable subject, never names, user_metadata, display names, admin flags or email recreation. Production identity is never an automated-test account; future implementation uses uniquely owned disposable fixtures.
 
@@ -44,7 +47,6 @@ These are settled requirements. Remaining workflow/history details do not reopen
 
 ## Remaining actual decisions
 
-- Retry/duplicate policy and uncertain provider outcomes — the coordinator's next question is pending; repeated runs must not intentionally create duplicate logical notifications. The catch-up limit is not an exact-once provider guarantee.
 - Sender/provider integration, including the organization's Outlook-compatible sender.
 - Private Finance/Avishka recipient provisioning and actual recipient addresses, independent of sign-in identity.
 - Any unresolved completion/history details beyond the confirmed authorized completion plus next-deadline requirement.
@@ -60,13 +62,13 @@ The coordinator gathers further real answers in this same lane. No parallel inte
 - [ ] Resolve remaining completion/next-deadline workflow and renewal/inspection history details without reopening the confirmed completion condition.
 - [x] Record the first overdue slot at deadline +1 civil day, then every 7 civil days at Stockholm 08:00 until authorized completion and the next deadline.
 - [x] Record one most urgent currently relevant catch-up per outstanding deadline after missed runs or deadline edits, without a backlog burst or obsolete old-deadline notices; preserve nominal slots independently.
-- [ ] Resolve duplicate policy, failed-delivery retries and uncertain provider outcomes without inferring last-send-based rephasing or an exact-once provider guarantee.
+- [x] Record automatic retry for confirmed failures and a hold for uncertain attempts, reviewed only by Avishka or explicitly appointed Reminder Maintainers; no automatic resend of that uncertain attempt or exactly-once provider guarantee. Retry counts/backoff and last-send-based rephasing are not confirmed client defaults.
 - [x] Keep the confirmed 60/30/7 defaults, per-vehicle edits, weekly overdue reminders and manually entered official inspection deadlines.
 - [x] Record answers without credentials, private recipient configuration or private sign-in identity; this decision does not authorize live customer mail.
 
 ## Verification and scope
 
-Documentation only, continuing immutable three-policy checkpoint `58330099e3ec26f642411256e87de5f3a435a579` and four-policy checkpoint `c077cf9daf8afd820ae027c6debb508d0f472199` from checked base `9c968313ed973966f522bb2749c30e966bb2186f`. Both earlier commits and evidence directories remain unchanged; root had not integrated either at this fifth-answer release. The safe static ship-change gate verifies the exact documentation tree, actual answers and open decisions, links/whitespace, branch/staged secrets, protected artifacts and all 216 accepted Ticket 17 technical hashes in working/index/base/committed bytes (digest `f28a4d7e1a4a4f110ffcb50934a0a291c94a39437345d9242a3cde41cd8eec47`). Released migrations 1–9 are unchanged. Existing software evidence is reused only for identical technical inputs; no new product tests, builds, live checks, RED/GREEN, mutations or review agents are claimed.
+Documentation only, continuing immutable three-policy checkpoint `58330099e3ec26f642411256e87de5f3a435a579`, four-policy checkpoint `c077cf9daf8afd820ae027c6debb508d0f472199` and five-policy checkpoint `981c930de8cec8e285f6af6dae58c8a14cb0829b` from checked base `9c968313ed973966f522bb2749c30e966bb2186f`. All earlier commits and evidence directories remain unchanged; checked root integration remains coordinator-owned. The safe static ship-change gate verifies the exact documentation tree, actual answers and open decisions, links/whitespace, branch/staged secrets, protected artifacts and all 216 accepted Ticket 17 technical hashes in working/index/base/committed bytes (digest `f28a4d7e1a4a4f110ffcb50934a0a291c94a39437345d9242a3cde41cd8eec47`). Released migrations 1–9 are unchanged. Existing software evidence is reused only for identical technical inputs; no new product tests, builds, live checks, RED/GREEN, mutations or review agents are claimed.
 
 This partial checkpoint adds no completion: **19/33 checked and integrated** at the supplied base, including fifteen implementation tickets and decision-complete Tickets 11, 16, 20 and 27. Ticket 23 hardware unknowns and Ticket 21 implementation/acceptance remain separate. Root may advance through coordinator integrations. No software, account, configuration, deployment or mail effects are performed; coordinator-owned checked root integration remains separate.
 
