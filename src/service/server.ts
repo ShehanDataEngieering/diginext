@@ -1,3 +1,4 @@
+import { resolveBillOriginalOperation } from './billOriginalOperations'
 import { resolveMaintenanceOperation } from './maintenanceOperations'
 import { createServer } from 'node:http'
 import type { DatabaseAdapter } from '../main/db/adapter'
@@ -36,6 +37,7 @@ export function createInventoryServer(options: InventoryServiceOptions) {
         ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)
         ?? resolveUnitStayOperation(request, options.now, options.accounts)
         ?? await resolveVehicleStayOperation(request, options.accounts, options.now)
+        ?? await resolveBillOriginalOperation(request, options.storage)
         ?? await resolveMaintenanceOperation(request)
         ?? await resolveVehicleOperation(request)
         ?? await resolveInventoryOperation(request, options.accounts, options.now)

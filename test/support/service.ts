@@ -13,7 +13,7 @@ export async function startTestService(db: DatabaseAdapter, options: { now?: () 
     const url = new URL(input instanceof Request ? input.url : String(input))
     // Observe the real provider request. Register the unique intended key before
     // sending bytes, so interrupted UI saves still have explicit recovery records.
-    const match = /^\/storage\/v1\/object\/photos\/(photo-\d+-[a-f0-9]{32}\.(png|jpe?g|gif|webp|bmp))$/.exec(url.pathname)
+    const match = /^\/storage\/v1\/object\/photos\/((?:photo-\d+-[a-f0-9]{32}\.(?:png|jpe?g|gif|webp|bmp)|bill-original-[a-f0-9-]+\.(?:pdf|png|jpe?g|gif|webp|bmp)))$/.exec(url.pathname)
     const reference = url.origin === storageOrigin && init?.method === 'POST' ? match?.[1] : undefined
     if (reference && !ownedPhotos.has(reference)) {
       ownedPhotos.set(reference, recordFixture({ kind: 'photo', id: reference, projectRef: values.DIGINEXT_TEST_PROJECT_REF }))

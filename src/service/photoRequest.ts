@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http'
 import { MAX_PHOTO_BYTES, PHOTO_MIME_BY_EXTENSION, type PhotoUploadInput, type PhotoLogEntryInput } from '../shared/ipc'
 import { readJson, RequestError } from './request'
 
-function matchesImageFormat(bytes: Buffer, extension: string): boolean {
+export function matchesImageFormat(bytes: Buffer, extension: string): boolean {
   switch (extension) {
     case '.png': return bytes.length >= 24 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
     case '.jpg':
