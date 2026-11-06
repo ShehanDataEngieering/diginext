@@ -29,3 +29,9 @@ To continue the authorized implementation frontier, Tickets26 and28 may now impl
 ## Checked unknown-code software
 
 Ticket28 bounded software feature `430cf8ddab91fb556d9288461d640d23ef39c3e9` is checked-integrated from checked25 local composition. Its seven fresh dedicated cases, twelve fresh checked25 regressions and twelve intended scoped mutation kills remain distinct. Confirmed A was already correct and is characterized honestly; failed-read recovery now avoids inventing a write outcome. All294 qualified technical inputs are preserved. [Integration evidence](ticket-28-integration.md) records the separate shipping gate. Ticket28, Ticket25 and physical/hosting acceptance remain incomplete; count stays22/33. This changes no gate or client policy.
+
+## Checked valuable mobile software
+
+Ticket26 bounded software is checked-integrated from `3d878b851689b3ccbb7c684dc6f54074f7115119`, composing the targeted-read correction with checked13. All323 tested technical inputs are preserved. The owner freshly qualified ten meaningful composition cases, types and temporary desktop/service/phone bundles, plus one adapted authentication mutant. Eight unchanged targeted-read mutation properties remain explicitly retained, not fresh kills. The earlier26-case/9-kill targeted-read epoch and original local qualification remain separate. See [integration evidence](ticket-26-integration.md).
+
+Ticket 23 stays OPEN. Tickets25/26/28 remain incomplete; their original acceptance checklists and actual target-phone/browser/access/HTTPS-camera/hosting and final33 gates are unchanged. This bounded integration adds no completed ticket: current checked count remains **23/33**, including checked30. No SDK, deployment, mail, hardware or new client policy is implied. Ticket22's final14 still owns hold-review release/correction acceptance; this composition contains actual1–13 only.
