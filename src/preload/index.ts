@@ -1,3 +1,4 @@
+import type { DeadlineHistory, DeadlineInput, ReminderAuthorityState, ReminderDesignationInput } from '../shared/ipc'
 import type { KitChecklistInput, KitMoveInput } from '../shared/ipc'
 import type { KitCapabilities, KitReviewerInput } from '../shared/ipc'
 import type { ValuableUnit, ValuableDesignationInput } from '../shared/ipc'
@@ -85,6 +86,14 @@ const api = {
     // is the only supported lifecycle transition besides editing.
     setStatus: (id: number, status: ProjectStatus, movement?: UnitMovementBatchInput): Promise<Project> =>
       ipcRenderer.invoke(IPC_CHANNELS.projectsSetStatus, id, status, movement)
+  },
+  reminders: {
+    authority: (): Promise<ReminderAuthorityState> => ipcRenderer.invoke(IPC_CHANNELS.reminderAuthority),
+    designate: (input: ReminderDesignationInput): Promise<ReminderAuthorityState> => ipcRenderer.invoke(IPC_CHANNELS.reminderDesignation, input)
+  },
+  deadlines: {
+    history: (id: number): Promise<DeadlineHistory> => ipcRenderer.invoke(IPC_CHANNELS.deadlinesHistory, id),
+    save: (id: number, input: DeadlineInput): Promise<DeadlineHistory> => ipcRenderer.invoke(IPC_CHANNELS.deadlinesSave, id, input)
   },
   billOriginals: {
     open: (v: number, b: number): Promise<BillOriginal | null> => ipcRenderer.invoke(IPC_CHANNELS.billOriginalOpen, v, b),

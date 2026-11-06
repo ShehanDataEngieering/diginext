@@ -1,3 +1,4 @@
+import { VehicleDeadlines } from '@/components/VehicleDeadlines'
 import { Maintenance } from '@/components/Maintenance'
 import { HistoricalBillContext } from '@/components/BillContext'
 import { VehicleStays } from '@/components/VehicleStays'
@@ -41,14 +42,7 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
       <VehicleStays id={vehicle.id} onSaved={() => setContextRefresh(n => n + 1)} />
       <Maintenance key={vehicle.id} vehicleId={vehicle.id} onSaved={() => setContextRefresh(n => n + 1)} />
       <HistoricalBillContext key={`context-${vehicle.id}`} vehicleId={vehicle.id} refresh={contextRefresh} />
-      <div className="grid gap-3 md:grid-cols-2">
-        {[
-          ['Insurance', 'Insurance records are not available yet.'],
-          ['Inspection deadline', 'Inspection deadlines are not available yet.']
-        ].map(([title, description]) => <section key={title} className="rounded-md border border-[#E5E5E5] p-4">
-          <h3 className="text-sm font-medium">{title}</h3><p className="mt-1 text-sm text-[#6E6E73]">{description}</p>
-        </section>)}
-      </div>
+      <VehicleDeadlines key={vehicle.id} vehicleId={vehicle.id} />
     </>}
   </div>
 }

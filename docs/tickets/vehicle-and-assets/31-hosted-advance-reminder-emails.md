@@ -1,13 +1,15 @@
 # 31: Send hosted advance insurance and inspection reminders
 
-**Status:** Draft — breakdown and publication not yet approved.
+**Status:** Bounded LOCAL worker software released; final hosted/provider acceptance remains blocked.
 **Type:** Implementation.
-**Proposed triage:** ready-for-agent; blocking edges determine whether work may start.
+**Proposed triage:** ready-for-agent for bounded local scope only; external acceptance remains gated.
 **Coverage:** User stories 22, 23, 25; Interview Q13, Q15.
 
 ## What to build
 
 Deliver due insurance emails to Finance and inspection emails to Avishka even when all desktop apps and staff computers are off.
+
+The coordinator releases local scheduling/outbox/capture-inbox development against checked Ticket 30 under [the explicit release gates](../../implementation/reminder-release-gates.md). This does not waive hosted infrastructure, actual approved integration, private recipients or controlled real-provider staging acceptance. All original criteria below remain unchanged and unchecked.
 
 ## Acceptance criteria
 
@@ -26,5 +28,5 @@ Drive the hosted entry point with a controlled clock and real application persis
 
 ## Blocked by
 
-- 30 — Maintain vehicle insurance and official inspection deadlines.
+- 30 — Checked complete locally; bounded local worker development is released.
 - 29 — Actual approved sender integration, private recipient provisioning and chosen-provider delivery qualification remain open. The [record-only release refinement](../../implementation/reminder-release-gates.md) does not waive this outbound-delivery gate or any acceptance criterion above.

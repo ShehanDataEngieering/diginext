@@ -38,7 +38,8 @@ async function start(): Promise<void> {
   const host = development || disposable ? '127.0.0.1' : '0.0.0.0'
   const db = await initDb()
   await maybeSeedFromMasterInventory(db)
-  const server = createInventoryServer({ db, kitAuthority: process.env.DIGINEXT_KIT_AUTHORITY_ISSUER && process.env.DIGINEXT_KIT_AUTHORITY_SUBJECT ? { issuer: process.env.DIGINEXT_KIT_AUTHORITY_ISSUER, subject: process.env.DIGINEXT_KIT_AUTHORITY_SUBJECT } : undefined, auth: { url: url.origin, key }, storage: { url: url.origin, key: storageKey }, accounts: { url: url.origin, key: storageKey } })
+  const reminderOwner = process.env.DIGINEXT_KIT_AUTHORITY_ISSUER && process.env.DIGINEXT_KIT_AUTHORITY_SUBJECT ? { issuer: process.env.DIGINEXT_KIT_AUTHORITY_ISSUER, subject: process.env.DIGINEXT_KIT_AUTHORITY_SUBJECT } : undefined
+  const server = createInventoryServer({ db, reminders: reminderOwner ? {owner: reminderOwner} : undefined, kitAuthority: process.env.DIGINEXT_KIT_AUTHORITY_ISSUER && process.env.DIGINEXT_KIT_AUTHORITY_SUBJECT ? { issuer: process.env.DIGINEXT_KIT_AUTHORITY_ISSUER, subject: process.env.DIGINEXT_KIT_AUTHORITY_SUBJECT } : undefined, auth: { url: url.origin, key }, storage: { url: url.origin, key: storageKey }, accounts: { url: url.origin, key: storageKey } })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(port, host, () => { server.off('error', reject); resolve() })
