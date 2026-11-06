@@ -4,11 +4,10 @@ import { test } from 'node:test'
 import ExcelJS from 'exceljs'
 import type { Handover, ValuableUnit, WorkbookFile } from '../../src/shared/ipc'
 import { valuableFixture } from '../support/valuable'
-import { addKitReviews } from '../../src/main/db/migrations/kitReviews'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII='
 test('historical handover export retains original evidence and every appended correction after gallery checklist changes and retirement', { timeout: 180000 }, async () => {
-  const r = await valuableFixture({ prepareDatabase: addKitReviews })
+  const r = await valuableFixture()
   try {
     const root = `/v1/valuable-units/${r.unit.id}`
     await r.save(root + '/checklist', 'POST', { expectedVersion: 0, components: ['Motor'] })

@@ -1,6 +1,6 @@
 import type { DatabaseAdapter } from '../adapter'
 
-/** UNRELEASED14 reserved for Ticket22. Register only after actual checked13. */
+/** Ordered14 follows actual checked13; released migration bodies remain unchanged. */
 export async function addKitReviews(db: DatabaseAdapter): Promise<void> {
   await db.exec(`CREATE TABLE kit_release_events (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

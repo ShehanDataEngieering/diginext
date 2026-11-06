@@ -3,10 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { ValuableUnit, KitReleaseInput, KitCorrectionInput } from '../../src/shared/ipc'
 import { valuableFixture } from '../support/valuable'
-import { addKitReviews } from '../../src/main/db/migrations/kitReviews'
 
 async function heldFixture(options: Parameters<typeof valuableFixture>[0] = {}) {
-  const r = await valuableFixture({ ...options, prepareDatabase: addKitReviews })
+  const r = await valuableFixture(options)
   try {
     const root = `/v1/valuable-units/${r.unit.id}`
     await r.save(root + '/checklist', 'POST', { expectedVersion: 0, components: ['Motor', 'Battery'] })
@@ -40,7 +39,7 @@ test('release denies ordinary revoked forged missing-configuration and stale act
   } finally { await r.cleanup() }
   for (const authority of ['missing', 'issuer', 'subject'] as const) {
     // Missing/mismatched configured identity cannot designate a reviewer or release.
-    const r = await valuableFixture({ authority, prepareDatabase: addKitReviews })
+    const r = await valuableFixture({ authority })
     try {
       assert.equal((await r.request(`/v1/valuable-units/${r.unit.id}/release`, 'POST', { requestId: randomUUID(), holdId: 1, expectedRevision: 0, decision: 'as-is', reason: 'Forged', condition: 'Forged' })).status, 403, 'unconfigured or mismatched identity cannot grant review powers')
     } finally { await r.cleanup() }

@@ -1,5 +1,9 @@
 import { resolveKitCorrectionOperation } from './kitCorrectionOperations'
 import { resolveKitReviewOperation } from './kitReviewOperations'
+import { resolveReminderAuthorityOperation } from './reminderAuthorityOperations'
+import { resolveDeadlineOperation } from './deadlineOperations'
+import { rememberReminderOwner, type ReminderAuthorityConfig } from './reminderAuthority'
+import { resolvePhoneAssignment } from './phoneAssignment'
 import { resolveBillOriginalOperation } from './billOriginalOperations'
 import { resolveBillContextOperation } from './billContextOperations'
 import { resolveKitReviewerOperation } from './kitAuthority'
@@ -23,6 +27,7 @@ import { resolvePhotoOperation } from './photoOperations'
 import { PhotoReferenceUnavailableError } from '../main/db/repositories/photoObjects'
 
 interface InventoryServiceOptions {
+  reminders?: ReminderAuthorityConfig
   kitAuthority?: ProviderPrincipal
   db: DatabaseAdapter
   auth: SupabaseSessionConfig
@@ -40,9 +45,12 @@ export function createInventoryServer(options: InventoryServiceOptions) {
     try {
       const operation = resolveKitCorrectionOperation(request, options.now, options.accounts, photos)
         ?? resolveKitReviewOperation(request, options.now, options.accounts, options.kitAuthority, photos)
+        ?? resolveReminderAuthorityOperation(request, options.reminders, options.accounts)
+        ?? resolveDeadlineOperation(request, options.reminders, options.now, options.accounts)
+        ?? resolvePhoneAssignment(request, options.accounts, options.now, photos)
         ?? resolveKitReviewerOperation(request, options.accounts, options.kitAuthority)
         ?? resolveValuableOperation(request, options.now, options.accounts, options.kitAuthority, photos)
-        ?? resolveUserOperation(request, options.accounts, options.kitAuthority)
+        ?? resolveUserOperation(request, options.accounts, options.kitAuthority, options.reminders)
         ?? await resolvePhotoOperation(request, photos)
         ?? await resolveWorkbookOperation(request, photos, options.accounts, options.now)
         ?? await resolveHandoverOperation(request, options.accounts, options.now, photos)
@@ -59,13 +67,13 @@ export function createInventoryServer(options: InventoryServiceOptions) {
       }
       const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1] ?? ''
       const principal = await getVerifiedPrincipal(token, options.auth)
-      const entryActor = principal?.email
-      if (!entryActor) {
+      if (!principal) {
         response.setHeader('WWW-Authenticate', 'Bearer')
         response.writeHead(401).end(JSON.stringify({ error: 'Sign in again to load inventory.' }))
         return
       }
-      const result = await operation.execute(options.db, entryActor, principal ?? undefined)
+      await rememberReminderOwner(options.db, options.reminders, principal)
+      const result = await operation.execute(options.db, principal.email, principal)
       const payload = JSON.stringify(result)
       if (payload === undefined) throw new Error('Inventory operation returned no result.')
       response.writeHead(operation.successStatus).end(payload)

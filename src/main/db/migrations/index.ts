@@ -1,3 +1,5 @@
+import { addKitReviews } from './kitReviews'
+import { addReminderRecords } from './reminderRecords'
 import { addBillOriginals } from './billOriginals'
 import { addValuableKits } from './valuableKits'
 import { addMaintenance } from './maintenance'
@@ -175,5 +177,7 @@ export const migrations: Migration[] = [
   { version: 9, name: 'private vehicle maintenance bills and audit history', up: addMaintenance },
   { version: 10, name: 'immutable private bill originals and owned cleanup journal', up: addBillOriginals },
   { version: 11, name: 'private audited historical bill context', up: addBillContext },
-  { version: 12, name: 'private valuable unit checks and review holds', up: addValuableKits }
+  { version: 12, name: 'private valuable unit checks and review holds', up: addValuableKits },
+  { version: 13, name: 'private vehicle deadlines and reminder authority', up: addReminderRecords },
+  { version: 14, name: 'immutable private kit review releases and check corrections', up: addKitReviews }
 ]

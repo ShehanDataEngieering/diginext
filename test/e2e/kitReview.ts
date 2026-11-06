@@ -1,5 +1,4 @@
 import { upgradePostgresDatabase } from '../../src/main/db/migrations/runPostgres'
-import { addKitReviews } from '../../src/main/db/migrations/kitReviews'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { expect } from 'playwright/test'
@@ -7,7 +6,7 @@ import { launchTestDesktop } from '../support/desktop'
 import { signInDesktop } from '../support/desktopAuthorization'
 
 test('reviewer explicitly accepts a specific held kit as-is before reassignment', { timeout: 180000 }, async () => {
-  const d = await launchTestDesktop({ kitOwner: true, prepareDatabase: async (db) => { await upgradePostgresDatabase(db); await addKitReviews(db) } })
+  const d = await launchTestDesktop({ kitOwner: true, prepareDatabase: upgradePostgresDatabase })
   try {
     await signInDesktop(d)
     const held = await d.page.evaluate(async () => {
@@ -93,7 +92,7 @@ test('reviewer explicitly accepts a specific held kit as-is before reassignment'
 })
 
 test('native held review distinguishes captured missing-part facts from the checklist effective at return commit', { timeout: 180000 }, async () => {
-  const d=await launchTestDesktop({kitOwner:true,prepareDatabase:async db=>{await upgradePostgresDatabase(db);await addKitReviews(db)}})
+  const d=await launchTestDesktop({kitOwner:true,prepareDatabase:upgradePostgresDatabase})
   try{
     await signInDesktop(d)
     const held=await d.page.evaluate(async()=>{

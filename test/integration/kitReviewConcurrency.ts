@@ -3,10 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { ValuableUnit } from '../../src/shared/ipc'
 import { valuableFixture } from '../support/valuable'
-import { addKitReviews } from '../../src/main/db/migrations/kitReviews'
 
 async function held(options: Parameters<typeof valuableFixture>[0] = {}) {
-  const r = await valuableFixture({ ...options, prepareDatabase: addKitReviews })
+  const r = await valuableFixture(options)
   try {
     const root=`/v1/valuable-units/${r.unit.id}`
     await r.save(root+'/checklist','POST',{expectedVersion:0,components:['Motor']})

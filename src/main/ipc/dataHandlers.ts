@@ -1,5 +1,7 @@
 import { releaseKitHold, appendKitCorrection } from '../service/valuableClient'
 import type { KitReleaseInput, KitCorrectionInput } from '../../shared/ipc'
+import type { DeadlineInput, ReminderDesignationInput } from '../../shared/ipc'
+import { deadlineHistory, saveDeadline, reminderAuthority, designateReminderMaintainer } from '../service/deadlineClient'
 import { openBillOriginal } from '../photos/billOriginalViewer'
 import { readBillOriginal, uploadBillOriginal } from '../service/billOriginalClient'
 import type { KitChecklistInput, KitMoveInput } from '../../shared/ipc'
@@ -96,6 +98,10 @@ export function registerDataHandlers(sessions: DesktopSessions): void {
     setServiceProjectStatus(accessToken, id, status, movement)
   )
 
+  handleProtected(IPC_CHANNELS.reminderAuthority, ({ accessToken }) => reminderAuthority(accessToken))
+  handleProtected(IPC_CHANNELS.reminderDesignation, ({ accessToken }, input: ReminderDesignationInput) => designateReminderMaintainer(accessToken, input))
+  handleProtected(IPC_CHANNELS.deadlinesHistory, ({ accessToken }, id: number) => deadlineHistory(accessToken, id))
+  handleProtected(IPC_CHANNELS.deadlinesSave, ({ accessToken }, id: number, input: DeadlineInput) => saveDeadline(accessToken, id, input))
   handleProtected(IPC_CHANNELS.billOriginalOpen, ({ accessToken }, v: number, b: number) => openBillOriginal(accessToken, v, b))
   handleProtected(IPC_CHANNELS.billOriginalRead, ({ accessToken }, v: number, b: number) => readBillOriginal(accessToken, v, b))
   handleProtected(IPC_CHANNELS.billOriginalUpload, ({ accessToken }, v: number, b: number, source: string) => uploadBillOriginal(accessToken, v, b, source))
