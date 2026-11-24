@@ -153,7 +153,7 @@ export function PhotoLogPage(): React.JSX.Element {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-start justify-between gap-2 px-4 pt-4 pb-3">
         <div>
-          <h2 className="text-base font-semibold text-[#1D1D1F]">Photo Log</h2>
+          <h2 className="text-page text-foreground">Photo Log</h2>
           <p className="mt-0.5 text-xs text-[#6E6E73]">
             All item units with attached photo evidence — {unitsWithPhotos.length} photo{unitsWithPhotos.length === 1 ? '' : 's'} total.
           </p>

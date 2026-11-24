@@ -176,7 +176,7 @@ export function ProjectPhotosPage({
             </Button>
           )}
           <div>
-            <h2 className="text-base font-semibold text-[#1D1D1F]">
+            <h2 className="text-page text-foreground">
               Toolbox photos{project ? ` — ${project.name}` : ''}
             </h2>
             <p className="mt-0.5 text-xs text-[#6E6E73]">

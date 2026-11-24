@@ -83,8 +83,8 @@ interface StatCellProps {
 function StatCell({ label, value, sub, valueClassName }: StatCellProps): React.JSX.Element {
   return (
     <div className="min-w-0 rounded-lg border bg-card px-3 py-2.5 sm:px-4 sm:py-3">
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className={cn('mt-0.5 text-2xl font-semibold text-card-foreground tabular-nums', valueClassName)}>
+      <div className="text-label font-medium text-muted-foreground">{label}</div>
+      <div className={cn('mt-0.5 text-metric text-card-foreground tabular-nums', valueClassName)}>
         {value}
       </div>
       <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>
@@ -306,11 +306,11 @@ export function DashboardPage({
   if (!rollup) {
     return (
       <div className="space-y-3 p-4">
-        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">Main inventory</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-page">Main inventory</h1>
         {loadError ? (
           <DashboardReadError error={loadError} loading={loading} onRetry={reload} />
         ) : (
-          <p role="status" className="text-sm text-muted-foreground">Loading…</p>
+          <p role="status" className="loading-status">Loading…</p>
         )}
       </div>
     )
@@ -324,7 +324,7 @@ export function DashboardPage({
   return (
     <div className="inventory-page flex h-full flex-col">
       <div className="shrink-0 border-b bg-secondary px-4 pt-4 pb-3">
-        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">Main inventory</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-page">Main inventory</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Units at active projects and available stock.
         </p>
@@ -409,7 +409,7 @@ export function DashboardPage({
             <col style={{ width: columnWidth.deployed }} />
             <col style={{ width: columnWidth.actions }} />
           </colgroup>
-          <thead ref={tableHead} className="sticky top-0 z-20 bg-secondary text-xs text-muted-foreground">
+          <thead ref={tableHead} className="sticky top-0 z-20 bg-secondary text-label text-muted-foreground [&_th]:font-semibold">
             <tr className="[&>th]:border-b [&>th]:align-bottom">
               <th scope="col" className="inventory-disclosure"><span className="sr-only">Details</span></th>
               <th scope="col" aria-sort={sortDesc ? 'descending' : 'ascending'} className="inventory-item border-r px-3 py-2 text-left">Item</th>
@@ -425,7 +425,7 @@ export function DashboardPage({
           {groups.map((group) => (
             <tbody key={group.category}>
               <tr className="bg-muted">
-                <th scope="rowgroup" colSpan={columns} className="border-b text-left text-xs font-semibold text-muted-foreground">
+                <th scope="rowgroup" colSpan={columns} className="border-b text-left text-label font-semibold text-muted-foreground">
                   <div className="inventory-context px-3 py-2 wrap-anywhere">{group.category}</div>
                 </th>
               </tr>
@@ -464,7 +464,7 @@ export function DashboardPage({
                               variant="ghost"
                               size="icon"
                               aria-label={`Actions for ${row.name}`}
-                              className="text-muted-foreground"
+                              className="text-muted-foreground data-[state=open]:bg-selected"
                             >
                               <MoreVertical aria-hidden="true" />
                             </Button>
@@ -613,7 +613,7 @@ function UnitDetails({ units, itemName }: { units: ItemUnitWithDetails[]; itemNa
       <tbody>
         {units.map((unit) => (
           <tr key={unit.id} className="border-t">
-            <th scope="row" className="px-2 py-2 font-medium">{unit.serialId ?? 'No serial'}</th>
+            <th scope="row" className="px-2 py-2 font-medium">{unit.serialId ? <span className="inventory-id">{unit.serialId}</span> : 'No serial'}</th>
             <td className="px-2 py-2">{unit.projectName ?? 'Available'}</td>
             <td className="px-2 py-2">{unit.status}</td>
             <td className="px-2 py-2">

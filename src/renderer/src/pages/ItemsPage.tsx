@@ -102,7 +102,7 @@ export function ItemsPage(): React.JSX.Element {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Items catalog</h2>
+          <h2 className="text-page text-foreground">Items catalog</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Item types — categories, names, and expected stock levels. Individually tracked
             units live under Item Units.

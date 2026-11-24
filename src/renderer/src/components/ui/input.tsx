@@ -10,7 +10,7 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>): Re
         'border-input flex h-8 w-full min-w-0 rounded-md border bg-background px-3 py-1 text-sm transition-colors duration-150',
         'placeholder:text-muted-foreground',
         'focus-visible:border-primary aria-invalid:border-destructive',
-        'disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60',
         className
       )}
       {...props}

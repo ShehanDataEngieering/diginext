@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, signOut } from './supabaseClient'
 import diginextLogo from '../assets/diginext-logo.png'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 type VerifyState = 'pending' | 'verified' | 'rejected'
 
@@ -27,7 +29,7 @@ export function AuthGate({ children }: { children: React.ReactNode }): React.JSX
   }, [])
 
   if (!initialized) {
-    return <CenteredMessage>Loading...</CenteredMessage>
+    return <CenteredMessage><p role="status" className="loading-status">Loading...</p></CenteredMessage>
   }
 
   if (!session) {
@@ -64,45 +66,39 @@ function SignInForm(): React.JSX.Element {
 
   return (
     <CenteredMessage>
-      <div className="w-full max-w-sm rounded-lg border border-[#E5E5E5] bg-white p-8 shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-8 text-card-foreground shadow-sm">
         <img src={diginextLogo} alt="Diginext Scandinavia" className="mx-auto mb-6 h-16 w-auto" />
-        <h2 className="mb-6 text-base font-semibold text-[#1D1D1F]">Sign in to Inventory Manager</h2>
+        <h2 className="mb-6 text-page">Sign in to Inventory Manager</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="mb-1 block text-left text-sm font-medium text-[#1D1D1F]">
+            <label htmlFor="email" className="mb-1 block text-left text-label font-medium">
               Email
             </label>
-            <input
+            <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="h-8 w-full rounded-md border border-[#D1D1D6] px-3 text-sm transition-colors duration-150 focus:border-[#0066CC] focus:ring-1 focus:ring-[#0066CC] focus:outline-none"
               placeholder="you@example.com"
             />
           </div>
           <div>
-            <label htmlFor="password" className="mb-1 block text-left text-sm font-medium text-[#1D1D1F]">
+            <label htmlFor="password" className="mb-1 block text-left text-label font-medium">
               Password
             </label>
-            <input
+            <Input
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="h-8 w-full rounded-md border border-[#D1D1D6] px-3 text-sm transition-colors duration-150 focus:border-[#0066CC] focus:ring-1 focus:ring-[#0066CC] focus:outline-none"
             />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="h-8 w-full rounded-md bg-[#0066CC] px-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0052A3] disabled:opacity-50"
-          >
+          <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Signing in…' : 'Sign In'}
-          </button>
+          </Button>
         </form>
       </div>
     </CenteredMessage>
@@ -136,7 +132,11 @@ function MainProcessGate({
   }, [session.access_token])
 
   if (state === 'pending') {
-    return <CenteredMessage>Checking your sign-in status...</CenteredMessage>
+    return (
+      <CenteredMessage>
+        <p role="status" className="loading-status">Checking your sign-in status...</p>
+      </CenteredMessage>
+    )
   }
 
   if (state === 'rejected') {
@@ -144,12 +144,9 @@ function MainProcessGate({
       <CenteredMessage>
         <h2>Access denied</h2>
         <p>Your account isn&apos;t authorized to use this app. Contact your administrator.</p>
-        <button
-          onClick={onReject}
-          className="mt-4 rounded-md bg-gray-600 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
-        >
+        <Button onClick={onReject} variant="outline" className="mt-4">
           Sign out
-        </button>
+        </Button>
       </CenteredMessage>
     )
   }

@@ -114,7 +114,7 @@ function InventoryApp() {
     <>
       <Toaster position="bottom-right" richColors closeButton />
       <div className="flex h-screen flex-col overflow-hidden">
-        <div className="flex shrink-0 border-b bg-secondary px-3 py-2 md:hidden">
+        <div className="flex shrink-0 border-b bg-chrome px-3 py-2 md:hidden">
           <Button
             variant="outline"
             aria-expanded={navigationOpen}
@@ -202,7 +202,7 @@ function InventoryApp() {
           </main>
         </div>
 
-        {footer && <footer className="shrink-0 border-t bg-secondary px-4 py-1 text-xs text-muted-foreground">{footer}</footer>}
+        {footer && <footer className="shrink-0 border-t bg-chrome px-4 py-1 text-xs text-muted-foreground">{footer}</footer>}
       </div>
     </>
   )

@@ -79,7 +79,7 @@ export function TransferLogPage(): React.JSX.Element {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[#1D1D1F]">Transfer Log</h2>
+          <h2 className="text-page text-foreground">Transfer Log</h2>
           <p className="mt-0.5 text-xs text-[#6E6E73]">
             Every unit movement between projects, newest first — recorded automatically on transfer.
           </p>
@@ -145,7 +145,7 @@ export function TransferLogPage(): React.JSX.Element {
                     <td className="px-3 py-1.5 text-[#1D1D1F]">
                       <span className="text-xs">{itemName(transfer.itemId)}</span>
                       {transfer.serialId && (
-                        <span className="ml-2 font-medium text-[#1D1D1F] text-xs">
+                        <span className="inventory-id ml-2 text-foreground">
                           · {transfer.serialId}
                         </span>
                       )}

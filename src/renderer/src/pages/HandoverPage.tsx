@@ -68,7 +68,7 @@ export function HandoverPage({
   const header = (
     <div className="flex items-start justify-between">
       <div>
-        <h2 className="text-base font-semibold text-[#1D1D1F]">Handover Records</h2>
+        <h2 className="text-page text-foreground">Handover Records</h2>
         <p className="mt-0.5 text-xs text-[#6E6E73]">
           Completed project hand-overs with per-unit condition and destination.
         </p>

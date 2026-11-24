@@ -23,7 +23,7 @@ export function ValuableUnitsPage(): React.JSX.Element {
     try { await window.api.valuable.set(current.history.unit.id, { valuable: !current.valuable, expectedRevision: current.history.revision }); await load() }
     catch (e) { setError(operationErrorMessage(e)) } finally { setSaving(false) }
   }
-  return <section className="space-y-4"><h1>Valuable units</h1>
+  return <section className="space-y-4"><h1 className="text-page">Valuable units</h1>
     {error && <p role="alert">{error}</p>}
     {capabilities && <KitReviewers capabilities={capabilities} onChange={setCapabilities} />}
     <label>Unit <select aria-label="Unit" disabled={saving} value={selected ?? ''} onChange={(e) => { setSelected(e.target.value ? Number(e.target.value) : null); setNotice('') }}>

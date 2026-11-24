@@ -33,7 +33,7 @@ function VehicleDetail({ id, onBack }: { id: number; onBack: () => void }): Reac
       <Button variant="outline" className="mt-3" onClick={() => setAttempt((value) => value + 1)}>Retry vehicle</Button>
   </div> : !vehicle ? <p role="status" className="text-sm text-muted-foreground">Loading vehicle…</p> : <>
       <div className="flex items-center gap-3"><Car className="size-7 text-primary" /><div>
-        <h2 className="text-xl font-semibold text-foreground">{vehicle.registrationNumber}</h2>
+        <h2 className="text-page text-foreground">{vehicle.registrationNumber}</h2>
         <p className="text-sm text-muted-foreground">Vehicle details</p>
       </div></div>
       <dl className="grid gap-4 rounded-md border border-border p-4 sm:grid-cols-3">
@@ -91,7 +91,7 @@ export function VehiclesPage(): React.JSX.Element {
   if (selectedId !== null) return <VehicleDetail id={selectedId} onBack={() => setSelectedId(null)} />
   return <div className="flex max-w-5xl flex-col gap-4">
     <div className="flex items-start justify-between gap-3"><div>
-      <h2 className="text-base font-semibold text-foreground">Vehicles</h2>
+      <h2 className="text-page text-foreground">Vehicles</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Registration, type and ownership for each vehicle.</p>
     </div><Button ref={addButton} onClick={addVehicle}><Plus size={16} /> Add vehicle</Button></div>
     {loadError ? <div className="rounded-md border p-4"><p role="alert" className="text-sm text-destructive">{loadError}</p>
@@ -104,7 +104,7 @@ export function VehiclesPage(): React.JSX.Element {
         <table className="w-full text-left text-sm"><thead className="bg-secondary text-xs text-muted-foreground">
           <tr><th className="px-4 py-3">Registration number</th><th className="px-4 py-3">Vehicle type</th><th className="px-4 py-3">Owner</th></tr>
         </thead><tbody>{vehicles.map((vehicle) => <tr key={vehicle.id} className="border-t border-border">
-          <td className="px-4 py-3"><button type="button" onClick={() => setSelectedId(vehicle.id)} className="font-medium text-primary hover:underline">{vehicle.registrationNumber}</button></td>
+          <td className="px-4 py-3"><button type="button" onClick={() => setSelectedId(vehicle.id)} className="inventory-id text-primary hover:underline">{vehicle.registrationNumber}</button></td>
           <td className="px-4 py-3">{vehicle.vehicleType}</td><td className="px-4 py-3">{vehicle.owner}</td>
         </tr>)}</tbody></table>
       </div>}

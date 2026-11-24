@@ -268,7 +268,7 @@ export function ItemUnitsPage({
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Item units</h2>
+          <h2 className="text-page text-foreground">Item units</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Individually tracked physical units — the source of truth for "how many of X are at
             project Y".
@@ -376,7 +376,7 @@ export function ItemUnitsPage({
                 <td className="px-3 py-2 text-muted-foreground">
                   {unit.itemCategory} — <span className="text-foreground">{unit.itemName}</span>
                 </td>
-                <td className="px-3 py-2 font-medium text-foreground">{unit.serialId ?? '—'}</td>
+                <td className="inventory-id px-3 py-2 text-foreground">{unit.serialId ?? '—'}</td>
                 <td className="px-3 py-2 text-muted-foreground">
                   {unit.status === 'Retired-Damaged' ? (
                     unit.retiredFromProjectName ? (

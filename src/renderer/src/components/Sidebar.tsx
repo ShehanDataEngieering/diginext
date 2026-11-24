@@ -53,7 +53,7 @@ interface SidebarProps {
 
 function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="mb-1 px-4 pt-4 text-xs font-semibold text-muted-foreground first:pt-2">
+    <div className="mb-1 px-4 pt-4 text-label font-semibold text-muted-foreground first:pt-2">
       {children}
     </div>
   )
@@ -78,10 +78,10 @@ function NavRow({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'mx-2 flex min-h-8 w-[calc(100%-16px)] items-center gap-2 rounded-md border-l-2 border-transparent px-2.5 py-1.5 text-left text-[13px] transition-colors',
+        'mx-2 flex min-h-8 w-[calc(100%-16px)] shrink-0 items-center gap-2 rounded-md border-s-2 border-transparent px-2.5 py-1.5 text-left text-sm font-medium transition-colors',
         active
-          ? 'border-l-primary bg-accent font-semibold text-accent-foreground'
-          : 'text-foreground hover:bg-accent'
+          ? 'border-s-primary bg-selected font-semibold text-accent-foreground'
+          : 'text-foreground hover:bg-accent hover:text-accent-foreground'
       )}
     >
       {icon}
@@ -118,7 +118,7 @@ export function Sidebar({
   const activeProjects = projects.filter((p) => p.status === 'active')
 
   return (
-    <nav aria-label="Inventory navigation" className="flex h-full flex-col overflow-y-auto border-b bg-secondary py-2 md:border-r md:border-b-0">
+    <nav aria-label="Inventory navigation" className="flex h-full flex-col overflow-y-auto border-b bg-chrome py-2 md:border-r md:border-b-0">
       <SectionLabel>Views</SectionLabel>
       {VIEW_ITEMS.map(({ tab, label, icon: Icon }) => (
         <NavRow
@@ -161,7 +161,7 @@ export function Sidebar({
         </>
       )}
 
-      <div className="mt-auto border-t pt-2 pb-1">
+      <div className="mt-auto shrink-0 border-t pt-2 pb-1">
         <button
           onClick={() => signOut()}
           className="mx-2 flex min-h-8 w-[calc(100%-16px)] items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-accent"

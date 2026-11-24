@@ -372,7 +372,7 @@ export function ProjectsPage({
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Projects</h2>
+          <h2 className="text-page text-foreground">Projects</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Sites/regions that equipment is deployed to. Archiving keeps history but stops new
             assignments.

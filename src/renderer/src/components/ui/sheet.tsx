@@ -63,7 +63,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close disabled={closeDisabled} className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50">
+        <SheetPrimitive.Close disabled={closeDisabled} className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-60">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
@@ -74,7 +74,7 @@ function SheetContent({
 
 function SheetHeader({ className, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
   return (
-    <div className={cn('flex shrink-0 flex-col gap-0.5 border-b bg-secondary px-4 py-4 pr-14', className)} {...props} />
+    <div className={cn('flex shrink-0 flex-col gap-0.5 border-b bg-chrome px-4 py-4 pr-14', className)} {...props} />
   )
 }
 
@@ -85,7 +85,7 @@ function SheetBody({ className, ...props }: React.ComponentProps<'div'>): React.
 function SheetFooter({ className, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
   return (
     <div
-      className={cn('flex shrink-0 items-center flex-wrap justify-end gap-2 border-t bg-background px-4 py-3', className)}
+      className={cn('flex shrink-0 items-center flex-wrap justify-end gap-2 border-t bg-muted px-4 py-3', className)}
       {...props}
     />
   )
@@ -97,7 +97,7 @@ function SheetTitle({
 }: React.ComponentProps<typeof SheetPrimitive.Title>): React.JSX.Element {
   return (
     <SheetPrimitive.Title
-      className={cn('text-base leading-tight font-semibold text-foreground', className)}
+      className={cn('text-section text-foreground', className)}
       {...props}
     />
   )
