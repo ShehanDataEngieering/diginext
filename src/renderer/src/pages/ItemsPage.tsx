@@ -144,7 +144,7 @@ export function ItemsPage(): React.JSX.Element {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-red-600"
+                      className="text-muted-foreground hover:text-destructive"
                       onClick={() => handleDelete(item)}
                       title="Delete"
                     >

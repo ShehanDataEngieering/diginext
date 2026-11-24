@@ -54,13 +54,13 @@ export function HandoverPage({
   }
 
   if (loading) {
-    return <div className="p-4 text-sm text-[#6E6E73]">Loading handovers…</div>
+    return <div className="p-4 text-sm text-muted-foreground">Loading handovers…</div>
   }
 
   if (error) {
     return (
       <div className="p-4">
-        <div className="text-sm text-red-600">{error}</div>
+        <div className="text-sm text-destructive">{error}</div>
       </div>
     )
   }
@@ -69,7 +69,7 @@ export function HandoverPage({
     <div className="flex items-start justify-between">
       <div>
         <h2 className="text-page text-foreground">Handover Records</h2>
-        <p className="mt-0.5 text-xs text-[#6E6E73]">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Completed project hand-overs with per-unit condition and destination.
         </p>
       </div>
@@ -85,10 +85,10 @@ export function HandoverPage({
     return (
       <div className="flex flex-col gap-3">
         {header}
-        <div className="flex flex-col items-center justify-center rounded-md border border-[#E5E5E5] py-16 text-center">
-          <ClipboardCheck size={40} strokeWidth={1.5} className="mb-2 text-[#AEAEB2]" />
-          <p className="text-sm font-medium text-[#1D1D1F]">No handovers recorded yet</p>
-          <p className="mt-0.5 text-xs text-[#6E6E73]">
+        <div className="flex flex-col items-center justify-center rounded-md border border-border py-16 text-center">
+          <ClipboardCheck size={40} strokeWidth={1.5} className="mb-2 text-muted-foreground" />
+          <p className="text-sm font-medium text-foreground">No handovers recorded yet</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Click "New handover" above to record a project hand-over.
           </p>
         </div>
@@ -103,28 +103,28 @@ export function HandoverPage({
       {handovers.map((handover) => {
         const open = expanded.has(handover.id)
         return (
-          <div key={handover.id} className="overflow-hidden rounded-md border border-[#E5E5E5] bg-white">
-            <div className="flex items-center bg-[#F5F5F7] hover:bg-[#EBEBED] transition-colors">
+          <div key={handover.id} className="overflow-hidden rounded-md border border-border bg-card">
+            <div className="flex items-center bg-secondary hover:bg-accent transition-colors">
               <button
                 onClick={() => toggleExpanded(handover.id)}
                 className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-left text-xs"
               >
-                <span className="text-sm font-semibold text-[#1D1D1F]">{handover.projectName}</span>
-                <span className="text-[#6E6E73]">Date: {handover.handoverDate}</span>
-                <span className="text-[#6E6E73]">Handed over by: {handover.handedOverBy || '—'}</span>
-                <span className="text-[#6E6E73]">Received by: {handover.receivedBy || '—'}</span>
-                {handover.notes && <span className="text-[#6E6E73]">Notes: {handover.notes}</span>}
+                <span className="text-sm font-semibold text-foreground">{handover.projectName}</span>
+                <span className="text-muted-foreground">Date: {handover.handoverDate}</span>
+                <span className="text-muted-foreground">Handed over by: {handover.handedOverBy || '—'}</span>
+                <span className="text-muted-foreground">Received by: {handover.receivedBy || '—'}</span>
+                {handover.notes && <span className="text-muted-foreground">Notes: {handover.notes}</span>}
                 <ChevronDown
                   size={14}
                   strokeWidth={1.5}
-                  className={`ml-auto text-[#AEAEB2] transition-transform ${open ? 'rotate-180' : ''}`}
+                  className={`ml-auto text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
                 />
               </button>
               <button
                 onClick={() => void handleDownload(handover.id)}
                 disabled={exportingId === handover.id}
                 title="Download to Excel"
-                className="flex shrink-0 items-center gap-1 border-l border-[#E5E5E5] px-3 py-2 text-xs text-[#6E6E73] hover:text-[#1D1D1F] disabled:opacity-50"
+                className="flex shrink-0 items-center gap-1 border-l border-border px-3 py-2 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
                 <Download size={14} strokeWidth={1.5} />
                 {exportingId === handover.id ? 'Exporting…' : 'Excel'}
@@ -137,8 +137,8 @@ export function HandoverPage({
                 : handover.evidence?.state === 'pending' ? 'Physical return recorded · original evidence pending'
                 : 'Legacy: original evidence unavailable; identity and metadata recovered from current records'}</p>
               <table className="w-full border-collapse text-sm">
-                <thead className="bg-[#F5F5F7]">
-                  <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+                <thead className="bg-secondary">
+                  <tr className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     <th className="px-3 py-2 text-left">Item</th>
                     <th className="px-3 py-2 text-left">Category</th>
                     <th className="px-3 py-2 text-left">Serial ID</th>
@@ -152,16 +152,16 @@ export function HandoverPage({
                   {handover.items.map((item, idx) => (
                     <tr
                       key={item.id}
-                      className={`h-9 border-t border-[#F0F0F0] ${idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'}`}
+                      className={`h-9 border-t border-border ${idx % 2 === 0 ? 'bg-card' : 'bg-secondary'}`}
                     >
-                      <td className="px-3 py-2 text-[#1D1D1F]">{item.itemName}</td>
-                      <td className="px-3 py-2 text-[#6E6E73]">{item.itemCategory}</td>
-                      <td className="px-3 py-2 font-medium text-[#1D1D1F]">
-                        {item.serialId || <span className="text-[#D1D1D6]">—</span>}
+                      <td className="px-3 py-2 text-foreground">{item.itemName}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{item.itemCategory}</td>
+                      <td className="px-3 py-2 font-medium text-foreground">
+                        {item.serialId || <span className="text-muted-foreground">—</span>}
                       </td>
-                      <td className="px-3 py-2 text-[#6E6E73]">{item.condition || '—'}</td>
-                      <td className="px-3 py-2 text-[#6E6E73]">{item.action || '—'}</td>
-                      <td className="px-3 py-2 text-[#6E6E73]">{item.transferProjectName || '—'}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{item.condition || '—'}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{item.action || '—'}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{item.transferProjectName || '—'}</td>
                       <td className="px-3 py-2">
                         {handover.evidence?.units.filter((entry) => entry.unitId === item.itemUnitId).map((entry) => {
                           const unit = entry.original ?? entry.recovered

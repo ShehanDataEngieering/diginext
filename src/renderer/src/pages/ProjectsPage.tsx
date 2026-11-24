@@ -398,57 +398,62 @@ export function ProjectsPage({
       </div>
 
       {error && dialogProject === null && transferProject === null && assignProject === null && <p role="alert" className="text-destructive text-sm">{error}</p>}
-      {notice && <p className="text-sm text-emerald-600">{notice}</p>}
+      {notice && <p className="text-sm text-success">{notice}</p>}
 
-      <div
-        onDragOver={(event) => {
-          event.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault()
-          setDragging(false)
-          void handleImport(event.dataTransfer.files)
-        }}
-        className={`flex flex-col gap-3 rounded-lg border border-dashed p-4 text-sm transition-colors ${
-          dragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/30'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="text-muted-foreground/50 flex size-10 shrink-0 items-center justify-center rounded border border-dashed">
-              {importing ? (
-                <div className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              ) : (
-                <Upload className="size-5" />
-              )}
+      <section aria-label="Import project workbook" className="space-y-3 rounded-lg border bg-card p-4">
+        <h3 className="text-section">Import project workbook</h3>
+        <div
+          onDragOver={(event) => {
+            event.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault()
+            setDragging(false)
+            void handleImport(event.dataTransfer.files)
+          }}
+          className={`flex flex-col gap-3 rounded-md border border-dashed p-3 text-sm transition-colors ${
+            dragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/30'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                {importing ? (
+                  <div className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <Upload className="size-5" />
+                )}
+              </div>
+              <p className="text-muted-foreground">
+                {importing
+                  ? 'Importing and reconciling…'
+                  : 'Drag and drop a filled-in export sheet here, or browse to select a file.'}
+              </p>
             </div>
-            <p className="text-muted-foreground">
-              {importing
-                ? 'Importing and reconciling…'
-                : 'Drag and drop a filled-in export sheet here, or browse to select a file.'}
-            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={importing}
+              onClick={() => void handleBrowse()}
+            >
+              Browse files
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={importing}
-            onClick={() => void handleBrowse()}
-          >
-            Browse files
-          </Button>
         </div>
-      </div>
-
-      <section aria-label="Workbook movement"><UnitMovementFields value={importMovement} onChange={(value) => { pendingImport.current = null; setImportMovement({ ...value, requestId: crypto.randomUUID() }) }} /></section>
+        <section aria-label="Workbook movement" className="border-t pt-3">
+          <h4 className="mb-2 text-label font-semibold">Movement details</h4>
+          <UnitMovementFields value={importMovement} onChange={(value) => { pendingImport.current = null; setImportMovement({ ...value, requestId: crypto.randomUUID() }) }} />
+        </section>
+      </section>
 
       {importSummary && (
-        <div className="rounded-lg border bg-blue-50 p-4">
+        <div className="rounded-lg border bg-accent p-4">
           <h3 className="mb-2 font-semibold">
             Import complete — {importSummary.projectName}
             {importSummary.projectCreated && (
-              <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-normal text-emerald-700">
+              <span className="ml-2 rounded bg-success-surface px-1.5 py-0.5 text-xs font-normal text-success">
                 new project created
               </span>
             )}
@@ -461,7 +466,7 @@ export function ProjectsPage({
             <li>✏️ Units updated (audit / remarks): {importSummary.unitsUpdated}</li>
             <li>🔄 Units transferred here: {importSummary.transfersCreated}</li>
             {importSummary.unitsRemoved > 0 && (
-              <li className="text-amber-700">
+              <li className="text-warning">
                 ⚠️ Units missing from sheet (review manually): {importSummary.unitsRemoved}
               </li>
             )}
@@ -471,7 +476,7 @@ export function ProjectsPage({
               <summary className="cursor-pointer text-sm font-medium">View details</summary>
               <ul className="mt-2 space-y-1 text-xs">
                 {importSummary.details.map((detail, i) => (
-                  <li key={i} className={detail.type === 'removed' ? 'text-amber-700' : ''}>
+                  <li key={i} className={detail.type === 'removed' ? 'text-warning' : ''}>
                     {detail.type === 'added' && `+ ${detail.itemName} (${detail.serialId ?? 'no serial'}) — ${detail.notes ?? ''}`}
                     {detail.type === 'removed' && `⚠ ${detail.itemName} (${detail.serialId ?? 'no serial'}) — ${detail.notes ?? ''}`}
                     {detail.type === 'transferred' &&

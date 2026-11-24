@@ -8,16 +8,19 @@ import { operationErrorMessage } from '@/lib/errors'
 import { HistoricalBillContext } from './BillContext'
 
 export function StayHistory({ history, projectId, onCorrect }: { history: VehicleHistory; projectId?: number; onCorrect?: (m: VehicleMovement) => void }): React.JSX.Element {
-  return <section aria-label="Project stays" className="rounded border p-4 space-y-3">
-    <h3>Project stays · Project Days</h3>
-    <p>Today: {history.today} (Europe/Stockholm)</p>
+  return <section aria-label="Project stays" className="space-y-3 rounded-lg border bg-card p-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h3 className="text-section text-primary">Project stays · Project Days</h3>
+      <p className="text-label text-muted-foreground">Today: {history.today} (Europe/Stockholm)</p>
+    </div>
     {history.stays.length === 0 && <p>No project stays yet.</p>}
-    {history.stays.filter((s) => projectId === undefined || s.projectId === projectId).map((stay) => <div key={stay.arrival.id} className="border-t pt-2 text-sm">
-      <strong>{stay.projectName}</strong><p>{stay.arrival.eventDate ?? 'Start date unknown'} → {stay.departure?.eventDate ?? 'Ongoing'} · {stay.days === null ? 'Unknown days' : `${stay.days} Project Days`}</p>
+    {history.stays.filter((s) => projectId === undefined || s.projectId === projectId).map((stay) => <div key={stay.arrival.id} className="space-y-1 rounded-md border bg-secondary px-3 py-2 text-sm">
+      <strong>{stay.projectName}</strong>
+      <p className="text-muted-foreground">{stay.arrival.eventDate ?? 'Start date unknown'} → {stay.departure?.eventDate ?? 'Ongoing'} · <span className="font-semibold text-primary tabular-nums">{stay.days === null ? 'Unknown days' : `${stay.days} Project Days`}</span></p>
       <p>Arrival: {stay.arrival.odometerKm} km · Assigned By: {stay.arrival.assignedBy.name}</p>
       {stay.departure && <p>Departure: {stay.departure.odometerKm} km · Assigned By: {stay.departure.assignedBy.name}</p>}
     </div>)}
-    {history.totals.filter((t) => projectId === undefined || t.projectId === projectId).map((t) => <p key={t.projectId}>{t.projectName} total: {t.knownDays} known Project Days{t.incomplete ? ' · Incomplete' : ''}</p>)}
+    {history.totals.filter((t) => projectId === undefined || t.projectId === projectId).map((t) => <p key={t.projectId} className="rounded-md bg-accent px-3 py-2 font-medium text-accent-foreground tabular-nums">{t.projectName} total: {t.knownDays} known Project Days{t.incomplete ? ' · Incomplete' : ''}</p>)}
     {onCorrect && history.movements.map((m) => <p key={m.id} className="text-sm">{m.eventDate ?? 'Start date unknown'} · Order {m.eventOrder} <Button variant="outline" onClick={() => onCorrect(m)}>Correct movement</Button></p>)}
     <details><summary>Original records and corrections</summary>
       {history.originalMovements.map((m) => <p key={m.id}>Original #{m.id}: {m.eventDate ?? 'Start date unknown'} · Order {m.eventOrder} · {m.odometerKm} km · {m.assignedBy.name} · Entry actor: {m.entryActor} · Entry Time: {m.entryTime} · {m.reason}</p>)}

@@ -6,6 +6,7 @@ import { auth, request, ServiceFailure } from './api'
 import { Camera } from './Camera'
 import { KitMovement } from './KitMovement'
 import { uploadPhoto } from './photoUpload'
+import diginextLogo from '../shared/assets/diginext-logo.png'
 import './style.css'
 
 function App() {
@@ -90,7 +91,10 @@ function App() {
     setSession(null); setProjects([]); setProject('')
     await auth.auth.signOut({ scope: 'local' })
   }
-  return <main><header><h1>Diginext scanning</h1><p>Scan existing Serial/IDs into a project</p></header>
+  return <main><header>
+    <span className="brand-logo"><img src={diginextLogo} alt="Diginext Scandinavia" width={1080} height={1080} /></span>
+    <h1>Diginext scanning</h1><p>Scan existing Serial/IDs into a project</p>
+  </header>
     {!session ? <form onSubmit={async e => { e.preventDefault(); setBusy(true); setMessage(''); const { error } = await auth.auth.signInWithPassword({ email, password }); setPassword(''); setBusy(false); if (error) setMessage('Sign-in failed. Check credentials and internet connection.') }}>
       <label>Email<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
       <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label><button disabled={busy}>Sign in</button></form> : <>

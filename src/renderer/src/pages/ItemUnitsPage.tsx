@@ -270,8 +270,7 @@ export function ItemUnitsPage({
         <div>
           <h2 className="text-page text-foreground">Item units</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Individually tracked physical units — the source of truth for "how many of X are at
-            project Y".
+            Find a unit by Serial/ID, check where it is, or transfer it to another project.
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -280,6 +279,20 @@ export function ItemUnitsPage({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-[1_1_12rem] sm:max-w-64">
+          <Search
+            size={16}
+            strokeWidth={1.5}
+            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="Search by serial ID"
+            placeholder="Search by serial ID"
+            value={serialSearch}
+            onChange={(e) => setSerialSearch(e.target.value)}
+            className="pl-8"
+          />
+        </div>
         <Select value={itemFilter} onValueChange={setItemFilter}>
           <SelectTrigger aria-label="Filter by item" className="w-56 max-w-full">
             <SelectValue />
@@ -320,20 +333,7 @@ export function ItemUnitsPage({
             <SelectItem value="Retired-Damaged">Retired / Damaged</SelectItem>
           </SelectContent>
         </Select>
-        <div className="relative w-56">
-          <Search
-            size={14}
-            strokeWidth={1.5}
-            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label="Search by serial ID"
-            placeholder="Search by serial ID"
-            value={serialSearch}
-            onChange={(e) => setSerialSearch(e.target.value)}
-            className="h-7 pl-7 text-[13px]"
-          />
-        </div>
+
       </div>
 
       {pendingLoads > 0 && <p role="status" className="text-xs text-muted-foreground">Updating units…</p>}
@@ -380,7 +380,7 @@ export function ItemUnitsPage({
                 <td className="px-3 py-2 text-muted-foreground">
                   {unit.status === 'Retired-Damaged' ? (
                     unit.retiredFromProjectName ? (
-                      <span className="text-red-600">Retired from {unit.retiredFromProjectName}</span>
+                      <span className="text-destructive">Retired from {unit.retiredFromProjectName}</span>
                     ) : (
                       <span className="text-muted-foreground">Retired</span>
                     )
@@ -411,7 +411,7 @@ export function ItemUnitsPage({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-red-600"
+                      className="text-muted-foreground hover:text-destructive"
                       title="Delete"
                       onClick={() => handleDelete(unit)}
                     >

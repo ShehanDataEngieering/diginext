@@ -92,7 +92,7 @@ export function VehiclesPage(): React.JSX.Element {
   return <div className="flex max-w-5xl flex-col gap-4">
     <div className="flex items-start justify-between gap-3"><div>
       <h2 className="text-page text-foreground">Vehicles</h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">Registration, type and ownership for each vehicle.</p>
+      <p className="mt-0.5 text-label text-muted-foreground">Select a vehicle to view its project stays and Project Days.</p>
     </div><Button ref={addButton} onClick={addVehicle}><Plus size={16} /> Add vehicle</Button></div>
     {loadError ? <div className="rounded-md border p-4"><p role="alert" className="text-sm text-destructive">{loadError}</p>
       <Button variant="outline" className="mt-3" onClick={() => setAttempt((value) => value + 1)}>Retry vehicles</Button></div>

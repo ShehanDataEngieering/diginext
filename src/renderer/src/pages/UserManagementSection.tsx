@@ -130,20 +130,20 @@ export function UserManagementSection({
   }
 
   return (
-    <div className="rounded-md border border-[#E5E5E5] bg-white">
-      <div className="border-b border-[#E5E5E5] px-4 py-3">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#1D1D1F]">
-          <Users size={16} strokeWidth={1.5} className="text-[#6E6E73]" />
+    <div className="rounded-md border border-border bg-card">
+      <div className="border-b border-border px-4 py-3">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <Users size={16} strokeWidth={1.5} className="text-muted-foreground" />
           User Management
         </h3>
-        <p className="mt-0.5 text-xs text-[#6E6E73]">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Create, disable, or remove people who can sign in. New users can sign in immediately with
           the email and password you set here.
         </p>
       </div>
 
       {/* Create user */}
-      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-[#E5E5E5] px-4 py-3">
+      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-3">
         <div className="flex flex-1 flex-col gap-1" style={{ minWidth: 200 }}>
           <Label htmlFor="new-user-email">Email</Label>
           <Input
@@ -172,19 +172,19 @@ export function UserManagementSection({
         </Button>
       </form>
 
-      {error && <div role="alert" className="border-b border-[#E5E5E5] px-4 py-2 text-sm text-red-600">{error}</div>}
+      {error && <div role="alert" className="border-b border-border px-4 py-2 text-sm text-destructive">{error}</div>}
 
       {/* User list */}
       <div className="px-4 py-3">
         {loading ? (
-          <p className="text-sm text-[#6E6E73]">Loading users…</p>
+          <p className="text-sm text-muted-foreground">Loading users…</p>
         ) : loadError ? (
-          <div role="alert" className="text-sm text-red-600">
+          <div role="alert" className="text-sm text-destructive">
             <p>{loadError}</p>
             <Button variant="outline" size="sm" onClick={() => load()}>Retry users</Button>
           </div>
         ) : users.length === 0 ? (
-          <p className="text-sm text-[#6E6E73]">No users found.</p>
+          <p className="text-sm text-muted-foreground">No users found.</p>
         ) : (
           <div className="flex flex-col gap-1.5">
             {users.map((user) => {
@@ -193,21 +193,21 @@ export function UserManagementSection({
               return (
                 <div
                   key={user.id}
-                  className="group flex items-center justify-between rounded-md border border-[#E5E5E5] px-3 py-2 transition-colors duration-150 hover:bg-[#F5F5F7]"
+                  className="group flex items-center justify-between rounded-md border border-border px-3 py-2 transition-colors duration-150 hover:bg-secondary"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-[#1D1D1F]">
-                      <span className={`truncate ${user.disabled ? 'text-[#AEAEB2] line-through' : ''}`}>
+                    <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                      <span className={`truncate ${user.disabled ? 'text-muted-foreground line-through' : ''}`}>
                         {user.email}
                       </span>
-                      {isSelf && <span className="text-[11px] text-[#AEAEB2]">(you)</span>}
+                      {isSelf && <span className="text-[11px] text-muted-foreground">(you)</span>}
                       {user.disabled && (
-                        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                        <span className="inline-flex items-center gap-1 rounded-sm bg-warning-surface px-1.5 py-0.5 text-[11px] font-medium text-warning">
                           <Ban size={11} strokeWidth={1.5} /> Disabled
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[#6E6E73]">
+                    <div className="text-xs text-muted-foreground">
                       {user.lastSignInAt
                         ? `Last sign-in ${new Date(user.lastSignInAt).toLocaleString()}`
                         : 'Never signed in'}
@@ -218,7 +218,7 @@ export function UserManagementSection({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-[#6E6E73] hover:text-[#1D1D1F]"
+                      className="text-muted-foreground hover:text-foreground"
                       title={`Reset password for ${user.email}`}
                       onClick={() => {
                         setPwUser(user)
@@ -233,7 +233,7 @@ export function UserManagementSection({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-[#6E6E73] hover:text-amber-600"
+                        className="text-muted-foreground hover:text-warning"
                         title={user.disabled ? `Enable ${user.email}` : `Disable ${user.email}`}
                         onClick={() => handleToggleDisabled(user)}
                       >
@@ -248,7 +248,7 @@ export function UserManagementSection({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-[#6E6E73] hover:text-red-600"
+                        className="text-muted-foreground hover:text-destructive"
                         title={`Remove ${user.email}`}
                         onClick={() => handleDelete(user)}
                       >

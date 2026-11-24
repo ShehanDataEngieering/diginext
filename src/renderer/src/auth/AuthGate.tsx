@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, signOut } from './supabaseClient'
-import diginextLogo from '../assets/diginext-logo.png'
+import { BrandLogo } from '@/components/BrandLogo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -67,8 +67,8 @@ function SignInForm(): React.JSX.Element {
   return (
     <CenteredMessage>
       <div className="w-full max-w-sm rounded-lg border bg-card p-8 text-card-foreground shadow-sm">
-        <img src={diginextLogo} alt="Diginext Scandinavia" className="mx-auto mb-6 h-16 w-auto" />
-        <h2 className="mb-6 text-page">Sign in to Inventory Manager</h2>
+        <BrandLogo className="mx-auto mb-6 w-60 max-w-full" />
+        <h2 className="mb-6 text-page text-primary">Sign in to Inventory Manager</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="email" className="mb-1 block text-left text-label font-medium">
@@ -95,7 +95,7 @@ function SignInForm(): React.JSX.Element {
               required
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Signing in…' : 'Sign In'}
           </Button>

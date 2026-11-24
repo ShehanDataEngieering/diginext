@@ -8,9 +8,12 @@ import {
   FolderKanban,
   Package,
   Settings,
-  LogOut
+  LogOut,
+  MapPin,
+  Tags
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { BrandLogo } from '@/components/BrandLogo'
 import type { Project } from '@shared/ipc'
 import { signOut } from '@/auth/supabaseClient'
 
@@ -28,17 +31,20 @@ export type ViewTab =
   | 'handover-flow'
   | 'project-photos'
 
-const VIEW_ITEMS: { tab: ViewTab; label: string; icon: typeof Gauge }[] = [
-  { tab: 'valuable', label: 'Valuable units', icon: ClipboardCheck },
-  { tab: 'dashboard', label: 'Dashboard', icon: Gauge },
-  { tab: 'items', label: 'Items', icon: Package },
-  { tab: 'projects', label: 'Projects', icon: FolderKanban },
-  { tab: 'item-units', label: 'Item units', icon: Boxes },
-  { tab: 'photo-log', label: 'Photo Log', icon: Camera },
-  { tab: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
-  { tab: 'handovers', label: 'Handovers', icon: ClipboardCheck },
-  { tab: 'vehicles', label: 'Vehicles', icon: Car },
-  { tab: 'settings', label: 'Settings', icon: Settings }
+const VIEW_GROUPS: { label: string; views: { tab: ViewTab; label: string; icon: typeof Gauge }[] }[] = [
+  { label: 'Inventory', views: [
+    { tab: 'dashboard', label: 'Dashboard', icon: Gauge },
+    { tab: 'items', label: 'Items', icon: Package },
+    { tab: 'item-units', label: 'Item units', icon: Boxes },
+    { tab: 'valuable', label: 'Valuable units', icon: ClipboardCheck }
+  ] },
+  { label: 'Operations', views: [
+    { tab: 'projects', label: 'Projects', icon: FolderKanban },
+    { tab: 'vehicles', label: 'Vehicles', icon: Car },
+    { tab: 'transfers', label: 'Transfers', icon: ArrowLeftRight },
+    { tab: 'handovers', label: 'Handovers', icon: ClipboardCheck },
+    { tab: 'photo-log', label: 'Photo Log', icon: Camera }
+  ] }
 ]
 
 interface SidebarProps {
@@ -119,28 +125,34 @@ export function Sidebar({
 
   return (
     <nav aria-label="Inventory navigation" className="flex h-full flex-col overflow-y-auto border-b bg-chrome py-2 md:border-r md:border-b-0">
-      <SectionLabel>Views</SectionLabel>
-      {VIEW_ITEMS.map(({ tab, label, icon: Icon }) => (
-        <NavRow
-          key={tab}
-          active={activeTab === tab}
-          onClick={() => onSelectView(tab)}
-          icon={<Icon size={16} strokeWidth={1.5} className="shrink-0 text-current" />}
-          label={label}
-          badge={
-            tab === 'dashboard' ? itemCount ?? undefined : tab === 'projects' && itemCount !== null ? activeProjects.length : undefined
-          }
-        />
+      <div className="mx-2 mb-2 hidden shrink-0 border-b px-2 pb-2 md:block">
+        <BrandLogo className="mx-auto w-44 max-w-full" />
+      </div>
+      {VIEW_GROUPS.map(({ label, views }) => (
+        <div key={label}>
+          <SectionLabel>{label}</SectionLabel>
+          {views.map(({ tab, label, icon: Icon }) => (
+            <NavRow
+              key={tab}
+              active={activeTab === tab}
+              onClick={() => onSelectView(tab)}
+              icon={<Icon aria-hidden="true" size={16} strokeWidth={1.5} className="shrink-0" />}
+              label={label}
+              badge={tab === 'dashboard' ? itemCount ?? undefined : tab === 'projects' && itemCount !== null ? activeProjects.length : undefined}
+            />
+          ))}
+        </div>
       ))}
 
       {activeProjects.length > 0 && (
         <>
-          <SectionLabel>Projects</SectionLabel>
+          <SectionLabel>Active projects</SectionLabel>
           {activeProjects.map((project) => (
             <NavRow
               key={project.id}
               active={false}
               onClick={() => onSelectProject(project.id)}
+              icon={<MapPin aria-hidden="true" size={15} className="shrink-0 text-muted-foreground" />}
               label={project.name}
             />
           ))}
@@ -155,6 +167,7 @@ export function Sidebar({
               key={category}
               active={false}
               onClick={() => onSelectCategory(category)}
+              icon={<Tags aria-hidden="true" size={15} className="shrink-0 text-muted-foreground" />}
               label={category}
             />
           ))}
@@ -162,6 +175,7 @@ export function Sidebar({
       )}
 
       <div className="mt-auto shrink-0 border-t pt-2 pb-1">
+        <NavRow active={activeTab === 'settings'} onClick={() => onSelectView('settings')} label="Settings" icon={<Settings aria-hidden="true" size={16} className="shrink-0" />} />
         <button
           onClick={() => signOut()}
           className="mx-2 flex min-h-8 w-[calc(100%-16px)] items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-accent"

@@ -1,5 +1,6 @@
 import { BillOriginal, OriginalBillField } from './BillOriginal'
 import { useEffect, useRef, useState } from 'react'
+import { Plus, ReceiptText, RefreshCw } from 'lucide-react'
 import type { MaintenanceHistory, MaintenanceInput } from '@shared/ipc'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -46,18 +47,46 @@ export function Maintenance({ vehicleId, onSaved }: { vehicleId: number; onSaved
     catch (e) { setSaveError(operationErrorMessage(e)) }
     finally { setSaving(false) }
   }
-  return <section className="rounded-md border p-4">
-    <div className="flex items-center justify-between"><h3>Maintenance bills</h3><Button onClick={() => { setOriginalPath(''); setSavedBillId(null); setSaveError(null); setEdit(null); setReason(''); setForm({ requestId: crypto.randomUUID(), maintenanceDate: '', description: '', invoiceTotal: '', currency: 'SEK' }) }}>Add maintenance bill</Button></div>
-    <p className="text-sm text-muted-foreground">SEK invoice totals including VAT. Insurance is separate. Original bills are optional. Historical stay context is shown separately; bill creation does not require context.</p>
-    {error ? <div><p role="alert">{error}</p><Button onClick={() => setAttempt(a => a + 1)}>Retry maintenance</Button></div> : !history ? <p>Loading maintenance…</p> : <>
-      <Button variant="outline" onClick={() => setAttempt(a => a + 1)}>Refresh maintenance</Button>
-      <p data-testid="maintenance-lifetime">Lifetime maintenance including VAT: SEK {history.lifetimeTotal}</p>
-      {history.years.map(y => <p key={y.year} data-testid={`maintenance-year-${y.year}`}>{y.year} maintenance including VAT: SEK {y.total}</p>)}
-      {history.bills.length === 0 ? <p>No maintenance bills yet.</p> : <table className="w-full text-left text-sm"><thead><tr><th>Maintenance date</th><th>Description</th><th>Invoice total including VAT</th><th>Recorded by / time</th><th>Corrections</th></tr></thead><tbody>
-        {history.bills.map(b => <tr key={b.id}><td>{b.maintenanceDate}</td><td className="break-words">{b.description}</td><td>SEK {b.invoiceTotal}</td><td>{b.entryActor} / {b.entryTime}</td><td><Button onClick={() => { setOriginalPath(''); setSavedBillId(null); setEdit({ billId: b.id, revision: b.revision }); setReason(''); setSaveError(null); setForm({ requestId: crypto.randomUUID(), maintenanceDate: b.maintenanceDate, description: b.description, invoiceTotal: b.invoiceTotal, currency: b.currency }) }}>Edit bill</Button>
-          <BillOriginal vehicleId={vehicleId} billId={b.id} /><details><summary>Bill audit history</summary><div data-testid="bill-audit"><p>Original: {b.original.maintenanceDate} / {b.original.description} / SEK {b.original.invoiceTotal} / {b.original.entryActor} / {b.original.entryTime}</p>
-          {b.edits.map(e => <p key={e.revision}>Revision {e.revision}: {e.maintenanceDate} / {e.description} / SEK {e.invoiceTotal} / Reason: {e.reason} / {e.entryActor} / {e.entryTime}</p>)}</div></details></td></tr>)}
-      </tbody></table>}
+  return <section aria-label="Maintenance bills" className="space-y-4 rounded-lg border bg-card p-4">
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 className="flex items-center gap-2 text-section"><ReceiptText aria-hidden="true" className="size-5 text-primary" /> Maintenance bills</h3>
+        <p className="mt-1 text-label text-muted-foreground">Totals include VAT. Insurance is tracked separately.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {history && !error && <Button variant="outline" onClick={() => setAttempt(a => a + 1)}><RefreshCw aria-hidden="true" /> Refresh maintenance</Button>}
+        <Button onClick={() => { setOriginalPath(''); setSavedBillId(null); setSaveError(null); setEdit(null); setReason(''); setForm({ requestId: crypto.randomUUID(), maintenanceDate: '', description: '', invoiceTotal: '', currency: 'SEK' }) }}><Plus aria-hidden="true" /> Add maintenance bill</Button>
+      </div>
+    </header>
+    {error ? <div className="space-y-2"><p role="alert" className="text-destructive">{error}</p><Button onClick={() => setAttempt(a => a + 1)}>Retry maintenance</Button></div> : !history ? <p role="status" className="loading-status">Loading maintenance…</p> : <>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <p data-testid="maintenance-lifetime" className="rounded-md border bg-accent p-3 text-label text-primary">
+          <span>Lifetime maintenance including VAT:</span>{' '}<strong className="block text-metric tabular-nums">SEK {history.lifetimeTotal}</strong>
+        </p>
+        {history.years.map(y => <p key={y.year} data-testid={`maintenance-year-${y.year}`} className="rounded-md border bg-secondary p-3 text-label text-muted-foreground">
+          <span>{y.year} maintenance including VAT:</span>{' '}<strong className="block text-metric text-foreground tabular-nums">SEK {y.total}</strong>
+        </p>)}
+      </div>
+      {history.bills.length === 0 ? <p className="rounded-md border border-dashed p-4 text-muted-foreground">No maintenance bills yet.</p> :
+        <div role="region" aria-label="Maintenance bill table" tabIndex={0} className="overflow-x-auto rounded-md border">
+          <table className="w-full min-w-[38rem] text-left text-sm">
+            <thead className="bg-secondary text-label text-muted-foreground"><tr><th scope="col" className="px-3 py-2">Maintenance date</th><th scope="col" className="px-3 py-2">Description</th><th scope="col" className="px-3 py-2 text-right">Invoice total incl. VAT</th><th scope="col" className="w-1/4 px-3 py-2">Recorded by</th><th scope="col" className="px-3 py-2">Actions</th></tr></thead>
+            <tbody>{history.bills.map(b => <tr key={b.id} className="border-t align-top hover:bg-secondary">
+              <td className="px-3 py-3 whitespace-nowrap tabular-nums">{b.maintenanceDate}</td>
+              <td className="px-3 py-3 font-medium wrap-anywhere">{b.description}</td>
+              <td className="px-3 py-3 text-right font-semibold whitespace-nowrap tabular-nums">SEK {b.invoiceTotal}</td>
+              <td className="px-3 py-3 text-label text-muted-foreground wrap-anywhere">{b.entryActor}<time dateTime={b.entryTime} className="mt-1 block tabular-nums">{b.entryTime}</time></td>
+              <td className="space-y-2 px-3 py-3">
+                <div className="flex flex-wrap items-start gap-2">
+                  <Button variant="outline" size="sm" onClick={() => { setOriginalPath(''); setSavedBillId(null); setEdit({ billId: b.id, revision: b.revision }); setSaveError(null); setForm({ requestId: crypto.randomUUID(), maintenanceDate: b.maintenanceDate, description: b.description, invoiceTotal: b.invoiceTotal, currency: b.currency }) }}>Edit bill</Button>
+                  <BillOriginal vehicleId={vehicleId} billId={b.id} />
+                </div>
+                <details><summary className="cursor-pointer text-label font-medium text-primary">Bill audit history</summary><div data-testid="bill-audit" className="mt-2 space-y-2 text-label wrap-anywhere"><p>Original: {b.original.maintenanceDate} / {b.original.description} / SEK {b.original.invoiceTotal} / {b.original.entryActor} / {b.original.entryTime}</p>
+                  {b.edits.map(e => <p key={e.revision}>Revision {e.revision}: {e.maintenanceDate} / {e.description} / SEK {e.invoiceTotal} / Reason: {e.reason} / {e.entryActor} / {e.entryTime}</p>)}</div></details>
+              </td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
     </>}
     <Sheet open={form !== null} onOpenChange={open => { if (!open && !saving) setForm(null) }}><SheetContent><SheetHeader><SheetTitle>{edit ? 'Edit maintenance bill' : 'Add maintenance bill'}</SheetTitle></SheetHeader><SheetBody className="flex flex-col gap-4">
       {saveError && <p role="alert">{saveError}</p>}

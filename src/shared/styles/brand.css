@@ -1,0 +1,34 @@
+:root {
+  --brand-text: #1034a6;
+  --brand-arrow: #7b9ced;
+
+  --background: #ffffff;
+  --foreground: color-mix(in srgb, var(--brand-text) 45%, #0b1023);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 75%, white);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+
+  --primary: var(--brand-text);
+  --primary-foreground: #ffffff;
+  --primary-hover: color-mix(in srgb, var(--brand-text), black 15%);
+  --chrome: color-mix(in srgb, var(--brand-arrow) 12%, white);
+  --selected: color-mix(in srgb, var(--brand-arrow) 28%, white);
+  --secondary: color-mix(in srgb, var(--brand-arrow) 8%, white);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --accent: color-mix(in srgb, var(--brand-arrow) 17%, white);
+  --accent-foreground: var(--brand-text);
+  --border: color-mix(in srgb, var(--brand-arrow) 29%, white);
+  --input: color-mix(in srgb, var(--foreground) 65%, white);
+  --ring: var(--brand-text);
+
+  --success: #166534;
+  --success-surface: #ecfdf3;
+  --warning: #854d0e;
+  --warning-surface: #fff4d6;
+  --destructive: #b42318;
+  --destructive-surface: #feeceb;
+  --destructive-foreground: #ffffff;
+}

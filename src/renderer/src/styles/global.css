@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../../../shared/styles/brand.css';
 
 @font-face {
   font-family: Inter;
@@ -16,47 +17,10 @@
   font-display: swap;
 }
 
-/* Desktop colors shared by Tailwind utilities and native form controls. */
 :root {
   color-scheme: light;
   accent-color: var(--primary);
   --radius: 0.5rem;
-
-  --background: #ffffff;
-  --foreground: #12233d;
-
-  --card: #ffffff;
-  --card-foreground: #12233d;
-
-  --popover: #ffffff;
-  --popover-foreground: #12233d;
-
-  --primary: #0057b8;
-  --primary-foreground: #ffffff;
-  --primary-hover: #004a9e;
-
-  --chrome: #eff5fc;
-  --selected: #dceaff;
-  --secondary: #f4f8fd;
-  --secondary-foreground: #12233d;
-
-  --muted: #f4f8fd;
-  --muted-foreground: #475569;
-
-  --accent: #e8f1fd;
-  --accent-foreground: #0057b8;
-
-  --success: #166534;
-  --success-surface: #ecfdf3;
-  --warning: #854d0e;
-  --warning-surface: #fff4d6;
-  --destructive: #b42318;
-  --destructive-surface: #feeceb;
-  --destructive-foreground: #ffffff;
-
-  --border: #d9e3f0;
-  --input: #64748b;
-  --ring: #0057b8;
 }
 
 @theme inline {
@@ -111,7 +75,25 @@
   --text-metric--letter-spacing: -0.025em;
   --text-metric--font-weight: 700;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--foreground) 13%, transparent);
+}
+
+[data-sonner-toaster].inventory-toaster[data-sonner-theme='light'] {
+  --normal-bg: var(--card);
+  --normal-border: var(--border);
+  --normal-text: var(--foreground);
+  --info-bg: var(--accent);
+  --info-border: var(--border);
+  --info-text: var(--primary);
+  --success-bg: var(--success-surface);
+  --success-border: color-mix(in srgb, var(--success) 22%, var(--success-surface));
+  --success-text: var(--success);
+  --warning-bg: var(--warning-surface);
+  --warning-border: color-mix(in srgb, var(--warning) 22%, var(--warning-surface));
+  --warning-text: var(--warning);
+  --error-bg: var(--destructive-surface);
+  --error-border: color-mix(in srgb, var(--destructive) 22%, var(--destructive-surface));
+  --error-text: var(--destructive);
 }
 
 @layer base {

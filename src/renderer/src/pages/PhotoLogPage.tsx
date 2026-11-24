@@ -146,7 +146,7 @@ export function PhotoLogPage(): React.JSX.Element {
   }, [filteredPhotoLog])
 
   if (loading) {
-    return <div className="p-4 text-sm text-[#6E6E73]">Loading photos…</div>
+    return <div className="p-4 text-sm text-muted-foreground">Loading photos…</div>
   }
 
   return (
@@ -154,7 +154,7 @@ export function PhotoLogPage(): React.JSX.Element {
       <div className="flex shrink-0 items-start justify-between gap-2 px-4 pt-4 pb-3">
         <div>
           <h2 className="text-page text-foreground">Photo Log</h2>
-          <p className="mt-0.5 text-xs text-[#6E6E73]">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             All item units with attached photo evidence — {unitsWithPhotos.length} photo{unitsWithPhotos.length === 1 ? '' : 's'} total.
           </p>
         </div>
@@ -163,12 +163,12 @@ export function PhotoLogPage(): React.JSX.Element {
         </Button>
       </div>
 
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-[#E5E5E5] px-4">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-4">
         <div className="relative w-[220px]">
           <Search
             size={14}
             strokeWidth={1.5}
-            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-[#AEAEB2]"
+            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             value={search}
@@ -192,13 +192,13 @@ export function PhotoLogPage(): React.JSX.Element {
         </Select>
       </div>
 
-      {error && <p className="px-3.5 pt-2 text-[12px] text-red-500">{error}</p>}
+      {error && <p className="px-3.5 pt-2 text-[12px] text-destructive">{error}</p>}
 
       {photoLogGroups.length > 0 && (
-        <div className="shrink-0 border-b border-[#E5E5E5] px-4 py-3">
+        <div className="shrink-0 border-b border-border px-4 py-3">
           {photoLogGroups.map((group) => (
             <div key={group.projectId ?? 'none'} className="mb-4 last:mb-0">
-              <h3 className="mb-2 text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+              <h3 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {group.projectName}
               </h3>
               <div className="flex flex-wrap gap-3">
@@ -214,13 +214,13 @@ export function PhotoLogPage(): React.JSX.Element {
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Camera size={40} strokeWidth={1.5} className="mb-2 text-[#AEAEB2]" />
-            <p className="text-sm font-medium text-[#1D1D1F]">
+            <Camera size={40} strokeWidth={1.5} className="mb-2 text-muted-foreground" />
+            <p className="text-sm font-medium text-foreground">
               {unitsWithPhotos.length === 0
                 ? 'No photos attached to any units yet'
                 : 'No photos match the current filters'}
             </p>
-            <p className="mt-0.5 text-xs text-[#6E6E73]">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {unitsWithPhotos.length === 0
                 ? 'Attach photo evidence to units, or add a general image above.'
                 : 'Try a different search or project filter.'}
@@ -228,8 +228,8 @@ export function PhotoLogPage(): React.JSX.Element {
           </div>
         ) : (
           <table className="w-full table-fixed border-collapse text-sm">
-            <thead className="sticky top-0 z-10 bg-[#F5F5F7]">
-              <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+            <thead className="sticky top-0 z-10 bg-secondary">
+              <tr className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 <th className="w-[64px] px-3 py-2 text-left">Photo</th>
                 <th className="px-3 py-2 text-left">Serial / Unique ID</th>
                 <th className="px-3 py-2 text-left">Item</th>
@@ -242,8 +242,8 @@ export function PhotoLogPage(): React.JSX.Element {
               {filtered.map((unit, idx) => (
                 <tr
                   key={unit.id}
-                  className={`h-9 border-b border-[#F0F0F0] transition-colors duration-150 hover:bg-[#F0F6FF] ${
-                    idx % 2 === 0 ? 'bg-[#FAFAFA]' : 'bg-white'
+                  className={`h-9 border-b border-border transition-colors duration-150 hover:bg-accent ${
+                    idx % 2 === 0 ? 'bg-secondary' : 'bg-card'
                   }`}
                 >
                   <td className="px-3 py-1.5">
@@ -252,16 +252,16 @@ export function PhotoLogPage(): React.JSX.Element {
                       label={unit.serialId ?? `${unit.itemName} (unit #${unit.id})`}
                     />
                   </td>
-                  <td className="px-3 py-2 font-medium text-[#1D1D1F]">
-                    {unit.serialId ?? <span className="text-[#D1D1D6]">—</span>}
+                  <td className="px-3 py-2 font-medium text-foreground">
+                    {unit.serialId ?? <span className="text-muted-foreground">—</span>}
                   </td>
-                  <td className="px-3 py-2 text-[#1D1D1F]">{unit.itemName}</td>
-                  <td className="px-3 py-2 text-[#6E6E73]">{unit.itemCategory}</td>
-                  <td className="px-3 py-2 text-[#6E6E73]">
-                    {unit.projectName ?? <span className="text-[#AEAEB2]">Available</span>}
+                  <td className="px-3 py-2 text-foreground">{unit.itemName}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{unit.itemCategory}</td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {unit.projectName ?? <span className="text-muted-foreground">Available</span>}
                   </td>
-                  <td className="px-3 py-2 text-[#6E6E73]">
-                    {unit.auditDate ?? <span className="text-[#D1D1D6]">—</span>}
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {unit.auditDate ?? <span className="text-muted-foreground">—</span>}
                   </td>
                 </tr>
               ))}

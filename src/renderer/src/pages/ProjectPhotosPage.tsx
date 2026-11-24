@@ -25,7 +25,7 @@ function PickerThumb({ reference, alt }: { reference: string; alt: string }): Re
   if (error) return <PhotoReadError error={error} retry={retry} />
   if (!url) {
     return (
-      <div className="flex size-12 shrink-0 items-center justify-center rounded border border-dashed text-[#AEAEB2]">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded border border-dashed text-muted-foreground">
         <ImageOff className="size-4" />
       </div>
     )
@@ -154,14 +154,14 @@ export function ProjectPhotosPage({
 
   if (projectId === null) {
     return (
-      <div className="p-4 text-sm text-[#6E6E73]">
+      <div className="p-4 text-sm text-muted-foreground">
         No project selected. Open this view from a project row.
       </div>
     )
   }
 
   if (loading) {
-    return <div className="p-4 text-sm text-[#6E6E73]">Loading photos…</div>
+    return <div className="p-4 text-sm text-muted-foreground">Loading photos…</div>
   }
 
   const canSave = addMode === 'upload' ? !!newLabel.trim() && !!newPhotoRef : selectedExisting.size > 0
@@ -179,7 +179,7 @@ export function ProjectPhotosPage({
             <h2 className="text-page text-foreground">
               Toolbox photos{project ? ` — ${project.name}` : ''}
             </h2>
-            <p className="mt-0.5 text-xs text-[#6E6E73]">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Photos of toolboxes and equipment for this project. Anything added here also appears
               in the Photo Log, grouped under {project ? project.name : 'this project'}.
             </p>
@@ -190,13 +190,13 @@ export function ProjectPhotosPage({
         </Button>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       {photos.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-md border border-[#E5E5E5] py-16 text-center">
-          <ImageIcon size={40} strokeWidth={1.5} className="mb-2 text-[#AEAEB2]" />
-          <p className="text-sm font-medium text-[#1D1D1F]">No toolbox photos yet</p>
-          <p className="mt-0.5 mb-3 text-xs text-[#6E6E73]">
+        <div className="flex flex-col items-center justify-center rounded-md border border-border py-16 text-center">
+          <ImageIcon size={40} strokeWidth={1.5} className="mb-2 text-muted-foreground" />
+          <p className="text-sm font-medium text-foreground">No toolbox photos yet</p>
+          <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
             Upload an image, or pull one in from the Photo Log. It will be saved to this project.
           </p>
           <Button size="sm" onClick={openAdd}>
@@ -223,15 +223,15 @@ export function ProjectPhotosPage({
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
-            <div className="flex rounded-md border border-[#E5E5E5] p-0.5 text-[13px]">
+            <div className="flex rounded-md border border-border p-0.5 text-[13px]">
               <button
                 type="button"
                 onClick={() => setAddMode('upload')}
                 className={cn(
                   'flex-1 rounded-[5px] px-3 py-1 font-medium transition-colors duration-150',
                   addMode === 'upload'
-                    ? 'bg-[#DCE8F8] text-[#0066CC]'
-                    : 'text-[#6E6E73] hover:bg-[#F5F5F7]'
+                    ? 'bg-selected text-primary'
+                    : 'text-muted-foreground hover:bg-secondary'
                 )}
               >
                 Upload new
@@ -242,8 +242,8 @@ export function ProjectPhotosPage({
                 className={cn(
                   'flex-1 rounded-[5px] px-3 py-1 font-medium transition-colors duration-150',
                   addMode === 'existing'
-                    ? 'bg-[#DCE8F8] text-[#0066CC]'
-                    : 'text-[#6E6E73] hover:bg-[#F5F5F7]'
+                    ? 'bg-selected text-primary'
+                    : 'text-muted-foreground hover:bg-secondary'
                 )}
               >
                 From Photo Log
@@ -268,16 +268,16 @@ export function ProjectPhotosPage({
                 />
               </>
             ) : otherPhotos.length === 0 ? (
-              <p className="rounded-md border border-dashed border-[#E5E5E5] px-3 py-8 text-center text-sm text-[#6E6E73]">
+              <p className="rounded-md border border-dashed border-border px-3 py-8 text-center text-sm text-muted-foreground">
                 No other photos in the Photo Log to pull in. Upload a new one instead.
               </p>
             ) : (
               <div className="flex flex-col gap-1">
-                <p className="text-xs text-[#6E6E73]">
+                <p className="text-xs text-muted-foreground">
                   Select photos to move into this project. They&apos;ll be re-tagged from their
                   current project.
                 </p>
-                <div className="flex max-h-96 flex-col gap-1 overflow-y-auto rounded-md border border-[#E5E5E5] p-1">
+                <div className="flex max-h-96 flex-col gap-1 overflow-y-auto rounded-md border border-border p-1">
                   {otherPhotos.map((entry) => {
                     const checked = selectedExisting.has(entry.id)
                     return (
@@ -285,7 +285,7 @@ export function ProjectPhotosPage({
                         key={entry.id}
                         className={cn(
                           'flex cursor-pointer items-center gap-2.5 rounded-md p-1.5 transition-colors duration-150',
-                          checked ? 'bg-[#F0F6FF]' : 'hover:bg-[#F5F5F7]'
+                          checked ? 'bg-accent' : 'hover:bg-secondary'
                         )}
                       >
                         <label className="flex min-w-0 items-center gap-2.5">
@@ -296,13 +296,13 @@ export function ProjectPhotosPage({
                             onChange={() => toggleExisting(entry.id)}
                             className="shrink-0"
                           />
-                          <span className="truncate text-[13px] font-medium text-[#1D1D1F]" title={entry.label}>
+                          <span className="truncate text-[13px] font-medium text-foreground" title={entry.label}>
                             {entry.label}
                           </span>
                         </label>
                         <PickerThumb reference={entry.photoEvidenceRef} alt={entry.label} />
                         <div className="min-w-0">
-                          <p className="truncate text-[11px] text-[#AEAEB2]">
+                          <p className="truncate text-[11px] text-muted-foreground">
                             {entry.projectName ?? 'No project'}
                           </p>
                         </div>

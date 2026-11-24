@@ -57,12 +57,12 @@ export function SettingsPage(): React.JSX.Element {
       <div className="flex items-start justify-between">
         <div>
           <h2 className="text-page text-foreground">Settings</h2>
-          <p className="mt-0.5 text-xs text-[#6E6E73]">Account and user management.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Account and user management.</p>
         </div>
         {email && (
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#6E6E73]">
-              Signed in as <span className="font-medium text-[#1D1D1F]">{email}</span>
+            <span className="text-xs text-muted-foreground">
+              Signed in as <span className="font-medium text-foreground">{email}</span>
             </span>
             <Button variant="outline" size="sm" onClick={() => setPwOpen(true)}>
               <KeyRound size={14} strokeWidth={1.5} /> Change password

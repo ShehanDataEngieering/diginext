@@ -275,7 +275,7 @@ export function HandoverFlowPage({
     <div className="flex flex-col gap-3">
       <div>
         <h2 className="text-page text-foreground">New handover</h2>
-        <p className="mt-0.5 text-xs text-[#6E6E73]">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Record a hand-over of all units currently assigned to a project — set the condition and
           follow-up action for each unit. Submitting marks the project as completed.
         </p>
@@ -283,8 +283,8 @@ export function HandoverFlowPage({
 
       {error && <p className="text-destructive text-sm">{error}</p>}
       {success && (
-        <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3">
-          <p className="text-sm text-emerald-700">{success}</p>
+        <div className="flex items-center justify-between rounded-md border border-success/25 bg-success-surface px-4 py-3">
+          <p className="text-sm text-success">{success}</p>
           {completedHandover && (
             <Button
               variant="outline"
@@ -309,7 +309,7 @@ export function HandoverFlowPage({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 rounded-md border border-[#E5E5E5] bg-white p-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 rounded-md border border-border bg-card p-4 lg:grid-cols-5">
         <div className="flex flex-col gap-1">
           <Label>Project</Label>
           <Select value={projectId} onValueChange={setProjectId}>
@@ -378,7 +378,7 @@ export function HandoverFlowPage({
                   : <Upload className="size-4" />}
               </div>
               <div>
-                <p className="text-[#1D1D1F] text-xs font-medium">
+                <p className="text-foreground text-xs font-medium">
                   {importing ? 'Importing filled-in Excel sheet…' : 'Send the sheet out, then import it back (optional)'}
                 </p>
                 <p className="text-muted-foreground text-xs">
@@ -415,19 +415,19 @@ export function HandoverFlowPage({
           </div>
 
           {importSummary && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-              <h3 className="mb-2 text-sm font-semibold text-[#1D1D1F]">
+            <div className="rounded-lg border bg-accent p-4">
+              <h3 className="mb-2 text-sm font-semibold text-foreground">
                 Import complete — {importSummary.projectName}
                 {importSummary.projectCreated && (
-                  <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-normal text-emerald-700">
+                  <span className="ml-2 rounded bg-success-surface px-1.5 py-0.5 text-xs font-normal text-success">
                     new project created
                   </span>
                 )}
               </h3>
-              <ul className="space-y-1 text-sm text-[#1D1D1F]">
+              <ul className="space-y-1 text-sm text-foreground">
                 <li>✏️ Units updated (audit / remarks): {importSummary.unitsUpdated}</li>
                 {importSummary.unitsSkipped > 0 && (
-                  <li className="font-medium text-amber-700">
+                  <li className="font-medium text-warning">
                     ⚠ Needs your attention: {importSummary.unitsSkipped} — not reconciled automatically. Review
                     the details and add / adjust them manually.
                   </li>
@@ -435,12 +435,12 @@ export function HandoverFlowPage({
               </ul>
               {importSummary.details.length > 0 && (
                 <details className="mt-3" open={importSummary.unitsSkipped > 0}>
-                  <summary className="cursor-pointer text-xs font-medium text-[#6E6E73]">View details</summary>
-                  <ul className="mt-2 space-y-1 text-xs text-[#6E6E73]">
+                  <summary className="cursor-pointer text-xs font-medium text-muted-foreground">View details</summary>
+                  <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                     {importSummary.details.map((detail, i) => (
                       <li
                         key={i}
-                        className={detail.type === 'removed' || detail.type === 'skipped' ? 'text-amber-700' : ''}
+                        className={detail.type === 'removed' || detail.type === 'skipped' ? 'text-warning' : ''}
                       >
                         {detail.type === 'added' && `✏️ ${detail.itemName} (${detail.serialId ?? 'no serial'}) — ${detail.notes ?? 'updated'}`}
                         {detail.type === 'skipped' && `⚠ ${detail.itemName} (${detail.serialId ?? 'no serial'}) — ${detail.notes ?? 'not reconciled'}`}
@@ -457,10 +457,10 @@ export function HandoverFlowPage({
         </>
       )}
 
-      <div className="overflow-x-auto rounded-md border border-[#E5E5E5]">
+      <div className="overflow-x-auto rounded-md border border-border">
         <table className="min-w-full border-collapse text-sm">
-          <thead className="bg-[#F5F5F7]">
-            <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+          <thead className="bg-secondary">
+            <tr className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               <th className="px-3 py-2 text-left">Item</th>
               <th className="px-3 py-2 text-left">Serial / ID</th>
               <th className="px-3 py-2 text-left">Audit Date</th>
@@ -474,16 +474,16 @@ export function HandoverFlowPage({
             {units.map((unit, idx) => (
               <tr
                 key={unit.id}
-                className={`border-t border-[#F0F0F0] ${idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'}`}
+                className={`border-t border-border ${idx % 2 === 0 ? 'bg-card' : 'bg-secondary'}`}
               >
-                <td className="px-3 py-2 text-[#6E6E73]">
-                  {unit.itemCategory} — <span className="text-[#1D1D1F]">{unit.itemName}</span>
+                <td className="px-3 py-2 text-muted-foreground">
+                  {unit.itemCategory} — <span className="text-foreground">{unit.itemName}</span>
                 </td>
                 <td className="px-3 py-2">
                   <Input
                     value={unitStates[unit.id]?.serialId ?? ''}
                     onChange={(e) => updateUnitState(unit.id, 'serialId', e.target.value)}
-                    className="h-7 w-36 text-[13px] font-medium placeholder:font-normal placeholder:text-[#AEAEB2] placeholder:italic"
+                    className="h-7 w-36 text-[13px] font-medium placeholder:font-normal placeholder:text-muted-foreground placeholder:italic"
                     // Empty field shows "No serial (optional)" so the operator
                     // sees this item legitimately has none and can complete the
                     // handover as-is (or add one).
@@ -556,21 +556,21 @@ export function HandoverFlowPage({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <span className="text-[#D1D1D6]">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </td>
               </tr>
             ))}
             {projectId && units.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-sm text-[#6E6E73]">
+                <td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">
                   No units currently assigned to this project.
                 </td>
               </tr>
             )}
             {!projectId && (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-sm text-[#6E6E73]">
+                <td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">
                   Choose a project to list its assigned units.
                 </td>
               </tr>

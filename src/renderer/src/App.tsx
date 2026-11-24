@@ -17,6 +17,7 @@ import { HandoverFlowPage } from './pages/HandoverFlowPage'
 import { PhotoLogPage } from './pages/PhotoLogPage'
 import { ProjectPhotosPage } from './pages/ProjectPhotosPage'
 import { Button } from './components/ui/button'
+import { BrandLogo } from './components/BrandLogo'
 import { cn } from './lib/utils'
 
 function App() {
@@ -112,9 +113,9 @@ function InventoryApp() {
 
   return (
     <>
-      <Toaster position="bottom-right" richColors closeButton />
+      <Toaster className="inventory-toaster" position="bottom-right" richColors closeButton />
       <div className="flex h-screen flex-col overflow-hidden">
-        <div className="flex shrink-0 border-b bg-chrome px-3 py-2 md:hidden">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-chrome px-3 py-2 md:hidden">
           <Button
             variant="outline"
             aria-expanded={navigationOpen}
@@ -123,6 +124,7 @@ function InventoryApp() {
           >
             <Menu aria-hidden="true" /> Navigation
           </Button>
+          <BrandLogo className="w-32" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div
