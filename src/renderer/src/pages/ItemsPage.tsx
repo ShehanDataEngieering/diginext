@@ -102,8 +102,8 @@ export function ItemsPage(): React.JSX.Element {
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[#1D1D1F]">Items catalog</h2>
-          <p className="mt-0.5 text-xs text-[#6E6E73]">
+          <h2 className="text-base font-semibold text-foreground">Items catalog</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Item types — categories, names, and expected stock levels. Individually tracked
             units live under Item Units.
           </p>
@@ -115,10 +115,10 @@ export function ItemsPage(): React.JSX.Element {
 
       {error && dialogItem === null && <p role="alert" className="text-destructive text-sm">{error}</p>}
 
-      <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
+      <div className="overflow-hidden rounded-md border border-border">
         <table className="w-full border-collapse text-sm">
-          <thead className="bg-[#F5F5F7]">
-            <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+          <thead className="bg-secondary">
+            <tr className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               <th className="px-3 py-2 text-left">Category</th>
               <th className="px-3 py-2 text-left">Name</th>
               <th className="px-3 py-2 text-right">Initial stock</th>
@@ -129,22 +129,22 @@ export function ItemsPage(): React.JSX.Element {
             {items?.map((item, idx) => (
               <tr
                 key={item.id}
-                className={`group h-9 border-t border-[#F0F0F0] transition-colors duration-150 hover:bg-[#F0F6FF] ${
-                  idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'
+                className={`group h-9 border-t border-border transition-colors duration-150 hover:bg-accent ${
+                  idx % 2 === 0 ? 'bg-background' : 'bg-secondary/50'
                 }`}
               >
-                <td className="px-3 py-2 text-[#6E6E73]">{item.category}</td>
-                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{item.name}</td>
-                <td className="px-3 py-2 text-right text-[#1D1D1F] tabular-nums">{item.initialStock}</td>
+                <td className="px-3 py-2 text-muted-foreground">{item.category}</td>
+                <td className="px-3 py-2 font-medium text-foreground">{item.name}</td>
+                <td className="px-3 py-2 text-right text-foreground tabular-nums">{item.initialStock}</td>
                 <td className="px-3 py-2">
-                  <div className="flex justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                  <div className="flex justify-end gap-0.5">
                     <Button variant="ghost" size="icon" onClick={() => openEdit(item)} title="Edit">
                       <Pencil size={14} strokeWidth={1.5} />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-[#6E6E73] hover:text-red-600"
+                      className="text-muted-foreground hover:text-red-600"
                       onClick={() => handleDelete(item)}
                       title="Delete"
                     >
@@ -157,9 +157,9 @@ export function ItemsPage(): React.JSX.Element {
             {items?.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-3 py-12 text-center">
-                  <Package size={40} strokeWidth={1.5} className="mx-auto mb-2 text-[#AEAEB2]" />
-                  <p className="text-sm font-medium text-[#1D1D1F]">No items yet</p>
-                  <p className="mt-0.5 mb-3 text-xs text-[#6E6E73]">
+                  <Package size={40} strokeWidth={1.5} className="mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-sm font-medium text-foreground">No items yet</p>
+                  <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
                     Add your first item type to start tracking inventory.
                   </p>
                   <Button size="sm" onClick={openCreate}>
@@ -177,7 +177,7 @@ export function ItemsPage(): React.JSX.Element {
           <SheetHeader>
             <SheetTitle>{dialogItem === 'new' ? 'Add item' : 'Edit item'}</SheetTitle>
             <SheetDescription>
-              Item type details. Individual serialized units are managed separately.
+              Category and name are required. Individual serialized units are managed separately.
             </SheetDescription>
           </SheetHeader>
 
@@ -187,6 +187,7 @@ export function ItemsPage(): React.JSX.Element {
               <Label htmlFor="item-category">Category</Label>
               <Input
                 id="item-category"
+                required
                 list="item-category-suggestions"
                 value={form.category}
                 onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
@@ -203,6 +204,7 @@ export function ItemsPage(): React.JSX.Element {
                 <Label htmlFor="item-name">Name</Label>
                 <Input
                   id="item-name"
+                  required
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   placeholder="e.g. Body Harness"
@@ -228,8 +230,9 @@ export function ItemsPage(): React.JSX.Element {
               Cancel
             </Button>
             <Button onClick={handleSave} disabled={saving || !form.category.trim() || !form.name.trim()}>
-              {dialogItem === 'new' ? 'Create' : 'Save changes'}
+              {saving ? 'Saving…' : dialogItem === 'new' ? 'Create' : 'Save changes'}
             </Button>
+            <span role="status" className="sr-only">{saving ? 'Saving item' : ''}</span>
           </SheetFooter>
         </SheetContent>
       </Sheet>

@@ -41,17 +41,19 @@ function SheetOverlay({
 function SheetContent({
   className,
   children,
+  closeDisabled = false,
   side = 'right',
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'right' | 'left'
+  closeDisabled?: boolean
 }): React.JSX.Element {
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
         className={cn(
-          'bg-background fixed z-50 flex h-full w-[440px] max-w-[calc(100vw-2rem)] flex-col border-l shadow-lg transition duration-200 ease-out',
+          'bg-background fixed z-50 flex h-full w-[440px] max-w-full flex-col border-l shadow-lg transition duration-200 ease-out',
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           side === 'right'
             ? 'inset-y-0 right-0 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right'
@@ -61,7 +63,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="ring-offset-background focus:ring-ring absolute top-3 right-3 flex size-7 items-center justify-center rounded-md text-[#6E6E73] transition-colors duration-150 hover:bg-[#F5F5F7] focus:ring-1 focus:outline-none disabled:pointer-events-none">
+        <SheetPrimitive.Close disabled={closeDisabled} className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
@@ -72,7 +74,7 @@ function SheetContent({
 
 function SheetHeader({ className, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
   return (
-    <div className={cn('flex shrink-0 flex-col gap-0.5 border-b px-4 py-3', className)} {...props} />
+    <div className={cn('flex shrink-0 flex-col gap-0.5 border-b bg-secondary px-4 py-4 pr-14', className)} {...props} />
   )
 }
 
@@ -83,7 +85,7 @@ function SheetBody({ className, ...props }: React.ComponentProps<'div'>): React.
 function SheetFooter({ className, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
   return (
     <div
-      className={cn('flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3', className)}
+      className={cn('flex shrink-0 items-center flex-wrap justify-end gap-2 border-t bg-background px-4 py-3', className)}
       {...props}
     />
   )
@@ -95,7 +97,7 @@ function SheetTitle({
 }: React.ComponentProps<typeof SheetPrimitive.Title>): React.JSX.Element {
   return (
     <SheetPrimitive.Title
-      className={cn('text-base leading-tight font-semibold text-[#1D1D1F]', className)}
+      className={cn('text-base leading-tight font-semibold text-foreground', className)}
       {...props}
     />
   )
@@ -107,7 +109,7 @@ function SheetDescription({
 }: React.ComponentProps<typeof SheetPrimitive.Description>): React.JSX.Element {
   return (
     <SheetPrimitive.Description
-      className={cn('text-[12px] text-[#6E6E73]', className)}
+      className={cn('text-sm text-muted-foreground', className)}
       {...props}
     />
   )

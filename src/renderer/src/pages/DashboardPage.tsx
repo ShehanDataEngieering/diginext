@@ -1,16 +1,17 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { operationErrorMessage } from '@/lib/errors'
 import {
   ArrowUpDown,
   ChevronDown,
   ChevronRight,
-  Info,
   MoreVertical,
   Pencil,
   Search,
+  TriangleAlert,
   Trash2
 } from 'lucide-react'
-import type { DashboardRollup, DashboardRow, Item, ItemInput, ItemUnitWithDetails } from '@shared/ipc'
+import type { DashboardRollup, DashboardRow, ItemUnitWithDetails } from '@shared/ipc'
 import { PhotoGalleryThumbnail } from '@/components/PhotoGalleryThumbnail'
 import { Button } from '@/components/ui/button'
 import {
@@ -31,20 +32,21 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 const ALL_CATEGORIES = '__all__'
-
-// Same category → dot-color mapping as the sidebar, so the visual language
-// (which color means which category) stays consistent across the app.
-const CATEGORY_DOT_COLOR: Record<string, string> = {
-  'Office Use Items': 'bg-blue-500',
-  'Safety Related Items': 'bg-orange-400'
+const columnWidth = {
+  disclosure: 36,
+  item: 224,
+  initialStock: 96,
+  project: 120,
+  available: 96,
+  deployed: 108,
+  actions: 48
 }
-function categoryDotClass(category: string): string {
-  return CATEGORY_DOT_COLOR[category] ?? 'bg-gray-400'
-}
+const fixedWidth =
+  columnWidth.disclosure + columnWidth.item + columnWidth.initialStock +
+  columnWidth.available + columnWidth.deployed + columnWidth.actions
 
 interface DerivedRow extends DashboardRow {
   // "Deployed" = units currently sitting in *active* projects (sum of the
@@ -80,46 +82,42 @@ interface StatCellProps {
 
 function StatCell({ label, value, sub, valueClassName }: StatCellProps): React.JSX.Element {
   return (
-    <div className="rounded-md border border-[#E5E5E5] bg-white p-4">
-      <div className="text-xs text-[#6E6E73]">{label}</div>
-      <div className={cn('mt-0.5 text-2xl font-semibold text-[#1D1D1F] tabular-nums', valueClassName)}>
+    <div className="min-w-0 rounded-lg border bg-card px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className={cn('mt-0.5 text-2xl font-semibold text-card-foreground tabular-nums', valueClassName)}>
         {value}
       </div>
-      <div className="mt-0.5 text-xs text-[#AEAEB2]">{sub}</div>
+      <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>
     </div>
   )
 }
 
 function NumericCell({ value }: { value: number }): React.JSX.Element {
   return (
-    <td className="px-3 py-2 text-right text-sm text-[#6E6E73] tabular-nums">
-      {value === 0 ? <span className="text-[#D1D1D6]">—</span> : value}
-    </td>
+    <td className="px-3 py-2 text-right text-sm text-muted-foreground tabular-nums">{value}</td>
   )
 }
 
 function AvailableChip({ value }: { value: number }): React.JSX.Element {
   const tone =
     value > 0
-      ? 'bg-green-50 text-green-700'
-      : value === 0
-        ? 'bg-red-50 text-red-600'
-        : 'bg-amber-50 text-amber-700'
+      ? 'bg-success-surface text-success'
+      : value < 0
+        ? 'bg-warning-surface text-warning'
+        : 'bg-secondary text-muted-foreground'
   return (
-    <span className={cn('inline-block rounded-sm px-1.5 py-0 text-[11px] font-medium tabular-nums', tone)}>
+    <span className={cn('inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium tabular-nums', tone)}>
+      {value < 0 && <>
+        <TriangleAlert size={14} aria-hidden="true" />
+        <span className="sr-only">Inventory discrepancy: </span>
+      </>}
       {value}
     </span>
   )
 }
 
-const emptyEditForm: ItemInput = { category: '', name: '', initialStock: 0 }
+const emptyEditForm = { category: '', name: '', initialStock: '' }
 
-
-/**
- * Live "Main Inventory" rollup styled to match the macOS/Numbers-style
- * design spec — replaces the spreadsheet's manually-typed per-project
- * allocation columns with numbers computed straight from `item_units`.
- */
 export function DashboardPage({
   categorySeed
 }: {
@@ -134,31 +132,47 @@ export function DashboardPage({
   // unique/serial ID, and its photo, without a separate page round-trip).
   const [units, setUnits] = useState<ItemUnitWithDetails[]>([])
   const [expandedItemId, setExpandedItemId] = useState<number | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES)
   const [sortDesc, setSortDesc] = useState(false)
 
-  const [editingItem, setEditingItem] = useState<Item | null>(null)
-  const [editForm, setEditForm] = useState<ItemInput>(emptyEditForm)
+  const [editingItemId, setEditingItemId] = useState<number | null>(null)
+  const [editForm, setEditForm] = useState(emptyEditForm)
+  const [editError, setEditError] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
+  const editTrigger = useRef<HTMLElement | null>(null)
+  const editCategory = useRef<HTMLInputElement>(null)
+  const editName = useRef<HTMLInputElement>(null)
+  const editStock = useRef<HTMLInputElement>(null)
+  const loadVersion = useRef(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const scrollRegion = useRef<HTMLDivElement>(null)
+  const tableHead = useRef<HTMLTableSectionElement>(null)
+  const [hasOverflow, setHasOverflow] = useState(false)
 
-  async function reload(): Promise<void> {
+  const reload = useCallback(async (): Promise<void> => {
+    const version = ++loadVersion.current
     setLoading(true)
     try {
       const [rollupResult, unitRows] = await Promise.all([
         window.api.dashboard.rollup(),
         window.api.itemUnits.list()
       ])
-      setRollup(rollupResult)
-      setUnits(unitRows)
-      setError(null)
+      if (version === loadVersion.current) {
+        setRollup(rollupResult)
+        setUnits(unitRows)
+        setLoadError(null)
+      }
     } catch (err) {
-      setRollup(null)
-      setError(operationErrorMessage(err))
-    } finally { setLoading(false) }
-  }
+      if (version === loadVersion.current) setLoadError(operationErrorMessage(err))
+    } finally {
+      if (version === loadVersion.current) setLoading(false)
+    }
+  }, [])
 
   // Groups the flat unit list by item type so each row's drill-down can show
   // "which physical units (by serial/unique ID) make up this total" without
@@ -178,8 +192,26 @@ export function DashboardPage({
   }, [units])
 
   useEffect(() => {
-    reload()
-  }, [])
+    void reload()
+    return () => { loadVersion.current += 1 }
+  }, [reload])
+
+  const projectCount = rollup?.projects.length
+  useEffect(() => {
+    const region = scrollRegion.current
+    const header = tableHead.current
+    if (!region || !header) return
+    const updateViewport = () => {
+      setHasOverflow(region.scrollWidth > region.clientWidth)
+      const height = header.getBoundingClientRect().height
+      region.style.setProperty('--inventory-header-height', `${height}px`)
+    }
+    updateViewport()
+    const observer = new ResizeObserver(updateViewport)
+    observer.observe(region)
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [projectCount])
 
   useEffect(() => {
     if (categorySeed) setCategoryFilter(categorySeed.category)
@@ -226,20 +258,35 @@ export function DashboardPage({
   }, [filteredRows])
 
   function openEdit(row: DerivedRow): void {
-    setEditForm({ category: row.category, name: row.name, initialStock: row.initialStock })
-    setEditingItem({ id: row.itemId, category: row.category, name: row.name, initialStock: row.initialStock })
+    editTrigger.current = document.getElementById(`inventory-actions-${row.itemId}`)
+    setEditForm({ category: row.category, name: row.name, initialStock: String(row.initialStock) })
+    setEditError(null)
+    setSubmitted(false)
+    setEditingItemId(row.itemId)
   }
 
-  async function handleSaveEdit(): Promise<void> {
-    if (!editingItem || !editForm.category.trim() || !editForm.name.trim()) return
+  const stock = Number(editForm.initialStock)
+  const invalidCategory = !editForm.category.trim()
+  const invalidName = !editForm.name.trim()
+  const invalidStock = !editForm.initialStock.trim() || !Number.isSafeInteger(stock) || stock < 0
+
+  async function handleSaveEdit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault()
+    if (editingItemId === null || saving) return
+    setSubmitted(true)
+    setEditError(null)
+    if (invalidCategory || invalidName || invalidStock) {
+      const firstInvalid = invalidCategory ? editCategory : invalidName ? editName : editStock
+      requestAnimationFrame(() => firstInvalid.current?.focus())
+      return
+    }
     setSaving(true)
-    setError(null)
     try {
-      await window.api.items.update(editingItem.id, editForm)
-      setEditingItem(null)
-      await reload()
+      await window.api.items.update(editingItemId, { ...editForm, initialStock: stock })
+      setEditingItemId(null)
+      void reload()
     } catch (err) {
-      setError(operationErrorMessage(err))
+      setEditError(operationErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -247,311 +294,337 @@ export function DashboardPage({
 
   async function handleDelete(row: DerivedRow): Promise<void> {
     if (!confirm(`Delete "${row.name}"? This only works if it has no recorded units.`)) return
-    setError(null)
+    setActionError(null)
     try {
       await window.api.items.delete(row.itemId)
       await reload()
     } catch (err) {
-      setError(operationErrorMessage(err))
+      setActionError(operationErrorMessage(err))
     }
   }
 
   if (!rollup) {
-    return error ? (
-      <div role="alert" className="space-y-3 p-4 text-sm">
-        <p className="text-destructive">{error}</p>
-        <Button onClick={() => reload()} disabled={loading}>{loading ? 'Retrying…' : 'Retry'}</Button>
+    return (
+      <div className="space-y-3 p-4">
+        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">Main inventory</h1>
+        {loadError ? (
+          <DashboardReadError error={loadError} loading={loading} onRetry={reload} />
+        ) : (
+          <p role="status" className="text-sm text-muted-foreground">Loading…</p>
+        )}
       </div>
-    ) : <div role="status" className="p-4 text-sm text-[#6E6E73]">Loading…</div>
+    )
   }
 
-  const projectColumnWidth = rollup.projects.length > 0 ? Math.max(80, Math.floor(360 / rollup.projects.length)) : 0
+  const columns = 6 + rollup.projects.length
+  const matrixStyle = {
+    '--inventory-disclosure-width': `${columnWidth.disclosure}px`
+  } as CSSProperties
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Page header */}
-      <div className="shrink-0 px-4 pt-4 pb-3">
-        <h2 className="text-base font-semibold text-[#1D1D1F]">Main inventory</h2>
-        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6E6E73]">
-          <Info size={12} strokeWidth={1.5} className="text-[#AEAEB2]" />
-          <span>Units per active project, available stock and grand total — computed live.</span>
-        </div>
-      </div>
-
-      {/* Stats row */}
-      <div className="grid shrink-0 grid-cols-4 gap-3 px-4 pb-3">
-        <StatCell label="Total items" value={stats.totalItems} sub={`${stats.categoryCount} categories`} />
-        <StatCell label="Initial stock" value={stats.initialStock} sub="units owned (excl. retired)" />
-        <StatCell
-          label="Total deployed"
-          value={stats.totalDeployed}
-          sub={`across ${rollup.projects.length} project${rollup.projects.length === 1 ? '' : 's'}`}
-        />
-        <StatCell
-          label="Items available"
-          value={stats.itemsWithAvailable}
-          sub="item types with stock"
-          valueClassName="text-green-600"
-        />
-      </div>
-
-      {/* Action bar */}
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-[#E5E5E5] px-4">
-        <div className="relative w-[220px]">
-          <Search
-            size={14}
-            strokeWidth={1.5}
-            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-[#AEAEB2]"
+    <div className="inventory-page flex h-full flex-col">
+      <div className="shrink-0 border-b bg-secondary px-4 pt-4 pb-3">
+        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">Main inventory</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Units at active projects and available stock.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <StatCell label="Total items" value={stats.totalItems} sub={`${stats.categoryCount} categories`} />
+          <StatCell label="Initial stock" value={stats.initialStock} sub="Units owned, excluding retired" />
+          <StatCell
+            label="Total deployed"
+            value={stats.totalDeployed}
+            sub={`Across ${rollup.projects.length} active project${rollup.projects.length === 1 ? '' : 's'}`}
           />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search items…" className="h-7 pl-7 text-[13px]" />
+          <StatCell
+            label="Items available"
+            value={stats.itemsWithAvailable}
+            sub="Item types with stock"
+            valueClassName={stats.itemsWithAvailable > 0 ? 'text-success' : undefined}
+          />
         </div>
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="h-7 w-48 text-[13px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category} value={category}>
-                {category}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="flex-1" />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setSortDesc((d) => !d)}
-          title={sortDesc ? 'Sorting Z → A' : 'Sorting A → Z'}
-        >
-          <ArrowUpDown size={14} strokeWidth={1.5} /> Sort
-        </Button>
       </div>
 
-      {error && <p role="alert" className="px-3.5 pt-2 text-[12px] text-destructive">{error}</p>}
-
-      {/* Table */}
-      <div className="flex-1 overflow-y-auto">
-        <table className="w-full table-fixed border-collapse text-sm">
-          <thead className="sticky top-0 z-10 bg-[#F5F5F7]">
-            <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
-              <th className="w-[28px] px-1 py-2" />
-              <th className="px-3 py-2 text-left">Item</th>
-              <th className="w-[82px] px-3 py-2 text-right">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex items-center justify-end gap-1">
-                      Initial stock <Info size={11} className="text-gray-400" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>Units owned = purchased − retired / damaged</TooltipContent>
-                </Tooltip>
-              </th>
-              {rollup.projects.map((project) => (
-                <th key={project.id} className="px-3 py-2 text-right" style={{ width: projectColumnWidth }}>
-                  {project.name}
-                </th>
+      <div className="shrink-0 border-b px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-[1_1_12rem] sm:max-w-64">
+            <Search
+              size={16}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label="Search items"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search items…"
+              className="pl-8"
+            />
+          </div>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger aria-label="Category filter" className="min-w-0 flex-[1_1_10rem] sm:max-w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>{category}</SelectItem>
               ))}
-              <th className="w-[82px] px-3 py-2 text-right">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex items-center justify-end gap-1">
-                      Available <Info size={11} className="text-gray-400" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Available = Initial stock − Total Deployed (Initial stock already excludes retired
-                    / damaged units)
-                  </TooltipContent>
-                </Tooltip>
-              </th>
-              <th className="w-[90px] px-3 py-2 text-right">Total Deployed</th>
-              <th className="w-[46px] px-3 py-2" />
+            </SelectContent>
+          </Select>
+          <Button variant="outline" className="ml-auto" onClick={() => setSortDesc((descending) => !descending)}>
+            <ArrowUpDown aria-hidden="true" /> Sort {sortDesc ? 'Z–A' : 'A–Z'}
+          </Button>
+        </div>
+        {hasOverflow && <p id="inventory-scroll-hint" className="mt-2 text-xs text-muted-foreground">
+          Scroll horizontally for more columns.
+        </p>}
+      </div>
+
+      {loadError && (
+        <DashboardReadError error={loadError} loading={loading} onRetry={reload} previousData />
+      )}
+      {actionError && <p role="alert" className="px-4 py-2 text-sm text-destructive">{actionError}</p>}
+
+      <div
+        ref={scrollRegion}
+        role="region"
+        aria-label="Inventory matrix"
+        aria-describedby={hasOverflow ? 'inventory-scroll-hint' : undefined}
+        tabIndex={hasOverflow ? 0 : undefined}
+        className="inventory-scroll min-h-0 flex-1 overflow-auto"
+        style={matrixStyle}
+      >
+        <table
+          aria-label="Stock by item and project"
+          className="w-full table-fixed border-separate border-spacing-0 text-sm"
+          style={{ minWidth: fixedWidth + columnWidth.project * rollup.projects.length }}
+        >
+          <colgroup>
+            <col style={{ width: columnWidth.disclosure }} />
+            <col />
+            <col style={{ width: columnWidth.initialStock }} />
+            {rollup.projects.map((project) => <col key={project.id} style={{ width: columnWidth.project }} />)}
+            <col style={{ width: columnWidth.available }} />
+            <col style={{ width: columnWidth.deployed }} />
+            <col style={{ width: columnWidth.actions }} />
+          </colgroup>
+          <thead ref={tableHead} className="sticky top-0 z-20 bg-secondary text-xs text-muted-foreground">
+            <tr className="[&>th]:border-b [&>th]:align-bottom">
+              <th scope="col" className="inventory-disclosure"><span className="sr-only">Details</span></th>
+              <th scope="col" aria-sort={sortDesc ? 'descending' : 'ascending'} className="inventory-item border-r px-3 py-2 text-left">Item</th>
+              <th scope="col" title="Units owned, excluding retired or damaged units" className="px-3 py-2 text-right">Initial stock</th>
+              {rollup.projects.map((project) => (
+                <th key={project.id} scope="col" className="px-3 py-2 text-right wrap-anywhere">{project.name}</th>
+              ))}
+              <th scope="col" title="Initial stock minus total deployed" className="px-3 py-2 text-right">Available</th>
+              <th scope="col" className="px-3 py-2 text-right">Total deployed</th>
+              <th scope="col"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
-          <tbody>
-            {groups.map((group) => (
-              <Fragment key={group.category}>
-                <tr className="border-y border-[#E5E5E5] bg-[#FAFAFA]">
-                  <td
-                    colSpan={6 + rollup.projects.length}
-                    className="px-3 py-1.5 text-xs font-medium tracking-wide text-[#6E6E73] uppercase"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className={cn('size-1.5 rounded-full', categoryDotClass(group.category))} />
-                      {group.category}
-                    </span>
-                  </td>
-                </tr>
-                {group.rows.map((row, idx) => {
-                  const rowUnits = unitsByItemId.get(row.itemId) ?? []
-                  const expanded = expandedItemId === row.itemId
-                  return (
+          {groups.map((group) => (
+            <tbody key={group.category}>
+              <tr className="bg-muted">
+                <th scope="rowgroup" colSpan={columns} className="border-b text-left text-xs font-semibold text-muted-foreground">
+                  <div className="inventory-context px-3 py-2 wrap-anywhere">{group.category}</div>
+                </th>
+              </tr>
+              {group.rows.map((row) => {
+                const rowUnits = unitsByItemId.get(row.itemId) ?? []
+                const expanded = expandedItemId === row.itemId
+                return (
                   <Fragment key={row.itemId}>
-                  <tr
-                    className={cn(
-                      'group h-9 border-b border-[#F0F0F0] transition-colors duration-150 hover:bg-[#F0F6FF]',
-                      idx % 2 === 0 ? 'bg-[#FAFAFA]' : 'bg-white',
-                      expanded && 'bg-[#F0F6FF]'
-                    )}
-                  >
-                    <td className="px-1 py-2 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedItemId(expanded ? null : row.itemId)}
-                        className="text-[#AEAEB2] transition-colors duration-150 hover:text-[#1D1D1F]"
-                        title={expanded ? 'Hide individual units' : 'Show individual units (serial/unique IDs, photos)'}
-                      >
-                        {expanded ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
-                      </button>
-                    </td>
-                    <td className="px-3 py-2 text-sm font-medium text-[#1D1D1F]">{row.name}</td>
-                    <NumericCell value={row.netInitialStock} />
-                    {rollup.projects.map((project) => (
-                      <NumericCell key={project.id} value={row.countsByProjectId[project.id] ?? 0} />
-                    ))}
-                    <td className="px-3 py-2 text-right">
-                      <AvailableChip value={row.derivedAvailable} />
-                    </td>
-                    <td className="px-3 py-2 text-right text-sm font-semibold text-[#1D1D1F] tabular-nums">
-                      {row.deployed}
-                    </td>
-                    <td className="px-3 py-2 text-center">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            className="inline-flex size-7 items-center justify-center rounded-md text-[#6E6E73] opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-[#E8E8ED] data-[state=open]:opacity-100"
+                    <tr data-expanded={expanded} className="inventory-row h-9 [&>td]:border-b [&>th]:border-b">
+                      <td className="inventory-disclosure text-center">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          type="button"
+                          onClick={() => setExpandedItemId(expanded ? null : row.itemId)}
+                          aria-label={`Individual units for ${row.name}`}
+                          aria-expanded={expanded}
+                          className="text-muted-foreground"
+                        >
+                          {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+                        </Button>
+                      </td>
+                      <th scope="row" className="inventory-item border-r px-3 py-2 text-left font-medium wrap-anywhere">{row.name}</th>
+                      <NumericCell value={row.netInitialStock} />
+                      {rollup.projects.map((project) => (
+                        <NumericCell key={project.id} value={row.countsByProjectId[project.id] ?? 0} />
+                      ))}
+                      <td className="px-3 py-1 text-right"><AvailableChip value={row.derivedAvailable} /></td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">{row.deployed}</td>
+                      <td className="text-center">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              id={`inventory-actions-${row.itemId}`}
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Actions for ${row.name}`}
+                              className="text-muted-foreground"
+                            >
+                              <MoreVertical aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            onCloseAutoFocus={(event) => {
+                              if (editTrigger.current) event.preventDefault()
+                            }}
                           >
-                            <MoreVertical size={13} />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openEdit(row)}>
-                            <Pencil /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem variant="destructive" onClick={() => handleDelete(row)}>
-                            <Trash2 /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
-                  {expanded && (
-                    <tr className="border-b border-[#E5E5E5] bg-[#F0F6FF]/50">
-                      <td colSpan={6 + rollup.projects.length} className="px-3 py-2.5 pl-9">
-                        <div className="overflow-hidden rounded-md border border-[#E5E5E5] bg-white">
-                          <table className="w-full text-[12px]">
-                            <thead className="bg-[#F5F5F7]">
-                              <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
-                                <th className="px-2.5 py-1.5 text-left">Serial / unique ID</th>
-                                <th className="px-2.5 py-1.5 text-left">Project</th>
-                                <th className="px-2.5 py-1.5 text-left">Status</th>
-                                <th className="px-2.5 py-1.5 text-left">Photo</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {rowUnits.map((unit) => (
-                                <tr key={unit.id} className="border-t border-[#F0F0F0]">
-                                  <td className="px-2.5 py-1.5 font-medium text-[#1D1D1F]">
-                                    {unit.serialId ?? <span className="text-[#D1D1D6]">—</span>}
-                                  </td>
-                                  <td className="px-2.5 py-1.5 text-[#6E6E73]">
-                                    {unit.projectName ?? <span className="text-[#AEAEB2]">Available</span>}
-                                  </td>
-                                  <td className="px-2.5 py-1.5 text-[#6E6E73]">{unit.status}</td>
-                                  <td className="px-2.5 py-1.5">
-                                    <PhotoGalleryThumbnail
-                                      references={
-                                        unit.photoRefs.length > 0
-                                          ? unit.photoRefs
-                                          : unit.photoEvidenceRef
-                                            ? [unit.photoEvidenceRef]
-                                            : []
-                                      }
-                                      label={unit.serialId ?? `${row.name} (unit #${unit.id})`}
-                                    />
-                                  </td>
-                                </tr>
-                              ))}
-                              {rowUnits.length === 0 && (
-                                <tr>
-                                  <td colSpan={4} className="px-2.5 py-2.5 text-center text-[#AEAEB2]">
-                                    No individually-tracked units recorded for this item yet.
-                                  </td>
-                                </tr>
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
+                            <DropdownMenuItem onSelect={() => openEdit(row)}><Pencil /> Edit</DropdownMenuItem>
+                            <DropdownMenuItem variant="destructive" onSelect={() => void handleDelete(row)}><Trash2 /> Delete</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
-                  )}
+                    {expanded && (
+                      <tr className="bg-secondary">
+                        <td colSpan={columns} className="border-b">
+                          <div className="inventory-context px-3 py-3">
+                            <UnitDetails units={rowUnits} itemName={row.name} />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
                   </Fragment>
-                  )
-                })}
-              </Fragment>
-            ))}
-            {filteredRows.length === 0 && (
+                )
+              })}
+            </tbody>
+          ))}
+          {filteredRows.length === 0 && (
+            <tbody>
               <tr>
-                <td colSpan={6 + rollup.projects.length} className="px-3 py-10 text-center">
-                  <Search size={40} strokeWidth={1.5} className="mx-auto mb-2 text-[#AEAEB2]" />
-                  <p className="text-sm font-medium text-[#1D1D1F]">No items match these filters</p>
-                  <p className="mt-0.5 text-xs text-[#6E6E73]">Try a different search or category.</p>
+                <td colSpan={columns}>
+                  <div role="status" className="inventory-context px-4 py-10 text-center">
+                    <Search size={28} aria-hidden="true" className="mx-auto mb-2 text-muted-foreground" />
+                    <p className="font-medium">{allRows.length === 0 ? 'No items yet' : 'No items match these filters'}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {allRows.length === 0 ? 'Add an item type in Items to start tracking stock.' : 'Try a different search or category.'}
+                    </p>
+                  </div>
                 </td>
               </tr>
-            )}
-          </tbody>
+            </tbody>
+          )}
         </table>
       </div>
 
-      <Sheet open={editingItem !== null} onOpenChange={(open) => !open && setEditingItem(null)}>
-        <SheetContent>
+      <Sheet open={editingItemId !== null} onOpenChange={(open) => {
+        if (!open && !saving) setEditingItemId(null)
+      }}>
+        <SheetContent closeDisabled={saving} onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const trigger = editTrigger.current
+          editTrigger.current = null
+          if (trigger?.isConnected) trigger.focus()
+          else heading.current?.focus()
+        }}>
           <SheetHeader>
             <SheetTitle>Edit item</SheetTitle>
-            <SheetDescription>Updates the underlying item type — category, name, and baseline stock.</SheetDescription>
+            <SheetDescription>Change the item type. Category, name, and initial stock are required.</SheetDescription>
           </SheetHeader>
-          <SheetBody className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="dash-edit-category">Category</Label>
-              <Input
-                id="dash-edit-category"
-                value={editForm.category}
-                onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
+          <form noValidate onSubmit={handleSaveEdit} className="flex min-h-0 flex-1 flex-col">
+            <SheetBody className="space-y-3">
+              {editError && <p role="alert" className="rounded-md bg-destructive-surface p-3 text-sm text-destructive">{editError}</p>}
+              <div className="space-y-1">
+                <Label htmlFor="dash-edit-category">Category</Label>
+                <Input
+                  id="dash-edit-category" ref={editCategory} required readOnly={saving}
+                  aria-invalid={submitted && invalidCategory ? true : undefined}
+                  aria-describedby={submitted && invalidCategory ? 'dash-category-error' : undefined}
+                  value={editForm.category}
+                  onChange={(event) => setEditForm((form) => ({ ...form, category: event.target.value }))}
+                />
+                {submitted && invalidCategory && <p id="dash-category-error" className="text-sm text-destructive">Enter a category.</p>}
+              </div>
+              <div className="space-y-1">
                 <Label htmlFor="dash-edit-name">Name</Label>
                 <Input
-                  id="dash-edit-name"
+                  id="dash-edit-name" ref={editName} required readOnly={saving}
+                  aria-invalid={submitted && invalidName ? true : undefined}
+                  aria-describedby={submitted && invalidName ? 'dash-name-error' : undefined}
                   value={editForm.name}
-                  onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                  onChange={(event) => setEditForm((form) => ({ ...form, name: event.target.value }))}
                 />
+                {submitted && invalidName && <p id="dash-name-error" className="text-sm text-destructive">Enter an item name.</p>}
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="space-y-1">
                 <Label htmlFor="dash-edit-stock">Initial stock</Label>
                 <Input
-                  id="dash-edit-stock"
-                  type="number"
-                  min={0}
+                  id="dash-edit-stock" ref={editStock} type="number" min={0} step={1} required readOnly={saving}
+                  aria-invalid={submitted && invalidStock ? true : undefined}
+                  aria-describedby={submitted && invalidStock ? 'dash-stock-error' : undefined}
                   value={editForm.initialStock}
-                  onChange={(e) => setEditForm((f) => ({ ...f, initialStock: Number(e.target.value) || 0 }))}
+                  onChange={(event) => setEditForm((form) => ({ ...form, initialStock: event.target.value }))}
                 />
+                {submitted && invalidStock && <p id="dash-stock-error" className="text-sm text-destructive">Enter a whole number of zero or more.</p>}
               </div>
-            </div>
-          </SheetBody>
-          <SheetFooter>
-            <Button variant="outline" onClick={() => setEditingItem(null)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSaveEdit} disabled={saving || !editForm.category.trim() || !editForm.name.trim()}>
-              Save changes
-            </Button>
-          </SheetFooter>
+            </SheetBody>
+            <SheetFooter>
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setEditingItemId(null)}>Cancel</Button>
+              <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
+              <span role="status" className="sr-only">{saving ? 'Saving item changes' : ''}</span>
+            </SheetFooter>
+          </form>
         </SheetContent>
       </Sheet>
     </div>
+  )
+}
+
+function DashboardReadError({ error, loading, onRetry, previousData = false }: {
+  error: string
+  loading: boolean
+  onRetry: () => Promise<void>
+  previousData?: boolean
+}): React.JSX.Element {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-destructive-surface px-4 py-2">
+      <p role="alert" className="min-w-0 flex-1 text-sm text-destructive">
+        {previousData && 'Showing the last loaded inventory. '}{error}
+      </p>
+      <Button type="button" variant="outline" disabled={loading} onClick={() => void onRetry()}>
+        {loading ? 'Retrying…' : 'Retry'}
+      </Button>
+      <span role="status" className="sr-only">{loading ? 'Retrying inventory' : ''}</span>
+    </div>
+  )
+}
+
+function UnitDetails({ units, itemName }: { units: ItemUnitWithDetails[]; itemName: string }): React.JSX.Element {
+  if (units.length === 0) {
+    return <p className="text-sm text-muted-foreground">No individually tracked units recorded for this item yet.</p>
+  }
+
+  return (
+    <table aria-label={`Individual units for ${itemName}`} className="w-full table-fixed rounded-md border bg-background text-left text-xs wrap-anywhere">
+      <thead className="bg-muted text-muted-foreground">
+        <tr>
+          <th scope="col" className="px-2 py-2">Serial / unique ID</th>
+          <th scope="col" className="px-2 py-2">Project</th>
+          <th scope="col" className="px-2 py-2">Status</th>
+          <th scope="col" className="px-2 py-2">Photo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {units.map((unit) => (
+          <tr key={unit.id} className="border-t">
+            <th scope="row" className="px-2 py-2 font-medium">{unit.serialId ?? 'No serial'}</th>
+            <td className="px-2 py-2">{unit.projectName ?? 'Available'}</td>
+            <td className="px-2 py-2">{unit.status}</td>
+            <td className="px-2 py-2">
+              <PhotoGalleryThumbnail
+                references={unit.photoRefs.length > 0 ? unit.photoRefs : unit.photoEvidenceRef ? [unit.photoEvidenceRef] : []}
+                label={unit.serialId ?? `${itemName} (unit #${unit.id})`}
+              />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

@@ -44,28 +44,16 @@ const VIEW_ITEMS: { tab: ViewTab; label: string; icon: typeof Gauge }[] = [
 interface SidebarProps {
   activeTab: ViewTab
   onSelectView: (tab: ViewTab) => void
-  itemCount: number
+  itemCount: number | null
   projects: Project[]
   categories: string[]
   onSelectProject: (projectId: number) => void
   onSelectCategory: (category: string) => void
 }
 
-// Each entry in the "Categories" section gets a small colored dot, matching
-// the table's category-group rows. Anything beyond these two known buckets
-// falls through to a neutral gray dot rather than crashing on new categories.
-const CATEGORY_DOT_COLOR: Record<string, string> = {
-  'Office Use Items': 'bg-blue-500',
-  'Safety Related Items': 'bg-orange-400'
-}
-
-function categoryDotClass(category: string): string {
-  return CATEGORY_DOT_COLOR[category] ?? 'bg-gray-400'
-}
-
 function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="mb-1 px-3 pt-4 text-xs font-medium tracking-wider text-[#AEAEB2] uppercase first:pt-2">
+    <div className="mb-1 px-4 pt-4 text-xs font-semibold text-muted-foreground first:pt-2">
       {children}
     </div>
   )
@@ -76,35 +64,33 @@ function NavRow({
   onClick,
   icon,
   label,
-  badge,
-  dot
+  badge
 }: {
   active: boolean
   onClick: () => void
   icon?: React.ReactNode
   label: string
   badge?: number | string
-  dot?: React.ReactNode
 }): React.JSX.Element {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-current={active ? 'page' : undefined}
       className={cn(
-        'mx-2 flex w-[calc(100%-16px)] items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors duration-150',
+        'mx-2 flex min-h-8 w-[calc(100%-16px)] items-center gap-2 rounded-md border-l-2 border-transparent px-2.5 py-1.5 text-left text-[13px] transition-colors',
         active
-          ? 'bg-[#DCE8F8] font-medium text-[#0066CC]'
-          : 'text-[#1D1D1F] hover:bg-[#E8E8ED]'
+          ? 'border-l-primary bg-accent font-semibold text-accent-foreground'
+          : 'text-foreground hover:bg-accent'
       )}
     >
-      {dot}
       {icon}
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
       {badge !== undefined && (
         <span
           className={cn(
             'ml-auto shrink-0 rounded-full px-1.5 text-xs tabular-nums',
-            active ? 'bg-[#0066CC]/10 text-[#0066CC]' : 'bg-[#E5E5E5] text-[#6E6E73]'
+            active ? 'bg-background text-accent-foreground' : 'bg-accent text-muted-foreground'
           )}
         >
           {badge}
@@ -132,7 +118,7 @@ export function Sidebar({
   const activeProjects = projects.filter((p) => p.status === 'active')
 
   return (
-    <nav className="flex h-full w-[220px] shrink-0 flex-col overflow-y-auto border-r border-[#E5E5E5] bg-[#F5F5F7] py-2">
+    <nav aria-label="Inventory navigation" className="flex h-full flex-col overflow-y-auto border-b bg-secondary py-2 md:border-r md:border-b-0">
       <SectionLabel>Views</SectionLabel>
       {VIEW_ITEMS.map(({ tab, label, icon: Icon }) => (
         <NavRow
@@ -142,7 +128,7 @@ export function Sidebar({
           icon={<Icon size={16} strokeWidth={1.5} className="shrink-0 text-current" />}
           label={label}
           badge={
-            tab === 'dashboard' ? itemCount : tab === 'projects' ? activeProjects.length : undefined
+            tab === 'dashboard' ? itemCount ?? undefined : tab === 'projects' && itemCount !== null ? activeProjects.length : undefined
           }
         />
       ))}
@@ -169,17 +155,16 @@ export function Sidebar({
               key={category}
               active={false}
               onClick={() => onSelectCategory(category)}
-              dot={<span className={cn('size-1.5 shrink-0 rounded-full', categoryDotClass(category))} />}
               label={category}
             />
           ))}
         </>
       )}
 
-      <div className="mt-auto border-t border-[#E5E5E5] pt-2 pb-1">
+      <div className="mt-auto border-t pt-2 pb-1">
         <button
           onClick={() => signOut()}
-          className="mx-2 flex w-[calc(100%-16px)] items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-[#6E6E73] transition-colors duration-150 hover:bg-[#E8E8ED]"
+          className="mx-2 flex min-h-8 w-[calc(100%-16px)] items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-accent"
         >
           <LogOut size={16} strokeWidth={1.5} />
           <span>Sign Out</span>
