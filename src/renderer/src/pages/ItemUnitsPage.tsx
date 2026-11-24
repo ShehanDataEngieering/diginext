@@ -34,9 +34,9 @@ const ALL = '__all__'
 // Muted, pill-shaped status colors — bright/filled badges read as buttons in
 // a dense table.
 const STATUS_PILL: Record<UnitStatus, string> = {
-  Available: 'bg-green-50 text-green-700',
-  'In Use': 'bg-blue-50 text-blue-700',
-  'Retired-Damaged': 'bg-red-50 text-red-600'
+  Available: 'bg-success-surface text-success',
+  'In Use': 'bg-secondary text-foreground',
+  'Retired-Damaged': 'bg-destructive-surface text-destructive'
 }
 
 interface FormState {
@@ -268,8 +268,8 @@ export function ItemUnitsPage({
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[#1D1D1F]">Item units</h2>
-          <p className="mt-0.5 text-xs text-[#6E6E73]">
+          <h2 className="text-base font-semibold text-foreground">Item units</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Individually tracked physical units — the source of truth for "how many of X are at
             project Y".
           </p>
@@ -279,9 +279,9 @@ export function ItemUnitsPage({
         </Button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={itemFilter} onValueChange={setItemFilter}>
-          <SelectTrigger className="h-7 w-56 text-[13px]">
+          <SelectTrigger aria-label="Filter by item" className="w-56 max-w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -294,7 +294,7 @@ export function ItemUnitsPage({
           </SelectContent>
         </Select>
         <Select value={projectFilter} onValueChange={setProjectFilter}>
-          <SelectTrigger className="h-7 w-56 text-[13px]">
+          <SelectTrigger aria-label="Filter by project" className="w-56 max-w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -310,7 +310,7 @@ export function ItemUnitsPage({
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as UnitStatus | typeof ALL)}>
-          <SelectTrigger className="h-7 w-40 text-[13px]">
+          <SelectTrigger aria-label="Filter by status" className="w-40 max-w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -324,9 +324,10 @@ export function ItemUnitsPage({
           <Search
             size={14}
             strokeWidth={1.5}
-            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-[#AEAEB2]"
+            className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground"
           />
           <Input
+            aria-label="Search by serial ID"
             placeholder="Search by serial ID"
             value={serialSearch}
             onChange={(e) => setSerialSearch(e.target.value)}
@@ -335,13 +336,13 @@ export function ItemUnitsPage({
         </div>
       </div>
 
-      {pendingLoads > 0 && <p role="status" className="text-xs text-[#6E6E73]">Updating units…</p>}
+      {pendingLoads > 0 && <p role="status" className="text-xs text-muted-foreground">Updating units…</p>}
       {error && dialogUnit === null && transferUnit === null && <p role="alert" className="text-destructive text-sm">{error}</p>}
 
-      <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
+      <div className="overflow-x-auto rounded-md border">
         <table aria-label="Item units" aria-busy={pendingLoads > 0} className="w-full border-collapse text-sm">
-          <thead className="bg-[#F5F5F7]">
-            <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+          <thead className="bg-secondary">
+            <tr className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               <th className="w-16 px-3 py-2 text-left">Photo</th>
               <th className="px-3 py-2 text-left">Item</th>
               <th className="px-3 py-2 text-left">Serial / ID</th>
@@ -356,8 +357,8 @@ export function ItemUnitsPage({
             {units?.map((unit, idx) => (
               <tr
                 key={unit.id}
-                className={`group h-9 border-t border-[#F0F0F0] transition-colors duration-150 hover:bg-[#F0F6FF] ${
-                  idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'
+                className={`group h-9 border-t border-border transition-colors duration-150 hover:bg-accent ${
+                  idx % 2 === 0 ? 'bg-background' : 'bg-secondary/50'
                 }`}
               >
                 <td className="px-3 py-1.5">
@@ -372,19 +373,19 @@ export function ItemUnitsPage({
                     label={unit.serialId ?? `${unit.itemName} (unit #${unit.id})`}
                   />
                 </td>
-                <td className="px-3 py-2 text-[#6E6E73]">
-                  {unit.itemCategory} — <span className="text-[#1D1D1F]">{unit.itemName}</span>
+                <td className="px-3 py-2 text-muted-foreground">
+                  {unit.itemCategory} — <span className="text-foreground">{unit.itemName}</span>
                 </td>
-                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{unit.serialId ?? '—'}</td>
-                <td className="px-3 py-2 text-[#6E6E73]">
+                <td className="px-3 py-2 font-medium text-foreground">{unit.serialId ?? '—'}</td>
+                <td className="px-3 py-2 text-muted-foreground">
                   {unit.status === 'Retired-Damaged' ? (
                     unit.retiredFromProjectName ? (
                       <span className="text-red-600">Retired from {unit.retiredFromProjectName}</span>
                     ) : (
-                      <span className="text-[#AEAEB2]">Retired</span>
+                      <span className="text-muted-foreground">Retired</span>
                     )
                   ) : (
-                    unit.projectName ?? <span className="text-[#AEAEB2]">Available</span>
+                    unit.projectName ?? <span className="text-muted-foreground">Available</span>
                   )}
                 </td>
                 <td className="px-3 py-2">
@@ -394,12 +395,12 @@ export function ItemUnitsPage({
                     {unit.status}
                   </span>
                 </td>
-                <td className="px-3 py-2 text-[#6E6E73]">{unit.auditDate ?? '—'}</td>
-                <td className="max-w-xs truncate px-3 py-2 text-[#6E6E73]" title={unit.remarks ?? undefined}>
+                <td className="px-3 py-2 text-muted-foreground">{unit.auditDate ?? '—'}</td>
+                <td className="max-w-xs truncate px-3 py-2 text-muted-foreground" title={unit.remarks ?? undefined}>
                   {unit.remarks ?? '—'}
                 </td>
                 <td className="px-3 py-2">
-                  <div className="flex justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                  <div className="flex justify-end gap-0.5">
                     <Button variant="ghost" onClick={() => setHistoryUnit(unit.id)}>Project stays</Button>
                     <Button variant="ghost" size="icon" title="Transfer to…" onClick={() => openTransfer(unit)}>
                       <ArrowRightLeft size={14} strokeWidth={1.5} />
@@ -410,7 +411,7 @@ export function ItemUnitsPage({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-[#6E6E73] hover:text-red-600"
+                      className="text-muted-foreground hover:text-red-600"
                       title="Delete"
                       onClick={() => handleDelete(unit)}
                     >
@@ -423,9 +424,9 @@ export function ItemUnitsPage({
             {units?.length === 0 && pendingLoads === 0 && (
               <tr>
                 <td colSpan={8} className="px-3 py-12 text-center">
-                  <Boxes size={40} strokeWidth={1.5} className="mx-auto mb-2 text-[#AEAEB2]" />
-                  <p className="text-sm font-medium text-[#1D1D1F]">No units match these filters</p>
-                  <p className="mt-0.5 text-xs text-[#6E6E73]">
+                  <Boxes size={40} strokeWidth={1.5} className="mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-sm font-medium text-foreground">No units match these filters</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Adjust the filters above, or add a new unit.
                   </p>
                 </td>
@@ -446,16 +447,16 @@ export function ItemUnitsPage({
           <SheetHeader>
             <SheetTitle>{dialogUnit === 'new' ? 'Add item unit' : 'Edit item unit'}</SheetTitle>
             <SheetDescription>
-              A single physical unit — its serial/ID, current assignment, status, and audit info.
+              Choose an item type for this physical unit. Add a serial ID when one is available.
             </SheetDescription>
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
             {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
             <div className="flex flex-col gap-1">
-              <Label>Item</Label>
-              <Select value={form.itemId} onValueChange={(v) => setForm((f) => ({ ...f, itemId: v }))}>
-                <SelectTrigger>
+              <Label htmlFor="unit-item">Item</Label>
+              <Select required value={form.itemId} onValueChange={(v) => setForm((f) => ({ ...f, itemId: v }))}>
+                <SelectTrigger id="unit-item">
                   <SelectValue placeholder="Choose an item type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -511,7 +512,7 @@ export function ItemUnitsPage({
                   >
                     {deriveStatus(form.assignedProjectId, form.retired)}
                   </span>
-                  <label className="flex items-center gap-1.5 text-xs text-[#6E6E73]">
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <input
                       type="checkbox"
                       checked={form.retired}
@@ -554,8 +555,9 @@ export function ItemUnitsPage({
               Cancel
             </Button>
             <Button onClick={handleSave} disabled={saving || !form.itemId}>
-              {dialogUnit === 'new' ? 'Create' : 'Save changes'}
+              {saving ? 'Saving…' : dialogUnit === 'new' ? 'Create' : 'Save changes'}
             </Button>
+            <span role="status" className="sr-only">{saving ? 'Saving item unit' : ''}</span>
           </SheetFooter>
         </SheetContent>
       </Sheet>

@@ -1,5 +1,6 @@
 import { ValuableUnitsPage } from './pages/ValuableUnitsPage'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Menu } from 'lucide-react'
 import { Toaster } from 'sonner'
 import type { Item, Project } from '@shared/ipc'
 import { AuthGate } from './auth/AuthGate'
@@ -15,6 +16,8 @@ import { HandoverPage } from './pages/HandoverPage'
 import { HandoverFlowPage } from './pages/HandoverFlowPage'
 import { PhotoLogPage } from './pages/PhotoLogPage'
 import { ProjectPhotosPage } from './pages/ProjectPhotosPage'
+import { Button } from './components/ui/button'
+import { cn } from './lib/utils'
 
 function App() {
   return <AuthGate><InventoryApp /></AuthGate>
@@ -22,36 +25,46 @@ function App() {
 
 function InventoryApp() {
   const [activeTab, setActiveTab] = useState<ViewTab>('dashboard')
+  const [navigationOpen, setNavigationOpen] = useState(false)
+  const main = useRef<HTMLElement>(null)
 
   // Lightweight summary data the shell (sidebar badges, status bar) needs —
   // independent from each page's own data fetching so the shell doesn't have
   // to reach into page-local state. Re-fetched on tab changes, which covers
   // the common "I edited something, then switched views" case without wiring
   // a global cache/event-bus for what's fundamentally cosmetic chrome.
-  const [shellItems, setShellItems] = useState<Item[]>([])
-  const [shellProjects, setShellProjects] = useState<Project[]>([])
-  const [shellUnitCount, setShellUnitCount] = useState(0)
+  const [summary, setSummary] = useState<{ items: Item[]; projects: Project[]; unitCount: number } | null>(null)
+  const [summaryUnavailable, setSummaryUnavailable] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     Promise.all([window.api.items.list(), window.api.projects.list(), window.api.itemUnits.list()]).then(
       ([items, projects, units]) => {
         if (!cancelled) {
-          setShellItems(items)
-          setShellProjects(projects)
-          setShellUnitCount(units.length)
+          setSummary({ items, projects, unitCount: units.length })
+          setSummaryUnavailable(false)
         }
       }
-    )
+    ).catch(() => {
+      if (!cancelled) setSummaryUnavailable(true)
+    })
     return () => {
       cancelled = true
     }
   }, [activeTab])
 
   const categories = useMemo(
-    () => Array.from(new Set(shellItems.map((i) => i.category))).sort(),
-    [shellItems]
+    () => Array.from(new Set(summary?.items.map((item) => item.category))).sort(),
+    [summary]
   )
+
+  function navigate(tab: ViewTab): void {
+    setActiveTab(tab)
+    if (navigationOpen) {
+      setNavigationOpen(false)
+      main.current?.focus()
+    }
+  }
 
   // Counter-based "signals" rather than booleans: lets the same action (e.g.
   // selecting the same sidebar project twice) re-trigger the target page's
@@ -60,7 +73,7 @@ function InventoryApp() {
   const [projectSeed, setProjectSeed] = useState<{ projectId: number; nonce: number } | null>(null)
 
   function handleSelectProject(projectId: number): void {
-    setActiveTab('item-units')
+    navigate('item-units')
     setProjectSeed((prev) => ({ projectId, nonce: (prev?.nonce ?? 0) + 1 }))
   }
 
@@ -85,29 +98,49 @@ function InventoryApp() {
   }
 
   function handleSelectCategory(category: string): void {
-    setActiveTab('dashboard')
+    navigate('dashboard')
     setCategorySeed((prev) => ({ category, nonce: (prev?.nonce ?? 0) + 1 }))
   }
 
+  const summaryLabels: Partial<Record<ViewTab, string>> = summary ? {
+    dashboard: `${summary.items.length} items`,
+    items: `${summary.items.length} items`,
+    projects: `${summary.projects.length} projects`,
+    'item-units': `${summary.unitCount} units`
+  } : {}
+  const footer = summaryUnavailable ? 'Inventory summary unavailable' : summaryLabels[activeTab]
+
   return (
     <>
-    <Toaster position="bottom-right" richColors closeButton />
-      <div
-        className="flex h-screen w-screen flex-col overflow-hidden"
-        style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" }}
-      >
-        <div className="flex min-h-0 flex-1">
-          <Sidebar
-            activeTab={activeTab}
-            onSelectView={setActiveTab}
-            itemCount={shellItems.length}
-            projects={shellProjects}
-            categories={categories}
-            onSelectProject={handleSelectProject}
-            onSelectCategory={handleSelectCategory}
-          />
+      <Toaster position="bottom-right" richColors closeButton />
+      <div className="flex h-screen flex-col overflow-hidden">
+        <div className="flex shrink-0 border-b bg-secondary px-3 py-2 md:hidden">
+          <Button
+            variant="outline"
+            aria-expanded={navigationOpen}
+            aria-controls="inventory-navigation"
+            onClick={() => setNavigationOpen((open) => !open)}
+          >
+            <Menu aria-hidden="true" /> Navigation
+          </Button>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          <div
+            id="inventory-navigation"
+            className={cn('min-h-0 shrink-0 md:block md:w-56', navigationOpen ? 'h-[min(42vh,28rem)] md:h-auto' : 'hidden')}
+          >
+            <Sidebar
+              activeTab={activeTab}
+              onSelectView={navigate}
+              itemCount={summary?.items.length ?? null}
+              projects={summary?.projects ?? []}
+              categories={categories}
+              onSelectProject={handleSelectProject}
+              onSelectCategory={handleSelectCategory}
+            />
+          </div>
 
-          <main className="min-w-0 flex-1 overflow-hidden bg-white">
+          <main ref={main} tabIndex={-1} aria-label="Inventory workspace" className="min-h-0 min-w-0 flex-1 overflow-hidden bg-background">
             {activeTab === 'valuable' && <div className="h-full overflow-y-auto p-3.5"><ValuableUnitsPage /></div>}
             {activeTab === 'dashboard' && <DashboardPage categorySeed={categorySeed} />}
             {activeTab === 'items' && (
@@ -169,12 +202,7 @@ function InventoryApp() {
           </main>
         </div>
 
-        <div className="flex h-[26px] shrink-0 items-center gap-2.5 border-t border-[#E5E5E5] bg-[#F5F5F7] px-3.5 text-[11px] text-[#AEAEB2]">
-          {activeTab === 'dashboard' && <span>{shellItems.length} items · Updated just now</span>}
-          {activeTab === 'items' && <span>{shellItems.length} items · Updated just now</span>}
-          {activeTab === 'projects' && <span>{shellProjects.length} projects · Updated just now</span>}
-          {activeTab === 'item-units' && <span>{shellUnitCount} units · Updated just now</span>}
-        </div>
+        {footer && <footer className="shrink-0 border-t bg-secondary px-4 py-1 text-xs text-muted-foreground">{footer}</footer>}
       </div>
     </>
   )

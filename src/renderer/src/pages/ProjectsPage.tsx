@@ -372,8 +372,8 @@ export function ProjectsPage({
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[#1D1D1F]">Projects</h2>
-          <p className="mt-0.5 text-xs text-[#6E6E73]">
+          <h2 className="text-base font-semibold text-foreground">Projects</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Sites/regions that equipment is deployed to. Archiving keeps history but stops new
             assignments.
           </p>
@@ -384,7 +384,7 @@ export function ProjectsPage({
             return completedCount > 0 ? (
               <button
                 type="button"
-                className="text-xs text-[#6E6E73] underline underline-offset-2 hover:text-[#1D1D1F]"
+                className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                 onClick={() => setShowCompleted((v) => !v)}
               >
                 {showCompleted ? 'Hide completed' : `Show ${completedCount} completed`}
@@ -484,10 +484,10 @@ export function ProjectsPage({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-[#E5E5E5]">
+      <div className="overflow-hidden rounded-md border border-border">
         <table className="w-full border-collapse text-sm">
-          <thead className="bg-[#F5F5F7]">
-            <tr className="text-xs font-medium tracking-wide text-[#6E6E73] uppercase">
+          <thead className="bg-secondary">
+            <tr className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               <th className="px-3 py-2 text-left">Name</th>
               <th className="px-3 py-2 text-left">Location</th>
               <th className="px-3 py-2 text-left">Updated by</th>
@@ -500,27 +500,27 @@ export function ProjectsPage({
             {projects?.filter((p) => showCompleted || p.status === 'active').map((project, idx) => (
               <tr
                 key={project.id}
-                className={`group h-9 border-t border-[#F0F0F0] transition-colors duration-150 hover:bg-[#F0F6FF] ${
-                  idx % 2 === 0 ? 'bg-white' : 'bg-[#FAFAFA]'
+                className={`group h-9 border-t border-border transition-colors duration-150 hover:bg-accent ${
+                  idx % 2 === 0 ? 'bg-background' : 'bg-secondary/50'
                 }`}
               >
-                <td className="px-3 py-2 font-medium text-[#1D1D1F]">{project.name}<Button variant="ghost" aria-label={`Equipment history at ${project.name}`} onClick={() => setEquipmentProject(project.id)}>Equipment history</Button><Button variant="ghost" aria-label={`Vehicles at ${project.name}`} onClick={() => setVehicleProject(project.id)}>Vehicles</Button></td>
-                <td className="px-3 py-2 text-[#6E6E73]">{project.location ?? '—'}</td>
-                <td className="px-3 py-2 text-[#6E6E73]">{project.updatedBy ?? '—'}</td>
-                <td className="px-3 py-2 text-[#6E6E73]">{project.lastUpdatedDate ?? '—'}</td>
+                <td className="px-3 py-2 font-medium text-foreground">{project.name}<Button variant="ghost" aria-label={`Equipment history at ${project.name}`} onClick={() => setEquipmentProject(project.id)}>Equipment history</Button><Button variant="ghost" aria-label={`Vehicles at ${project.name}`} onClick={() => setVehicleProject(project.id)}>Vehicles</Button></td>
+                <td className="px-3 py-2 text-muted-foreground">{project.location ?? '—'}</td>
+                <td className="px-3 py-2 text-muted-foreground">{project.updatedBy ?? '—'}</td>
+                <td className="px-3 py-2 text-muted-foreground">{project.lastUpdatedDate ?? '—'}</td>
                 <td className="px-3 py-2">
                   <span
                     className={`inline-block rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${
                       project.status === 'active'
-                        ? 'bg-green-50 text-green-700'
-                        : 'bg-[#E5E5E5] text-[#6E6E73]'
+                        ? 'bg-success-surface text-success'
+                        : 'bg-secondary text-muted-foreground'
                     }`}
                   >
                     {project.status === 'active' ? 'Active' : 'Completed'}
                   </span>
                 </td>
                 <td className="px-3 py-2">
-                  <div className="flex justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                  <div className="flex justify-end gap-0.5">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -584,9 +584,9 @@ export function ProjectsPage({
             {projects?.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-12 text-center">
-                  <FolderKanban size={40} strokeWidth={1.5} className="mx-auto mb-2 text-[#AEAEB2]" />
-                  <p className="text-sm font-medium text-[#1D1D1F]">No projects yet</p>
-                  <p className="mt-0.5 mb-3 text-xs text-[#6E6E73]">
+                  <FolderKanban size={40} strokeWidth={1.5} className="mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-sm font-medium text-foreground">No projects yet</p>
+                  <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
                     Add your first project site to start assigning equipment.
                   </p>
                   <Button size="sm" onClick={openCreate}>
@@ -606,7 +606,7 @@ export function ProjectsPage({
         <SheetContent>
           <SheetHeader>
             <SheetTitle>{dialogProject === 'new' ? 'Add project' : 'Edit project'}</SheetTitle>
-            <SheetDescription>Site/region details, mirroring the per-project sheet header.</SheetDescription>
+            <SheetDescription>Project name is required. Site details appear in the project workbook.</SheetDescription>
           </SheetHeader>
 
           <SheetBody className="flex flex-col gap-3">
@@ -615,6 +615,7 @@ export function ProjectsPage({
               <Label htmlFor="project-name">Name</Label>
               <Input
                 id="project-name"
+                required
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. At North Copenhagen"
@@ -654,8 +655,9 @@ export function ProjectsPage({
               Cancel
             </Button>
             <Button onClick={handleSave} disabled={saving || !form.name.trim()}>
-              {dialogProject === 'new' ? 'Create' : 'Save changes'}
+              {saving ? 'Saving…' : dialogProject === 'new' ? 'Create' : 'Save changes'}
             </Button>
+            <span role="status" className="sr-only">{saving ? 'Saving project' : ''}</span>
           </SheetFooter>
         </SheetContent>
       </Sheet>
